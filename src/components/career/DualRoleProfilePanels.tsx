@@ -57,16 +57,16 @@ const fmtWhole = (n: number) => `$${Math.max(0, Math.round(n)).toLocaleString('e
 
 const MODE_LABEL: Record<DualRoleOperatingModeState, { text: string; tone: string }> = {
   OWNER_OPERATED: { text: 'Owner-Operated', tone: 'text-[var(--accent-gold-bright)]' },
-  MANAGER_APPOINTMENT_PENDING: { text: 'Manager Pending', tone: 'text-[#d97706]' },
-  MANAGER_OPERATED: { text: 'Manager-Operated', tone: 'text-[#16a34a]' },
-  MANAGER_GAP: { text: 'Manager Gap', tone: 'text-[#dc2626]' },
+  MANAGER_APPOINTMENT_PENDING: { text: 'Manager Pending', tone: 'text-[#D4AF37]' },
+  MANAGER_OPERATED: { text: 'Manager-Operated', tone: 'text-[#E8C875]' },
+  MANAGER_GAP: { text: 'Manager Gap', tone: 'text-[#A88932]' },
   AUTONOMOUS: { text: 'Autonomous', tone: 'text-[var(--accent-gold-bright)]' },
 };
 
 const COI_BADGE: Record<string, { text: string; cls: string }> = {
-  GREEN: { text: 'GREEN · Cleared', cls: 'border-[#16a34a]/50 bg-[#16a34a]/10 text-[#16a34a]' },
-  AMBER: { text: 'AMBER · Review', cls: 'border-[#d97706]/50 bg-[#d97706]/10 text-[#d97706]' },
-  RED: { text: 'RED · Recusal', cls: 'border-[#dc2626]/50 bg-[#dc2626]/10 text-[#dc2626]' },
+  GREEN: { text: 'GREEN · Cleared', cls: 'border-[#E8C875]/50 bg-[#E8C875]/10 text-[#E8C875]' },
+  AMBER: { text: 'AMBER · Review', cls: 'border-[#D4AF37]/50 bg-[#D4AF37]/10 text-[#D4AF37]' },
+  RED: { text: 'RED · Recusal', cls: 'border-[#A88932]/50 bg-[#A88932]/10 text-[#A88932]' },
   UNASSESSED: { text: 'Unassessed', cls: 'border-[var(--border-subtle)] bg-[var(--bg-inset)] text-[var(--text-muted)]' },
 };
 
@@ -138,7 +138,7 @@ export function DualRoleProfileShell({
               <ShieldCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span>Dual-Role Identity · Active Employee &amp; Business Owner</span>
               {dual.pendingSyncCount > 0 && (
-                <span className="border border-[#d97706]/50 px-1.5 py-0.5 text-[#d97706]">
+                <span className="border border-[#D4AF37]/50 px-1.5 py-0.5 text-[#D4AF37]">
                   {dual.pendingSyncCount} Pending Sync
                 </span>
               )}
@@ -162,7 +162,7 @@ export function DualRoleProfileShell({
               variant="obsidian"
               size="sm"
               onClick={() => handlers.onOpenCareerTab('exit')}
-              className="min-h-9 border-[#dc2626]/60 text-[#dc2626] whitespace-nowrap"
+              className="min-h-9 border-[#A88932]/60 text-[#A88932] whitespace-nowrap"
             >
               <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Resign TXT</span>
@@ -271,7 +271,7 @@ function BusinessOwnerProfilePanel({
       <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <div className="border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3.5">
           <div className="text-[10px] uppercase tracking-[0.14em] text-[var(--text-muted)]">1 · Employment</div>
-          <div className="mt-1 text-sm font-semibold text-[#16a34a]">
+          <div className="mt-1 text-sm font-semibold text-[#E8C875]">
             {dual.hasActiveEmployment ? 'ACTIVE' : dual.employmentLifecycleState}
           </div>
           <div className="mt-0.5 text-[11px] text-[var(--text-secondary)]">
@@ -311,15 +311,15 @@ function BusinessOwnerProfilePanel({
       <section
         className={`flex flex-wrap items-start justify-between gap-3 border p-3.5 text-xs ${
           scheduleCheck.hasConflict
-            ? 'border-[#d97706]/60 bg-[#d97706]/10'
+            ? 'border-[#D4AF37]/60 bg-[#D4AF37]/10'
             : 'border-[var(--border-subtle)] bg-[var(--bg-surface)]'
         }`}
       >
         <div className="flex min-w-0 items-start gap-2.5">
           {scheduleCheck.hasConflict ? (
-            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#d97706]" aria-hidden="true" />
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#D4AF37]" aria-hidden="true" />
           ) : (
-            <CalendarClock className="mt-0.5 h-4 w-4 shrink-0 text-[#16a34a]" aria-hidden="true" />
+            <CalendarClock className="mt-0.5 h-4 w-4 shrink-0 text-[#E8C875]" aria-hidden="true" />
           )}
           <div className="min-w-0">
             <div className="font-semibold text-[var(--text-primary)]">
@@ -402,7 +402,7 @@ function BusinessOwnerProfilePanel({
                 </div>
 
                 {biz.managerGap && (
-                  <div className="flex items-center gap-2 border border-[#dc2626]/50 bg-[#dc2626]/10 px-3 py-2 text-[11px] text-[#dc2626]">
+                  <div className="flex items-center gap-2 border border-[#A88932]/50 bg-[#A88932]/10 px-3 py-2 text-[11px] text-[#A88932]">
                     <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                     <span>MANAGER_GAP active: business entity remains intact. Appoint a replacement manager or switch operating mode.</span>
                   </div>
@@ -413,7 +413,7 @@ function BusinessOwnerProfilePanel({
                     <button
                       type="button"
                       onClick={() => handlers.onRevokeManager(biz.activeManager!.appointmentId, 'RESIGNED')}
-                      className="inline-flex min-h-9 cursor-pointer items-center gap-1.5 border border-[#dc2626]/60 px-2.5 text-[11px] font-medium text-[#dc2626] hover:bg-[#dc2626]/10"
+                      className="inline-flex min-h-9 cursor-pointer items-center gap-1.5 border border-[#A88932]/60 px-2.5 text-[11px] font-medium text-[#A88932] hover:bg-[#A88932]/10"
                     >
                       <UserMinus className="h-3.5 w-3.5" aria-hidden="true" />
                       <span>Record Manager Resignation</span>
@@ -445,7 +445,7 @@ function BusinessOwnerProfilePanel({
                             monthlyCompensationUsd: managerCost,
                           })
                         }
-                        className="inline-flex min-h-9 cursor-pointer items-center gap-1.5 border border-[#16a34a]/70 bg-[#16a34a]/10 px-2.5 text-[11px] font-medium text-[#16a34a] hover:bg-[#16a34a]/20"
+                        className="inline-flex min-h-9 cursor-pointer items-center gap-1.5 border border-[#E8C875]/70 bg-[#E8C875]/10 px-2.5 text-[11px] font-medium text-[#E8C875] hover:bg-[#E8C875]/20"
                       >
                         <UserPlus className="h-3.5 w-3.5" aria-hidden="true" />
                         <span>Appoint Manager</span>
@@ -495,7 +495,7 @@ function BusinessOwnerProfilePanel({
           </div>
           <span className="inline-flex items-center gap-1.5 text-xs text-[var(--text-secondary)]">
             {dual.showExecutiveProfile ? (
-              <><UserCheck className="h-4 w-4 text-[#16a34a]" aria-hidden="true" /> <span>Executive Profile Unlocked</span></>
+              <><UserCheck className="h-4 w-4 text-[#E8C875]" aria-hidden="true" /> <span>Executive Profile Unlocked</span></>
             ) : (
               <><Lock className="h-4 w-4 text-[var(--text-muted)]" aria-hidden="true" /> <span>No Active Executive Appointment</span></>
             )}
@@ -518,7 +518,7 @@ function BusinessOwnerProfilePanel({
                 <button
                   type="button"
                   onClick={() => handlers.onTerminateExecutiveAppointment(exec.appointmentId)}
-                  className="min-h-8 cursor-pointer border border-[#dc2626]/60 px-2.5 text-[11px] text-[#dc2626] hover:bg-[#dc2626]/10"
+                  className="min-h-8 cursor-pointer border border-[#A88932]/60 px-2.5 text-[11px] text-[#A88932] hover:bg-[#A88932]/10"
                 >
                   Terminate Appointment
                 </button>
