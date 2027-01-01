@@ -27,6 +27,9 @@ export interface RivalCompetitivePlayerMetrics extends SharedAchievementMasteryM
 
 export const LOCAL_RIVAL_SAVE_KEY = 'beyond_vigintillion_local_rival_league_v1';
 export const LOCAL_RIVAL_SCHEMA_VERSION = 1;
+export const LEADERBOARD_HISTORY_INTERVAL_SECONDS = 15 * 60;
+export const LEADERBOARD_HISTORY_MAX_SNAPSHOTS = 96;
+export const LEADERBOARD_RANKING_ALGORITHM_VERSION = 'empire-power-v1';
 export const MAX_RIVAL_CATCH_UP_SECONDS = 24 * 60 * 60;
 const MAX_SIMULATION_STEP_SECONDS = 72 * 60 * 60;
 const MAX_RESEARCH_NODES = RESEARCH_NODES.length;
@@ -102,12 +105,30 @@ export interface RivalEmpireState {
   recentActivity: string[];
 }
 
+export interface LeaderboardHistoryEntry {
+  id: string;
+  name: string;
+  kind: 'player' | 'ai';
+  rank: number;
+  score: number;
+}
+
+export interface LeaderboardHistorySnapshot {
+  id: string;
+  capturedAt: number;
+  simulatedSeconds: number;
+  algorithmVersion: string;
+  rankings: Record<LeaderboardCategory, LeaderboardHistoryEntry[]>;
+}
+
 export interface LocalRivalLeagueState {
   schemaVersion: number;
   lastUpdatedAt: number;
   highestTimestampSeen?: number;
   simulatedSeconds: number;
   rivals: RivalEmpireState[];
+  /** Optional for backwards compatibility with existing local saves. */
+  history?: LeaderboardHistorySnapshot[];
 }
 
 export interface EmpireScoreComponents {
@@ -1149,6 +1170,167 @@ export function buildLeaderboardEntries(
   return rankLeaderboardEntries([...playerEntries, ...rivalEntries]);
 }
 
+
+const LEADERBOARD_HISTORY_CATEGORIES: readonly LeaderboardCategory[] = [
+  'overall',
+  'wealth',
+  'profitability',
+  'industrial',
+  'scale',
+  'population',
+  'innovation',
+  'prestige',
+  'mastery',
+];
+
+/**
+ * Creates an immutable, compact history record from the same ranking engine
+ * used by the live local leaderboard. The history never becomes a financial
+ * source of truth and does not contain private player fields.
+ */
+export function createLeaderboardHistorySnapshot(
+  playerState: GameState,
+  economy: EconomicSummary,
+  league: LocalRivalLeagueState,
+  capturedAt: number = Date.now()
+): LeaderboardHistorySnapshot {
+  const simulatedSeconds = Math.max(0, Math.floor(league.simulatedSeconds));
+  const bucket = Math.floor(simulatedSeconds / LEADERBOARD_HISTORY_INTERVAL_SECONDS);
+  const rankings = {} as Record<LeaderboardCategory, LeaderboardHistoryEntry[]>;
+
+  for (const category of LEADERBOARD_HISTORY_CATEGORIES) {
+    rankings[category] = buildLeaderboardEntries(playerState, economy, league, category).map((entry) => ({
+      id: entry.id.slice(0, 128),
+      name: entry.name.slice(0, 120),
+      kind: entry.kind,
+      rank: entry.rank,
+      score: Number.isFinite(entry.score) ? Number(entry.score.toFixed(3)) : 0,
+    }));
+  }
+
+  return {
+    id: `leaderboard:${LEADERBOARD_RANKING_ALGORITHM_VERSION}:${bucket}`,
+    capturedAt: Number.isFinite(capturedAt) && capturedAt > 0 ? capturedAt : Date.now(),
+    simulatedSeconds,
+    algorithmVersion: LEADERBOARD_RANKING_ALGORITHM_VERSION,
+    rankings,
+  };
+}
+
+/** Adds a history record once and keeps a bounded rolling 24-hour window. */
+export function appendLeaderboardHistorySnapshot(
+  league: LocalRivalLeagueState,
+  snapshot: LeaderboardHistorySnapshot
+): LocalRivalLeagueState {
+  const current = league.history ?? [];
+  if (current.some((item) => item.id === snapshot.id)) return league;
+
+  const history = [...current, snapshot]
+    .sort((a, b) => a.simulatedSeconds - b.simulatedSeconds || a.capturedAt - b.capturedAt)
+    .slice(-LEADERBOARD_HISTORY_MAX_SNAPSHOTS);
+
+  return { ...league, history };
+}
+
+/**
+ * Captures at most one record for the current 15-minute simulation bucket.
+ * Large offline catch-up produces the current checkpoint only; the engine
+ * never fabricates intermediate states that were not actually simulated.
+ */
+export function captureLeaderboardHistoryIfDue(
+  playerState: GameState,
+  economy: EconomicSummary,
+  league: LocalRivalLeagueState,
+  capturedAt: number = Date.now()
+): LocalRivalLeagueState {
+  if (league.simulatedSeconds < LEADERBOARD_HISTORY_INTERVAL_SECONDS) return league;
+
+  const snapshot = createLeaderboardHistorySnapshot(playerState, economy, league, capturedAt);
+  return appendLeaderboardHistorySnapshot(league, snapshot);
+}
+
+function parseLeaderboardHistory(value: unknown): LeaderboardHistorySnapshot[] {
+  if (!Array.isArray(value)) return [];
+
+  const snapshots: LeaderboardHistorySnapshot[] = [];
+  const seen = new Set<string>();
+
+  for (const candidate of value) {
+    if (typeof candidate !== 'object' || candidate === null) continue;
+    const item = candidate as Record<string, unknown>;
+    if (
+      typeof item.id !== 'string' ||
+      !item.id.trim() ||
+      item.id.length > 128 ||
+      seen.has(item.id) ||
+      !Number.isFinite(item.capturedAt) ||
+      Number(item.capturedAt) <= 0 ||
+      !Number.isFinite(item.simulatedSeconds) ||
+      Number(item.simulatedSeconds) < 0 ||
+      typeof item.algorithmVersion !== 'string' ||
+      !item.algorithmVersion.trim() ||
+      item.algorithmVersion.length > 80 ||
+      typeof item.rankings !== 'object' ||
+      item.rankings === null
+    ) continue;
+
+    const rawRankings = item.rankings as Record<string, unknown>;
+    const rankings = {} as Record<LeaderboardCategory, LeaderboardHistoryEntry[]>;
+    let valid = true;
+
+    for (const category of LEADERBOARD_HISTORY_CATEGORIES) {
+      const rawEntries = rawRankings[category];
+      if (!Array.isArray(rawEntries) || rawEntries.length > 100) {
+        valid = false;
+        break;
+      }
+
+      const entries: LeaderboardHistoryEntry[] = [];
+      for (const rawEntry of rawEntries) {
+        if (typeof rawEntry !== 'object' || rawEntry === null) continue;
+        const entry = rawEntry as Record<string, unknown>;
+        if (
+          typeof entry.id !== 'string' ||
+          !entry.id.trim() ||
+          entry.id.length > 128 ||
+          typeof entry.name !== 'string' ||
+          entry.name.length > 120 ||
+          (entry.kind !== 'player' && entry.kind !== 'ai') ||
+          !Number.isInteger(entry.rank) ||
+          Number(entry.rank) < 1 ||
+          Number(entry.rank) > 100 ||
+          !Number.isFinite(entry.score) ||
+          Number(entry.score) < 0 ||
+          Number(entry.score) > 1000
+        ) continue;
+
+        entries.push({
+          id: entry.id,
+          name: entry.name,
+          kind: entry.kind,
+          rank: Number(entry.rank),
+          score: Number(entry.score),
+        });
+      }
+      rankings[category] = entries;
+    }
+
+    if (!valid) continue;
+    seen.add(item.id);
+    snapshots.push({
+      id: item.id,
+      capturedAt: Number(item.capturedAt),
+      simulatedSeconds: Number(item.simulatedSeconds),
+      algorithmVersion: item.algorithmVersion,
+      rankings,
+    });
+  }
+
+  return snapshots
+    .sort((a, b) => a.simulatedSeconds - b.simulatedSeconds || a.capturedAt - b.capturedAt)
+    .slice(-LEADERBOARD_HISTORY_MAX_SNAPSHOTS);
+}
+
 export interface RivalStorageLike {
   getItem(key: string): string | null;
   setItem(key: string, value: string): void;
@@ -1212,6 +1394,7 @@ export function parseRivalLeagueData(raw: unknown, now: number = Date.now()): Lo
         recentActivity: match.recentActivity.length > 0 ? match.recentActivity : [RIVAL_PROFILES[index].strategy],
       };
     }),
+    history: parseLeaderboardHistory(parsed.history),
   };
 }
 
