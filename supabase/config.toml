@@ -1,0 +1,9 @@
+# Local Supabase CLI configuration for Beyond Vigintillion.
+# Contains no credentials. Remote project linking is stored in local CLI state.
+project_id = "beyond-vigintillion"
+
+[db]
+major_version = 17
+
+[db.migrations]
+enabled = true
