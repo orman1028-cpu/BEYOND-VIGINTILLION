@@ -60,6 +60,10 @@ Recommended local checks once a controlled checkout and Docker runtime are avail
 
 No local PostgreSQL/Supabase CLI/Docker runtime was available in the current execution environment. Therefore the recovered files have passed remote equality checks and static inspection, but the local replay and SQL runtime test are still pending.
 
+## Free-plan backup and recovery
+
+See [FREE_PLAN_BACKUP_RESTORE_RUNBOOK.md](./FREE_PLAN_BACKUP_RESTORE_RUNBOOK.md) for the manual logical export, migration-history export, separate Auth/Storage/Vault handling, encrypted off-site retention, and the no-cost local recovery path. The runbook is prepared, but no backup artifact or restore drill has yet been produced.
+
 ## Production release gates
 
 1. Review the local replay and transaction verification result.
