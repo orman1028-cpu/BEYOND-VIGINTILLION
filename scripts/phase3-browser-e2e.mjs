@@ -41,6 +41,13 @@ import {
 } from '../src/engine/saveManager.ts';
 
 const BASE_URL = process.env.BASE_URL ?? 'http://127.0.0.1:4173';
+
+function gameUrl(routeHash) {
+  const url = new URL(BASE_URL);
+  url.searchParams.set('autostart', '1');
+  url.hash = routeHash.startsWith('#') ? routeHash : '#' + routeHash;
+  return url.toString();
+}
 const NOW = Date.now();
 
 class MemoryStorage {
@@ -376,7 +383,7 @@ async function runCorruptLocalStorageRecoveryAcceptance(browser, seed) {
     page = await context.newPage();
     const errors = [];
     page.on('pageerror', (error) => errors.push(error.message));
-    await page.goto(BASE_URL + '/#/game/banking', { waitUntil: 'domcontentloaded' });
+    await page.goto(gameUrl('#/game/banking'), { waitUntil: 'domcontentloaded' });
     await page.getByRole('dialog').waitFor({ state: 'visible', timeout: 30_000 });
     const restored = await page.evaluate((key) => localStorage.getItem(key), PRIMARY_SAVE_KEY);
     assert.ok(restored, 'A valid primary must be restored from the valid legacy backup');
@@ -440,12 +447,21 @@ async function runMobileTouchSmoke(browser, seed) {
     const page = await context.newPage();
     const errors = [];
     page.on('pageerror', (error) => errors.push(error.message));
-    await page.goto(BASE_URL + '/#/game/banking', { waitUntil: 'domcontentloaded' });
-    const dialog = page.getByRole('dialog');
-    await dialog.waitFor({ state: 'visible', timeout: 30_000 });
+    await page.goto(gameUrl('#/game/banking'), { waitUntil: 'domcontentloaded' });
+    const employmentDialog = page.locator('[aria-labelledby="txt-employment-letter-title"]');
+    await employmentDialog.waitFor({ state: 'visible', timeout: 30_000 });
+    await page.getByTestId('txt-offer-declaration-checkbox').tap();
     await page.getByRole('button', { name: /Accept Appointment/ }).tap();
-    await dialog.waitFor({ state: 'hidden', timeout: 15_000 });
-    await page.getByRole('heading', { name: 'Kartu debit & ATM' }).waitFor({ state: 'visible' });
+    await employmentDialog.waitFor({ state: 'hidden', timeout: 15_000 });
+
+    const appointmentConfirmation = page.getByTestId('txt-appointment-confirmation-modal');
+    await appointmentConfirmation.waitFor({ state: 'visible', timeout: 15_000 });
+    await page.getByTestId('txt-confirmation-continue-btn').tap();
+    await appointmentConfirmation.waitFor({ state: 'hidden', timeout: 15_000 });
+
+    // Appointment confirmation routes to Career; explicitly reopen the Banking touch destination.
+    await page.goto(gameUrl('#/game/banking'), { waitUntil: 'domcontentloaded' });
+    await page.getByRole('heading', { name: 'Banking & Payments Ecosystem' }).waitFor({ state: 'visible' });
     await assertNoHorizontalOverflow(page, 'Mobile touch 393px');
     const inputMode = await page.evaluate(() => ({
       touchPoints: navigator.maxTouchPoints,
@@ -486,10 +502,10 @@ async function main() {
     const pageErrors = [];
     page.on('pageerror', (error) => pageErrors.push(error.message));
 
-    await page.goto(BASE_URL + '/#/game/banking', { waitUntil: 'domcontentloaded' });
+    await page.goto(gameUrl('#/game/banking'), { waitUntil: 'domcontentloaded' });
     await page.locator('[data-start="true"]').waitFor({ state: 'detached', timeout: 10_000 });
     // First-time saves must accept the in-game TWENTY 8 employment letter before banking is available.
-    const employmentDialog = page.getByRole('dialog');
+    const employmentDialog = page.locator('[aria-labelledby="txt-employment-letter-title"]');
     await employmentDialog.waitFor({ state: 'visible', timeout: 30_000 });
 
     const firstMigration = await readIndexedDbSnapshots(page);
@@ -504,12 +520,25 @@ async function main() {
     assert.ok(firstMigration.revision > 0, 'IndexedDB migration must create a durable revision');
     console.log('PASS: LocalStorage primary/backup migrated into IndexedDB without deleting or altering legacy source bytes.');
 
+    // Acceptance is an explicit player decision; satisfy the declaration checkbox before submitting.
+    await page.getByTestId('txt-offer-declaration-checkbox').check();
     await page.getByRole('button', { name: /Accept Appointment/ }).click();
     await employmentDialog.waitFor({ state: 'hidden', timeout: 15_000 });
-    await page.getByRole('heading', { name: 'Kartu debit & ATM' }).waitFor({ state: 'visible', timeout: 30_000 });
 
-    await page.getByRole('heading', { name: 'Pembayaran kartu simulasi' }).waitFor({ state: 'visible' });
-    await page.getByRole('heading', { name: 'ATM & kas fisik' }).waitFor({ state: 'visible' });
+    // The product intentionally presents a second confirmation dialog after durable acceptance.
+    const appointmentConfirmation = page.getByTestId('txt-appointment-confirmation-modal');
+    await appointmentConfirmation.waitFor({ state: 'visible', timeout: 15_000 });
+    await page.getByTestId('txt-confirmation-continue-btn').click();
+    await appointmentConfirmation.waitFor({ state: 'hidden', timeout: 15_000 });
+
+    // Continuing the appointment routes the player to Career; re-open the seeded Banking destination.
+    await page.goto(gameUrl('#/game/banking'), { waitUntil: 'domcontentloaded' });
+    await page.getByRole('heading', { name: 'Banking & Payments Ecosystem' }).waitFor({ state: 'visible', timeout: 30_000 });
+    await page.getByRole('navigation', { name: 'Financial District locations' })
+      .getByRole('button', { name: 'ATM & Cards' }).click();
+    await page.getByRole('heading', { name: 'My debit cards' }).waitFor({ state: 'visible' });
+    await page.getByRole('tab', { name: /Card Payments/ }).click();
+    await page.getByRole('heading', { name: 'Authorize Card Payment' }).waitFor({ state: 'visible' });
     await assertNoHorizontalOverflow(page, 'Desktop 1440px');
 
     await page.setViewportSize({ width: 390, height: 844 });
@@ -527,9 +556,9 @@ async function main() {
     }
 
     // Card authorization must reduce available balance without changing posted wealth.
-    await page.getByLabel('ID merchant simulasi').fill('BV-SIM-E2E-MERCHANT');
-    await page.getByLabel('Nominal USD').nth(0).fill('25');
-    await page.getByRole('button', { name: 'Otorisasi', exact: true }).click();
+    await page.getByLabel('Merchant ID').fill('BV-SIM-E2E-MERCHANT');
+    await page.getByLabel('Amount (USD)').fill('25');
+    await page.getByRole('button', { name: 'Authorize', exact: true }).click();
     await page.getByRole('button', { name: 'Capture', exact: true }).waitFor({ state: 'visible' });
 
     let saved = await waitForSavedState(page);
@@ -556,9 +585,10 @@ async function main() {
     );
 
     // ATM withdrawal and deposit must conserve the cash-on-hand ledger and note inventory.
-    await page.getByLabel('Nominal USD').nth(1).fill('50');
-    await page.locator('input[type="password"]').last().fill('4826');
-    await page.getByRole('button', { name: 'Tarik tunai', exact: true }).click();
+    await page.getByRole('tab', { name: 'ATM Cash Booth' }).click();
+    await page.getByLabel('Amount (USD)').fill('50');
+    await page.getByLabel('Card PIN').fill('4826');
+    await page.getByRole('button', { name: 'Withdraw cash', exact: true }).click();
     saved = await waitForSavedState(page);
     assertFinancialIntegrity(saved.state, 'After ATM withdrawal');
     assert.ok(eq(
@@ -577,8 +607,8 @@ async function main() {
     assert.equal(saved.state.digitalBanking.atmTransactions.length, 1,
       'ATM withdrawal must persist one terminal receipt with its Financial Core transfer');
 
-    await page.locator('input[type="password"]').last().fill('4826');
-    await page.getByRole('button', { name: 'Setor tunai', exact: true }).click();
+    await page.getByLabel('Card PIN').fill('4826');
+    await page.getByRole('button', { name: 'Deposit cash', exact: true }).click();
     saved = await waitForSavedState(page);
     assertFinancialIntegrity(saved.state, 'After ATM deposit');
     assert.ok(eq(
@@ -598,15 +628,18 @@ async function main() {
     assert.equal(saved.state.digitalBanking.atmTransactions.length, 2);
 
     // Verify issuer/acquirer-aware pricing for a simulated shared ATM.
-    await page.getByLabel('Terminal').selectOption('atm-bersama-sim-central-001');
-    const sharedAtmFeeLabel = page.getByText(/Biaya penarikan jaringan untuk kartu ini:/);
+    await page.getByLabel('ATM terminal').selectOption('atm-bersama-sim-central-001');
+    const sharedAtmFeeLabel = page.getByText(/Fee\s+\$?0\.50/);
     await sharedAtmFeeLabel.waitFor({ state: 'visible' });
     assert.ok((await sharedAtmFeeLabel.textContent() ?? '').includes('0.50'));
-    await page.getByLabel('Terminal').selectOption('atm-bv-central-001');
+    await page.getByLabel('ATM terminal').selectOption('atm-bv-central-001');
 
-    // Interbank transfer starts as a hold, then switching/clearing/settlement posts exactly once.
-    await page.locator('section').filter({ hasText: 'Jaringan Transfer Antarbank' }).getByLabel('Nominal (USD)').fill('50');
-    await page.getByRole('button', { name: 'Kirim instruksi', exact: true }).click();
+    // Interbank transfer is managed in the dedicated Mobile Banking workspace.
+    await page.getByRole('button', { name: 'Mobile Banking' }).click();
+    const interbankDialog = page.getByRole('dialog', { name: 'BV Mobile Banking' });
+    await interbankDialog.waitFor({ state: 'visible' });
+    await interbankDialog.getByLabel('Amount (USD)').fill('50');
+    await interbankDialog.getByRole('button', { name: 'Submit transfer', exact: true }).click();
     saved = await waitForSavedState(page);
     assertFinancialIntegrity(saved.state, 'After interbank submission');
     const submittedInstruction = saved.state.interbank.instructions.at(-1);
@@ -615,7 +648,8 @@ async function main() {
     assert.ok(submittedInstruction?.holdId);
     assert.ok(eq(getPersonalFundsBalance(saved.state.personalFinance), fromNumber(2_475)));
 
-    await page.getByRole('button', { name: 'Proses jaringan', exact: true }).click();
+    await interbankDialog.getByRole('tab', { name: /Clearing/ }).click();
+    await interbankDialog.getByRole('button', { name: 'Process rail', exact: true }).click();
     saved = await waitForSavedState(page);
     assertFinancialIntegrity(saved.state, 'After interbank settlement');
     const settledInstruction = saved.state.interbank.instructions.find((item) => item.id === submittedInstruction.id);
@@ -656,13 +690,16 @@ async function main() {
     assert.ok(eq(getPersonalAccountBalance(saved.state.personalFinance, bcaAccount.ledgerAccountCode), fromNumber(2_424.75)));
     assert.ok(eq(getPersonalAccountBalance(saved.state.personalFinance, briAccount.ledgerAccountCode), fromNumber(50)));
 
-    // Phase 5: top-up only moves funds from a bank deposit into the DANA Simulation wallet.
-    const walletHeading = page.getByRole('heading', { name: 'DANA Wallet & QR Payments' });
+    // Phase 5: top-up only moves funds from a bank deposit into the in-game wallet.
+    await interbankDialog.getByRole('button', { name: 'Close mobile banking' }).click();
+    await page.getByRole('navigation', { name: 'Financial District locations' })
+      .getByRole('button', { name: 'Wallet & QR' }).click();
+    await page.getByRole('tab', { name: /Wallet & P2P/ }).waitFor({ state: 'visible' });
+    const walletHeading = page.getByRole('heading', { name: 'Top up wallet' });
     await walletHeading.scrollIntoViewIfNeeded();
-    // Nominal fields are ordered: interbank, top-up, cash-out, contact transfer, static QR.
-    const topUpInput = page.getByLabel('Nominal top-up wallet');
+    const topUpInput = page.getByLabel('Wallet top-up amount');
     await topUpInput.fill('100');
-    const topUpButton = page.getByRole('button', { name: 'Top-up dari rekening', exact: true });
+    const topUpButton = page.getByRole('button', { name: 'Top up from bank', exact: true });
     assert.equal(await topUpButton.isEnabled(), true, 'Wallet top-up must be enabled when the player has an active bank account.');
     assert.equal(await topUpInput.inputValue(), '100');
     const saveBeforeWalletTopUp = await page.evaluate((key) => localStorage.getItem(key), PRIMARY_SAVE_KEY);
@@ -683,10 +720,11 @@ async function main() {
     assert.ok(eq(getPersonalAccountBalance(saved.state.personalFinance, walletAccount.ledgerAccountCode), fromNumber(100)));
 
     // QR MPM static payment from wallet: hold, capture, merchant batch settlement, refund.
-    await page.getByLabel('Sumber dana').selectOption('WALLET:wallet-dana-player');
-    await page.getByLabel('Nominal pembayaran QR').fill('25');
+    await page.getByRole('tab', { name: /BV-QR Checkout/ }).click();
+    await page.getByLabel('Funding source').selectOption('WALLET:wallet-dana-player');
+    await page.getByLabel('QR payment amount').fill('25');
     const saveBeforeQrAuthorization = await page.evaluate((key) => localStorage.getItem(key), PRIMARY_SAVE_KEY);
-    await page.getByRole('button', { name: 'Otorisasi pembayaran', exact: true }).click();
+    await page.getByRole('button', { name: 'Pay via BV-QR', exact: true }).click();
     saved = await waitForSaveChange(page, saveBeforeQrAuthorization);
     assertFinancialIntegrity(saved.state, 'After QR payment authorization');
     const authorizedPayment = saved.state.walletPayments.paymentInstructions.at(-1);
@@ -700,8 +738,9 @@ async function main() {
     assert.equal(saved.state.personalFinance.transactions.filter((item) => item.sourceType === 'merchant-payment').length, 1);
     assert.ok(eq(getPersonalFundsBalance(saved.state.personalFinance), fromNumber(2_449.75)));
 
+    await page.getByRole('tab', { name: /Merchants/ }).click();
     const saveBeforeMerchantBatch = await page.evaluate((key) => localStorage.getItem(key), PRIMARY_SAVE_KEY);
-    await page.getByRole('button', { name: 'Buat batch settlement', exact: true }).click();
+    await page.getByRole('button', { name: 'Create settlement batch', exact: true }).click();
     saved = await waitForSaveChange(page, saveBeforeMerchantBatch);
     assertFinancialIntegrity(saved.state, 'After merchant batch creation');
     const merchantBatch = saved.state.walletPayments.settlementBatches.at(-1);
@@ -710,12 +749,13 @@ async function main() {
     assert.ok(eq(merchantBatch.merchantFeeAmount, fromNumber(0.43)));
     assert.ok(eq(merchantBatch.merchantNetAmount, fromNumber(24.57)));
     const saveBeforeMerchantSettlement = await page.evaluate((key) => localStorage.getItem(key), PRIMARY_SAVE_KEY);
-    await page.getByRole('button', { name: 'Settle merchant', exact: true }).click();
+    await page.getByRole('button', { name: 'Settle', exact: true }).click();
     saved = await waitForSaveChange(page, saveBeforeMerchantSettlement);
     assertFinancialIntegrity(saved.state, 'After merchant settlement');
     assert.equal(saved.state.walletPayments.settlementBatches.find((item) => item.id === merchantBatch.id)?.status, 'SETTLED');
 
-    await page.getByPlaceholder(/Sisa/).fill('10');
+    await page.getByRole('tab', { name: /BV-QR Checkout/ }).click();
+    await page.getByPlaceholder(/^Max /).fill('10');
     const saveBeforeRefund = await page.evaluate((key) => localStorage.getItem(key), PRIMARY_SAVE_KEY);
     await page.getByRole('button', { name: 'Refund', exact: true }).click();
     saved = await waitForSaveChange(page, saveBeforeRefund);
@@ -729,7 +769,7 @@ async function main() {
 
     // Reload online: card, statements, ATM, wallet and merchant payment history must survive in v27.
     await page.reload({ waitUntil: 'domcontentloaded' });
-    await page.getByRole('heading', { name: 'Kartu debit & ATM' }).waitFor({ state: 'visible' });
+    await page.getByRole('heading', { name: 'Banking & Payments Ecosystem' }).waitFor({ state: 'visible' });
     saved = await waitForSavedState(page);
     const onlineReloadEnvelope = JSON.parse(saved.raw);
     assert.equal(
@@ -756,12 +796,15 @@ async function main() {
     });
     await context.setOffline(true);
     await page.reload({ waitUntil: 'domcontentloaded', timeout: 30_000 });
-    await page.getByRole('heading', { name: 'Kartu debit & ATM' }).waitFor({ state: 'visible', timeout: 30_000 });
+    await page.getByRole('heading', { name: 'Banking & Payments Ecosystem' }).waitFor({ state: 'visible', timeout: 30_000 });
+    await page.getByRole('navigation', { name: 'Financial District locations' })
+      .getByRole('button', { name: 'ATM & Cards' }).click();
+    await page.getByRole('tab', { name: 'ATM Cash Booth' }).click();
 
     // A local ATM operation must still post and autosave while the browser is offline.
-    await page.getByLabel('Nominal USD').nth(1).fill('50');
-    await page.locator('input[type="password"]').last().fill('4826');
-    await page.getByRole('button', { name: 'Tarik tunai', exact: true }).click();
+    await page.getByLabel('Amount (USD)').fill('50');
+    await page.getByLabel('Card PIN').fill('4826');
+    await page.getByRole('button', { name: 'Withdraw cash', exact: true }).click();
     saved = await waitForSavedState(page);
     assertFinancialIntegrity(saved.state, 'After offline ATM withdrawal');
     assert.equal(saved.state.digitalBanking.atmTransactions.length, 3);
@@ -771,14 +814,14 @@ async function main() {
     ));
 
     await page.reload({ waitUntil: 'domcontentloaded', timeout: 30_000 });
-    await page.getByRole('heading', { name: 'Kartu debit & ATM' }).waitFor({ state: 'visible', timeout: 30_000 });
+    await page.getByRole('heading', { name: 'Banking & Payments Ecosystem' }).waitFor({ state: 'visible', timeout: 30_000 });
     saved = await waitForSavedState(page);
     assertFinancialIntegrity(saved.state, 'After offline reload');
     assert.equal(saved.state.digitalBanking.atmTransactions.length, 3, 'Offline reload must not duplicate ATM transactions');
 
     await context.setOffline(false);
     await page.reload({ waitUntil: 'domcontentloaded' });
-    await page.getByRole('heading', { name: 'Kartu debit & ATM' }).waitFor({ state: 'visible' });
+    await page.getByRole('heading', { name: 'Banking & Payments Ecosystem' }).waitFor({ state: 'visible' });
     saved = await waitForSavedState(page);
     assertFinancialIntegrity(saved.state, 'After returning online');
     assert.equal(saved.state.digitalBanking.atmTransactions.length, 3);
@@ -860,12 +903,12 @@ async function main() {
     const secondTab = await context.newPage();
     const secondTabErrors = [];
     secondTab.on('pageerror', (error) => secondTabErrors.push(error.message));
-    await secondTab.goto(BASE_URL + '/#/game/banking', { waitUntil: 'domcontentloaded' });
+    await secondTab.goto(gameUrl('#/game/banking'), { waitUntil: 'domcontentloaded' });
     await secondTab.getByText('Game sedang aktif di tab lain').waitFor({ state: 'visible', timeout: 30_000 });
     assert.deepEqual(secondTabErrors, [], 'Read-only second-tab errors: ' + secondTabErrors.join(' | '));
     await page.close();
     await secondTab.reload({ waitUntil: 'domcontentloaded' });
-    await secondTab.getByRole('heading', { name: 'Kartu debit & ATM' }).waitFor({ state: 'visible', timeout: 30_000 });
+    await secondTab.getByRole('heading', { name: 'Banking & Payments Ecosystem' }).waitFor({ state: 'visible', timeout: 30_000 });
     assert.equal(await secondTab.getByText('Game sedang aktif di tab lain').count(), 0, 'Second tab must acquire writer after the first tab closes');
     await secondTab.close();
     await context.close();

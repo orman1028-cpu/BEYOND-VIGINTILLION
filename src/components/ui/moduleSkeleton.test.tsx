@@ -50,9 +50,9 @@ test('skeleton-shimmer CSS rule is defined with design tokens, paint containment
   assert.match(indexCss, /\.skeleton-shimmer::after\s*\{\s*animation:\s*none\s*!important/);
 });
 
-test('Shared Layout Contract covers all 29 routed modules with matching playstage width and distinct archetypes', () => {
+test('Shared Layout Contract covers all 30 routed modules with matching playstage width and distinct archetypes', () => {
   const moduleIds = Object.keys(MODULE_SKELETON_SPECS);
-  assert.equal(moduleIds.length, 29, 'Expected explicit skeleton spec for all 29 routed views');
+  assert.equal(moduleIds.length, 30, 'Expected explicit skeleton spec for all 30 routed views');
 
   // Dashboard uses full-bleed hero layout matching App.tsx
   assert.equal(getPlaystageContentClass('dashboard'), PLAYSTAGE_CONTENT_FULL_BLEED);
