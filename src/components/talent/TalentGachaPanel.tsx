@@ -98,9 +98,9 @@ export function TalentGachaPanel({
           </div>
 
           {/* Pity tracker */}
-          <div className="rounded-md border border-white/10 bg-[#0A0B0D] p-3 space-y-1.5">
+          <div className="rounded-md border border-white/10 bg-[#101114] p-3 space-y-1.5">
             <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
-              <span className="text-[#D4D4D8]">
+              <span className="text-[#A1A1AA]">
                 Luminary Pity Counter: <strong className="font-mono text-[#E8C875]">{pityState.pullsSinceLuminary} / {TALENT_HARD_PITY_DRAW}</strong>
               </span>
               <span className="text-[10px] text-[#A1A1AA]">
@@ -136,7 +136,7 @@ export function TalentGachaPanel({
               type="button"
               disabled={!canSingle}
               onClick={() => onExecuteDraw(bannerId, 1)}
-              className="rounded-md border border-white/25 bg-[#17191E] px-4 py-3 text-left transition hover:border-[#D4AF37]/60 disabled:opacity-40 cursor-pointer"
+              className="rounded-md border border-white/25 bg-[#1C1C1E] px-4 py-3 text-left transition hover:border-[#D4AF37]/60 disabled:opacity-40 cursor-pointer"
             >
               <div className="text-xs font-semibold text-white">Single Search (1×)</div>
               <div className="mt-0.5 font-mono text-sm text-[#E8C875]">{fmtUsd(TALENT_GACHA_SINGLE_FEE_USD)}</div>
@@ -149,9 +149,9 @@ export function TalentGachaPanel({
               onClick={() => onExecuteDraw(bannerId, 10)}
               className="rounded-md border border-[#D4AF37] bg-[#D4AF37]/15 px-4 py-3 text-left transition hover:bg-[#D4AF37]/25 disabled:opacity-40 cursor-pointer"
             >
-              <div className="text-xs font-semibold text-[#F5DF9A]">Executive Batch (10×)</div>
-              <div className="mt-0.5 font-mono text-sm text-[#F5DF9A]">{fmtUsd(TALENT_GACHA_TEN_FEE_USD)}</div>
-              <div className="text-[10px] text-[#D4D4D8]">10 unique NPCs · Save $5,000</div>
+              <div className="text-xs font-semibold text-[#E8C875]">Executive Batch (10×)</div>
+              <div className="mt-0.5 font-mono text-sm text-[#E8C875]">{fmtUsd(TALENT_GACHA_TEN_FEE_USD)}</div>
+              <div className="text-[10px] text-[#A1A1AA]">10 unique NPCs · Save $5,000</div>
             </button>
           </div>
         </section>
@@ -179,7 +179,7 @@ export function TalentGachaPanel({
                     </td>
                     <td className="py-1.5 pr-2 text-right text-[#A1A1AA]">{row.basePct}%</td>
                     <td className="py-1.5 pr-2 text-right text-white">{row.effectivePct.toFixed(2)}%</td>
-                    <td className="py-1.5 text-right text-[#D4D4D8]">{row.remainingCount}</td>
+                    <td className="py-1.5 text-right text-[#A1A1AA]">{row.remainingCount}</td>
                   </tr>
                 ))}
               </tbody>
@@ -214,9 +214,9 @@ export function TalentGachaPanel({
                   key={res.talentId}
                   type="button"
                   onClick={() => onInspectTalent(t.talentId)}
-                  className="flex flex-col overflow-hidden rounded-md border border-white/10 bg-[#0A0B0D] text-left hover:border-[#D4AF37]/60 cursor-pointer"
+                  className="flex flex-col overflow-hidden rounded-md border border-white/10 bg-[#101114] text-left hover:border-[#D4AF37]/60 cursor-pointer"
                 >
-                  <div className="aspect-square w-full overflow-hidden bg-[#191a1d]">
+                  <div className="aspect-square w-full overflow-hidden bg-[#1C1C1E]">
                     {(() => {
                       const npc = getNpcProfileById(t.npcId);
                       return npc ? <NpcPortrait profile={npc} className="h-full w-full" /> : null;
@@ -247,7 +247,7 @@ export function TalentGachaPanel({
         ) : (
           <div className="max-h-56 overflow-y-auto space-y-1.5 pr-1">
             {talentState.drawHistory.slice().reverse().slice(0, 20).map((d) => (
-              <div key={d.drawId} className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-white/[0.07] bg-[#0A0B0D] px-3 py-2 text-[11px]">
+              <div key={d.drawId} className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-white/[0.07] bg-[#101114] px-3 py-2 text-[11px]">
                 <div>
                   <span className="font-mono font-semibold text-white">{d.drawId}</span>
                   <span className="ml-2 text-[#A1A1AA]">{d.bannerId} · {d.count}× · seed {d.seedHex}</span>
