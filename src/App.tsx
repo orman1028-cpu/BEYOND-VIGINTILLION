@@ -343,6 +343,7 @@ import {
   saveLocalRivalLeague,
   type LocalRivalLeagueState,
 } from './engine/rivalLeague';
+import { getUnifiedLeaderboardController } from './lib/unifiedLeaderboard';
 
 const AchievementsView = lazy(async () => ({ default: (await import('./components/AchievementsView')).AchievementsView }));
 const LeaderboardView = lazy(async () => ({ default: (await import('./components/LeaderboardView')).LeaderboardView }));
@@ -1451,6 +1452,12 @@ export default function App({ initialLoadOverride }: AppProps) {
       setRivalLeague(next);
       if (currentState.settings.autoSaveEnabled) {
         saveLocalRivalLeague(next);
+        void getUnifiedLeaderboardController().recordLocalProjection(
+          currentState,
+          currentEconomy,
+          next,
+          { capturedAt: now }
+        );
       }
 
       // Advance autonomous living civilization causality without mutating player balances.
@@ -4798,6 +4805,7 @@ export default function App({ initialLoadOverride }: AppProps) {
       }
     }
     clearLocalRivalLeague();
+    void getUnifiedLeaderboardController().clearLocalStore();
     const rivalSaved = saveLocalRivalLeague(freshLeague);
     rivalLeagueRef.current = freshLeague;
     stateRef.current = fresh;

@@ -1,11 +1,15 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   BrainCircuit,
+  CloudOff,
   Crown,
+  Database,
   Factory,
+  Globe,
   History,
   Layers,
   Medal,
+  RefreshCw,
   ShieldCheck,
   Sparkles,
   Swords,
@@ -14,6 +18,7 @@ import {
   Trophy,
   Users,
   Wallet,
+  Wifi,
   Zap,
 } from 'lucide-react';
 import type { EconomicSummary, GameState } from '../engine/types';
@@ -32,6 +37,13 @@ import { VISUAL_ASSETS } from './visuals/visualAssets';
 import { createInitialBankingState } from '../engine/finance/banking';
 import { createInitialBpeState } from '../engine/finance/bpeState';
 import { computePfmSnapshot } from '../engine/finance/pfm';
+import {
+  buildUnifiedLeaderboardEntries,
+  getUnifiedLeaderboardController,
+  type UnifiedEntryProvenance,
+  type UnifiedLeaderboardSyncSnapshot,
+} from '../lib/unifiedLeaderboard';
+import type { LeaderboardSyncStatus, UnifiedLeaderboardScope } from '../lib/leaderboardContract';
 
 interface LeaderboardViewProps {
   state: GameState;
@@ -81,21 +93,125 @@ const rankTone = (rank: number): string => {
   return 'text-[var(--text-secondary)] border-[var(--border-subtle)] bg-white/[0.025]';
 };
 
+const SCOPE_OPTIONS: ReadonlyArray<{
+  id: UnifiedLeaderboardScope;
+  label: string;
+  description: string;
+}> = [
+  { id: 'unified', label: 'Unified', description: 'Local live projection combined with verified global standings when online.' },
+  { id: 'local', label: 'Local Live', description: 'Real-time offline-capable standings against 9 autonomous rival companies.' },
+  { id: 'global', label: 'Global Verified', description: 'Cross-account standings computed strictly by server-authoritative replay.' },
+];
+
+const SYNC_STATUS_META: Record<LeaderboardSyncStatus, { label: string; tone: string }> = {
+  LOCAL_LIVE: {
+    label: 'Local Live',
+    tone: 'border-[var(--status-success-border)] bg-[var(--status-success-bg)] text-[var(--status-success)]',
+  },
+  QUEUED_OFFLINE: {
+    label: 'Queued Offline',
+    tone: 'border-dashed border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] text-[var(--status-warning)]',
+  },
+  SYNCING: {
+    label: 'Syncing',
+    tone: 'border-[var(--border-gold-strong)] bg-[var(--status-success-bg)] text-[var(--accent-champagne)]',
+  },
+  SYNCED: {
+    label: 'Synced',
+    tone: 'border-[var(--status-success-border)] bg-[var(--status-success-bg)] text-[var(--status-success)]',
+  },
+  BACKEND_PENDING: {
+    label: 'Global Backend Pending',
+    tone: 'border-dashed border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] text-[var(--status-warning)]',
+  },
+  CONFLICT: {
+    label: 'Conflict',
+    tone: 'border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] text-[var(--status-danger)]',
+  },
+  DEGRADED: {
+    label: 'Degraded',
+    tone: 'border-dashed border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] text-[var(--status-warning)]',
+  },
+};
+
+const PROVENANCE_META: Record<UnifiedEntryProvenance, { label: string; tone: string }> = {
+  'local-live': {
+    label: 'Local Live',
+    tone: 'border-[var(--border-gold)] bg-[var(--status-success-bg)] text-[var(--accent-gold-bright)]',
+  },
+  'local-ai': {
+    label: 'AI',
+    tone: 'border-[var(--border-subtle)] text-[var(--text-muted)]',
+  },
+  'global-verified': {
+    label: 'Global Verified',
+    tone: 'border-[var(--status-success-border)] bg-[var(--status-success-bg)] text-[var(--status-success)]',
+  },
+  'global-cached': {
+    label: 'Global Cached',
+    tone: 'border-dashed border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] text-[var(--status-warning)]',
+  },
+};
+
 export function LeaderboardView({ state, economy, league }: LeaderboardViewProps) {
+  const controller = useMemo(() => getUnifiedLeaderboardController(), []);
+  const [syncSnap, setSyncSnap] = useState<UnifiedLeaderboardSyncSnapshot>(() => controller.getSnapshot());
   const [category, setCategory] = useState<LeaderboardCategory>('overall');
   const [intelTab, setIntelTab] = useState<IntelTab>('radar');
   const [mobileTab, setMobileTab] = useState<MobileTab>('standings');
+  const [retrying, setRetrying] = useState(false);
 
-  const entries = useMemo(
+  useEffect(() => {
+    const unsubscribe = controller.subscribe(setSyncSnap);
+    void controller.init().then(() => controller.recordLocalProjection(state, economy, league));
+    return unsubscribe;
+    // Subscribe once per controller mount; live updates flow via App synchronizeRivals tick.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [controller]);
+
+  useEffect(() => {
+    if (syncSnap.scope !== 'local' && syncSnap.globalFeatureEnabled) {
+      void controller.refreshGlobal(category);
+    }
+  }, [controller, category, syncSnap.scope, syncSnap.globalFeatureEnabled]);
+
+  const localEntries = useMemo(
     () => buildLeaderboardEntries(state, economy, league, category),
     [state, economy, league, category]
+  );
+  const unifiedEntries = useMemo(
+    () =>
+      buildUnifiedLeaderboardEntries({
+        scope: syncSnap.scope,
+        localEntries,
+        globalEntries: syncSnap.globalPage?.status === 'ready' ? syncSnap.globalPage.entries : [],
+        globalSource: syncSnap.globalCacheSource,
+      }),
+    [syncSnap.scope, localEntries, syncSnap.globalPage, syncSnap.globalCacheSource]
+  );
+  const entries = useMemo(
+    () =>
+      unifiedEntries
+        .filter((item) => item.localEntry !== undefined)
+        .map((item) => item.localEntry!),
+    [unifiedEntries]
   );
   const historySnapshots = useMemo(
     () => [...(league.history ?? [])].slice(-6).reverse(),
     [league.history]
   );
+  const durableHistoryCount = Math.max(historySnapshots.length, syncSnap.durableProjectionCount);
   const components = useMemo(() => getPlayerEmpireScore(state, economy), [state, economy]);
-  const player = entries.find((entry) => entry.kind === 'player');
+  const player = unifiedEntries.find((entry) => entry.kind === 'player');
+  const statusMeta = SYNC_STATUS_META[syncSnap.status];
+  const activeScopeMeta = SCOPE_OPTIONS.find((item) => item.id === syncSnap.scope) ?? SCOPE_OPTIONS[0];
+  const handleManualSync = () => {
+    setRetrying(true);
+    void controller
+      .recordLocalProjection(state, economy, league, { enqueueOutbox: true })
+      .then(() => controller.handleReconnect(category))
+      .finally(() => setRetrying(false));
+  };
   const playerMasteryMetrics = useMemo(() => ({
     sectors: economy.activeSectorCount,
     companies: economy.totalUnitsOwned,
@@ -113,7 +229,7 @@ export function LeaderboardView({ state, economy, league }: LeaderboardViewProps
       fxState: bpe.fx,
     });
   }, [state.bpe, state.personalFinance, state.banking]);
-  const strongestRival = entries.find((entry) => entry.kind === 'ai');
+  const strongestRival = localEntries.find((entry) => entry.kind === 'ai');
   const strongestRivalState = useMemo(
     () => (strongestRival ? league.rivals.find((r) => r.id === strongestRival.id) : undefined),
     [strongestRival, league.rivals]
@@ -171,7 +287,15 @@ export function LeaderboardView({ state, economy, league }: LeaderboardViewProps
             <div className="flex flex-wrap items-center gap-2 text-[9.5px] uppercase tracking-[0.14em] text-[var(--text-muted)]">
               <span className="inline-flex items-center gap-1 rounded border border-[#D4AF37]/35 bg-[#D4AF37]/10 px-2 py-0.5 font-semibold text-[var(--accent-gold-bright)]">
                 <ShieldCheck className="h-3 w-3" aria-hidden="true" />
-                Local Simulation
+                Unified Leaderboard
+              </span>
+              <span className={'inline-flex items-center gap-1 rounded border px-1.5 py-0.5 font-medium ' + statusMeta.tone}>
+                {syncSnap.online ? (
+                  <Wifi className="h-2.5 w-2.5" aria-hidden="true" />
+                ) : (
+                  <CloudOff className="h-2.5 w-2.5" aria-hidden="true" />
+                )}
+                {statusMeta.label}
               </span>
               <span className="truncate">9 competing companies · including TWENTY 8</span>
             </div>
@@ -180,10 +304,10 @@ export function LeaderboardView({ state, economy, league }: LeaderboardViewProps
                 className="text-lg sm:text-2xl font-semibold tracking-[0.06em] text-[var(--accent-champagne)] leading-tight"
                 style={{ fontFamily: 'var(--font-display)' }}
               >
-                GLOBAL COMPANY RANKING
+                UNIFIED COMPANY RANKING
               </h1>
               <p className="hidden md:inline text-[11px] text-[var(--text-secondary)]">
-                Autonomous rivals allocating capital, debt, operations, and R&amp;D.
+                {activeScopeMeta.description}
               </p>
             </div>
           </div>
@@ -205,6 +329,67 @@ export function LeaderboardView({ state, economy, league }: LeaderboardViewProps
         </div>
       </section>
 
+      {/* Unified Scope & Durable Outbox Sync Strip */}
+      <section className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2">
+        <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
+          <div className="inline-flex flex-wrap items-center gap-1" role="tablist" aria-label="Leaderboard scope">
+            {SCOPE_OPTIONS.map((opt) => {
+              const active = syncSnap.scope === opt.id;
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => controller.setScope(opt.id)}
+                  className={
+                    'inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-[10.5px] font-medium transition-colors cursor-pointer ' +
+                    (active
+                      ? 'border-[var(--border-gold-strong)] bg-[var(--status-success-bg)] text-[var(--accent-champagne)]'
+                      : 'border-[var(--border-subtle)] bg-[var(--bg-inset)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]')
+                  }
+                >
+                  {opt.id === 'global' ? (
+                    <Globe className="h-3 w-3 shrink-0" aria-hidden="true" />
+                  ) : opt.id === 'local' ? (
+                    <Database className="h-3 w-3 shrink-0" aria-hidden="true" />
+                  ) : (
+                    <Layers className="h-3 w-3 shrink-0" aria-hidden="true" />
+                  )}
+                  <span>{opt.label}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[9.5px] text-[var(--text-muted)]">
+            <span className="inline-flex items-center gap-1">
+              <Database className="h-3 w-3 text-[var(--accent-gold)]" aria-hidden="true" />
+              {syncSnap.storageMode === 'indexeddb' ? 'IndexedDB Durable' : 'Memory Fallback'}
+            </span>
+            <span className="font-mono tabular-nums">
+              Outbox: {syncSnap.pendingOutboxCount + syncSnap.failedOutboxCount} pending
+              {syncSnap.conflictOutboxCount > 0 ? ` · ${syncSnap.conflictOutboxCount} conflict` : ''}
+            </span>
+            <span className="hidden sm:inline font-mono tabular-nums">
+              Saved: {syncSnap.lastProjectionAt ? new Date(syncSnap.lastProjectionAt).toLocaleTimeString() : 'Live'}
+            </span>
+            <span className="hidden md:inline font-mono tabular-nums">
+              Synced: {syncSnap.lastSyncedAt ? new Date(syncSnap.lastSyncedAt).toLocaleTimeString() : 'Never'}
+            </span>
+            <button
+              type="button"
+              onClick={handleManualSync}
+              disabled={retrying}
+              className="inline-flex items-center gap-1 rounded border border-[var(--border-gold)] bg-[var(--bg-inset)] px-2 py-0.5 text-[9.5px] font-medium text-[var(--accent-champagne)] hover:bg-[var(--status-success-bg)] disabled:opacity-50 cursor-pointer"
+            >
+              <RefreshCw className={'h-2.5 w-2.5 ' + (retrying || syncSnap.status === 'SYNCING' ? 'animate-spin' : '')} aria-hidden="true" />
+              {retrying ? 'Syncing' : 'Sync'}
+            </button>
+          </div>
+        </div>
+      </section>
+
       {/* 4-Card KPI + Personal Financial Discipline Strip (deduplicated) */}
       <section className="grid grid-cols-2 gap-2 lg:grid-cols-4">
         <div className="min-w-0 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2">
@@ -217,7 +402,7 @@ export function LeaderboardView({ state, economy, league }: LeaderboardViewProps
               {player ? `#${player.rank}` : '—'}
             </span>
             <span className="truncate text-[10px] text-[var(--text-muted)]">
-              {player ? `of ${entries.length}` : 'Employee'}
+              {player ? `of ${unifiedEntries.length}` : 'Employee'}
             </span>
           </div>
         </div>
@@ -299,7 +484,9 @@ export function LeaderboardView({ state, economy, league }: LeaderboardViewProps
         </div>
         <div className="mt-1.5 flex items-center justify-between gap-2 text-[10px] text-[var(--text-muted)]">
           <span className="truncate">{selectedCategory.label} — {selectedCategory.description}</span>
-          <span className="hidden sm:inline shrink-0 text-[9.5px] uppercase tracking-wider">Top 3 &amp; standings live</span>
+          <span className="hidden sm:inline shrink-0 text-[9.5px] uppercase tracking-wider">
+            {syncSnap.scope === 'global' && unifiedEntries.length === 0 ? 'Global backend pending' : 'Top 3 & standings live'}
+          </span>
         </div>
       </section>
 
@@ -316,7 +503,7 @@ export function LeaderboardView({ state, economy, league }: LeaderboardViewProps
               : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)]'
           )}
         >
-          Standings ({entries.length})
+          Standings ({unifiedEntries.length})
         </button>
         <button
           type="button"
@@ -398,65 +585,88 @@ export function LeaderboardView({ state, economy, league }: LeaderboardViewProps
                 <p className="truncate text-[9.5px] text-[var(--text-muted)]">Sorted by {selectedCategory.label.toLowerCase()} rating.</p>
               </div>
               <span className="shrink-0 rounded border border-[var(--border-subtle)] px-1.5 py-0.5 text-[9px] uppercase tracking-wider text-[var(--text-muted)]">
-                Local · {entries.length}
+                {activeScopeMeta.label} · {unifiedEntries.length}
               </span>
             </div>
             <div className="max-h-[420px] sm:max-h-[440px] lg:max-h-[388px] overflow-y-auto divide-y divide-white/[0.06]">
-              {entries.map((entry) => {
-                const rivalProfile = RIVAL_PROFILES.find((profile) => profile.id === entry.id);
-                const isPlayer = entry.kind === 'player';
-                const intelligence = entry.rival && rivalProfile
-                  ? getRivalCompetitiveIntelligence(entry.rival, rivalProfile, playerMasteryMetrics)
-                  : null;
-                return (
-                  <article
-                    key={entry.id}
-                    className={'flex flex-col gap-1.5 px-3 py-2 sm:flex-row sm:items-center sm:justify-between ' + (isPlayer ? 'bg-[#D4AF37]/[0.06]' : 'hover:bg-white/[0.02]')}
-                  >
-                    <div className="flex min-w-0 flex-1 items-center gap-2.5">
-                      <div className={'flex h-7 w-7 shrink-0 items-center justify-center rounded border font-mono text-[11px] tabular-nums ' + rankTone(entry.rank)}>
-                        {entry.rank === 1 ? <Crown className="h-3.5 w-3.5" aria-hidden="true" /> : '#' + entry.rank}
-                      </div>
-                      <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="truncate text-xs font-semibold text-[var(--text-primary)]">{entry.name}</span>
-                          {isPlayer ? (
-                            <span className="rounded border border-[#D4AF37]/35 px-1 py-0.2 text-[8.5px] uppercase text-[var(--accent-gold-bright)]">You</span>
-                          ) : (
-                            <span className="rounded border border-[var(--border-subtle)] px-1 py-0.2 text-[8.5px] uppercase text-[var(--text-muted)]">
-                              {rivalProfile?.isEmployer ? 'Employer' : rivalProfile?.difficulty ?? 'AI'}
-                            </span>
-                          )}
+              {unifiedEntries.length === 0 ? (
+                <div className="px-3 py-6 text-center space-y-1.5">
+                  <Globe className="mx-auto h-5 w-5 text-[var(--status-warning)]" aria-hidden="true" />
+                  <p className="text-xs font-medium text-[var(--text-primary)]">
+                    {syncSnap.globalFeatureEnabled
+                      ? 'No verified global standings available yet'
+                      : 'Global Verified Rankings — Backend Pending'}
+                  </p>
+                  <p className="mx-auto max-w-md text-[10.5px] leading-relaxed text-[var(--text-muted)]">
+                    {syncSnap.lastErrorMessage ??
+                      'Cross-account rankings require server-authoritative replay validation. Switch to Unified or Local Live to inspect real-time offline standings.'}
+                  </p>
+                </div>
+              ) : (
+                unifiedEntries.map((uEntry) => {
+                  const entry = uEntry.localEntry;
+                  const rivalProfile = RIVAL_PROFILES.find((profile) => profile.id === uEntry.id);
+                  const isPlayer = uEntry.kind === 'player';
+                  const provMeta = PROVENANCE_META[uEntry.provenance];
+                  const intelligence = entry?.rival && rivalProfile
+                    ? getRivalCompetitiveIntelligence(entry.rival, rivalProfile, playerMasteryMetrics)
+                    : null;
+                  return (
+                    <article
+                      key={uEntry.id}
+                      className={'flex flex-col gap-1.5 px-3 py-2 sm:flex-row sm:items-center sm:justify-between ' + (isPlayer ? 'bg-[#D4AF37]/[0.06]' : 'hover:bg-white/[0.02]')}
+                    >
+                      <div className="flex min-w-0 flex-1 items-center gap-2.5">
+                        <div className={'flex h-7 w-7 shrink-0 items-center justify-center rounded border font-mono text-[11px] tabular-nums ' + rankTone(uEntry.rank)}>
+                          {uEntry.rank === 1 ? <Crown className="h-3.5 w-3.5" aria-hidden="true" /> : '#' + uEntry.rank}
                         </div>
-                        <div className="truncate text-[9.5px] text-[var(--text-muted)]">
-                          {intelligence
-                            ? `${intelligence.specialization} · ${intelligence.targetLabel} (${Math.round(intelligence.progressPct)}%)${intelligence.playerAhead ? ' · Ahead' : ''}`
-                            : rivalProfile?.title ?? entry.subtitle}
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="truncate text-xs font-semibold text-[var(--text-primary)]">{uEntry.name}</span>
+                            {isPlayer ? (
+                              <span className={'rounded border px-1 py-0.2 text-[8.5px] uppercase ' + provMeta.tone}>
+                                You · {provMeta.label}
+                              </span>
+                            ) : uEntry.kind === 'global' ? (
+                              <span className={'rounded border px-1 py-0.2 text-[8.5px] uppercase ' + provMeta.tone}>
+                                {provMeta.label}
+                              </span>
+                            ) : (
+                              <span className="rounded border border-[var(--border-subtle)] px-1 py-0.2 text-[8.5px] uppercase text-[var(--text-muted)]">
+                                {rivalProfile?.isEmployer ? 'Employer' : rivalProfile?.difficulty ?? 'AI'}
+                              </span>
+                            )}
+                          </div>
+                          <div className="truncate text-[9.5px] text-[var(--text-muted)]">
+                            {intelligence
+                              ? `${intelligence.specialization} · ${intelligence.targetLabel} (${Math.round(intelligence.progressPct)}%)${intelligence.playerAhead ? ' · Ahead' : ''}`
+                              : rivalProfile?.title ?? uEntry.subtitle}
+                          </div>
                         </div>
                       </div>
-                    </div>
 
-                    <div className="grid grid-cols-3 gap-2 sm:w-[250px] shrink-0 text-right">
-                      <div>
-                        <div className="text-[8px] uppercase tracking-wider text-[var(--text-muted)]">Rating</div>
-                        <div className="font-mono text-xs font-semibold tabular-nums text-[var(--accent-gold-bright)]">{formatScore(entry.score)}</div>
-                      </div>
-                      <div>
-                        <div className="text-[8px] uppercase tracking-wider text-[var(--text-muted)]">Equity</div>
-                        <div className={'truncate font-mono text-[11px] tabular-nums ' + (entry.wealth.m < 0 ? 'text-[#A1A1AA]' : 'text-[var(--text-secondary)]')}>
-                          {formatMoney(entry.wealth, state.settings)}
+                      <div className="grid grid-cols-3 gap-2 sm:w-[250px] shrink-0 text-right">
+                        <div>
+                          <div className="text-[8px] uppercase tracking-wider text-[var(--text-muted)]">Rating</div>
+                          <div className="font-mono text-xs font-semibold tabular-nums text-[var(--accent-gold-bright)]">{formatScore(uEntry.score)}</div>
+                        </div>
+                        <div>
+                          <div className="text-[8px] uppercase tracking-wider text-[var(--text-muted)]">Equity</div>
+                          <div className={'truncate font-mono text-[11px] tabular-nums ' + (entry && entry.wealth.m < 0 ? 'text-[#A1A1AA]' : 'text-[var(--text-secondary)]')}>
+                            {entry ? formatMoney(entry.wealth, state.settings) : '—'}
+                          </div>
+                        </div>
+                        <div>
+                          <div className="text-[8px] uppercase tracking-wider text-[var(--text-muted)]">Income/s</div>
+                          <div className={'truncate font-mono text-[11px] tabular-nums ' + (entry && entry.netIncomePerSecond.m < 0 ? 'text-[#A1A1AA]' : 'text-[var(--text-secondary)]')}>
+                            {entry ? formatMoney(entry.netIncomePerSecond, state.settings) : '—'}
+                          </div>
                         </div>
                       </div>
-                      <div>
-                        <div className="text-[8px] uppercase tracking-wider text-[var(--text-muted)]">Income/s</div>
-                        <div className={'truncate font-mono text-[11px] tabular-nums ' + (entry.netIncomePerSecond.m < 0 ? 'text-[#A1A1AA]' : 'text-[var(--text-secondary)]')}>
-                          {formatMoney(entry.netIncomePerSecond, state.settings)}
-                        </div>
-                      </div>
-                    </div>
-                  </article>
-                );
-              })}
+                    </article>
+                  );
+                })
+              )}
             </div>
           </div>
         </section>
@@ -602,7 +812,7 @@ export function LeaderboardView({ state, economy, league }: LeaderboardViewProps
             </h2>
           </div>
           <span className="text-[9px] uppercase tracking-wider text-[var(--text-muted)]">
-            Local snapshots · 15-minute intervals · max 96
+            {syncSnap.storageMode === 'indexeddb' ? 'IndexedDB' : 'Local'} snapshots · {durableHistoryCount}/96 · 15m buckets
           </span>
         </div>
         {historySnapshots.length === 0 ? (
