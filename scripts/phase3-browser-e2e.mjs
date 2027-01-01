@@ -41,6 +41,13 @@ import {
 } from '../src/engine/saveManager.ts';
 
 const BASE_URL = process.env.BASE_URL ?? 'http://127.0.0.1:4173';
+
+function gameUrl(routeHash) {
+  const url = new URL(BASE_URL);
+  url.searchParams.set('autostart', '1');
+  url.hash = routeHash.startsWith('#') ? routeHash : '#' + routeHash;
+  return url.toString();
+}
 const NOW = Date.now();
 
 class MemoryStorage {
@@ -376,7 +383,7 @@ async function runCorruptLocalStorageRecoveryAcceptance(browser, seed) {
     page = await context.newPage();
     const errors = [];
     page.on('pageerror', (error) => errors.push(error.message));
-    await page.goto(BASE_URL + '/#/game/banking', { waitUntil: 'domcontentloaded' });
+    await page.goto(gameUrl('#/game/banking'), { waitUntil: 'domcontentloaded' });
     await page.getByRole('dialog').waitFor({ state: 'visible', timeout: 30_000 });
     const restored = await page.evaluate((key) => localStorage.getItem(key), PRIMARY_SAVE_KEY);
     assert.ok(restored, 'A valid primary must be restored from the valid legacy backup');
@@ -440,7 +447,7 @@ async function runMobileTouchSmoke(browser, seed) {
     const page = await context.newPage();
     const errors = [];
     page.on('pageerror', (error) => errors.push(error.message));
-    await page.goto(BASE_URL + '/#/game/banking', { waitUntil: 'domcontentloaded' });
+    await page.goto(gameUrl('#/game/banking'), { waitUntil: 'domcontentloaded' });
     const dialog = page.getByRole('dialog');
     await dialog.waitFor({ state: 'visible', timeout: 30_000 });
     await page.getByRole('button', { name: /Accept Appointment/ }).tap();
@@ -486,7 +493,7 @@ async function main() {
     const pageErrors = [];
     page.on('pageerror', (error) => pageErrors.push(error.message));
 
-    await page.goto(BASE_URL + '/#/game/banking', { waitUntil: 'domcontentloaded' });
+    await page.goto(gameUrl('#/game/banking'), { waitUntil: 'domcontentloaded' });
     await page.locator('[data-start="true"]').waitFor({ state: 'detached', timeout: 10_000 });
     // First-time saves must accept the in-game TWENTY 8 employment letter before banking is available.
     const employmentDialog = page.locator('[aria-labelledby="txt-employment-letter-title"]');
@@ -516,7 +523,7 @@ async function main() {
     await appointmentConfirmation.waitFor({ state: 'hidden', timeout: 15_000 });
 
     // Continuing the appointment routes the player to Career; re-open the seeded Banking destination.
-    await page.goto(BASE_URL + '/#/game/banking', { waitUntil: 'domcontentloaded' });
+    await page.goto(gameUrl('#/game/banking'), { waitUntil: 'domcontentloaded' });
     await page.getByRole('heading', { name: 'Banking & Payments Ecosystem' }).waitFor({ state: 'visible', timeout: 30_000 });
     await page.getByRole('navigation', { name: 'Financial District locations' })
       .getByRole('button', { name: 'ATM & Cards' }).click();
@@ -887,7 +894,7 @@ async function main() {
     const secondTab = await context.newPage();
     const secondTabErrors = [];
     secondTab.on('pageerror', (error) => secondTabErrors.push(error.message));
-    await secondTab.goto(BASE_URL + '/#/game/banking', { waitUntil: 'domcontentloaded' });
+    await secondTab.goto(gameUrl('#/game/banking'), { waitUntil: 'domcontentloaded' });
     await secondTab.getByText('Game sedang aktif di tab lain').waitFor({ state: 'visible', timeout: 30_000 });
     assert.deepEqual(secondTabErrors, [], 'Read-only second-tab errors: ' + secondTabErrors.join(' | '));
     await page.close();
