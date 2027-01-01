@@ -489,7 +489,7 @@ async function main() {
     await page.goto(BASE_URL + '/#/game/banking', { waitUntil: 'domcontentloaded' });
     await page.locator('[data-start="true"]').waitFor({ state: 'detached', timeout: 10_000 });
     // First-time saves must accept the in-game TWENTY 8 employment letter before banking is available.
-    const employmentDialog = page.getByRole('dialog');
+    const employmentDialog = page.locator('[aria-labelledby="txt-employment-letter-title"]');
     await employmentDialog.waitFor({ state: 'visible', timeout: 30_000 });
 
     const firstMigration = await readIndexedDbSnapshots(page);
@@ -508,6 +508,15 @@ async function main() {
     await page.getByTestId('txt-offer-declaration-checkbox').check();
     await page.getByRole('button', { name: /Accept Appointment/ }).click();
     await employmentDialog.waitFor({ state: 'hidden', timeout: 15_000 });
+
+    // The product intentionally presents a second confirmation dialog after durable acceptance.
+    const appointmentConfirmation = page.getByTestId('txt-appointment-confirmation-modal');
+    await appointmentConfirmation.waitFor({ state: 'visible', timeout: 15_000 });
+    await page.getByTestId('txt-confirmation-continue-btn').click();
+    await appointmentConfirmation.waitFor({ state: 'hidden', timeout: 15_000 });
+
+    // Continuing the appointment routes the player to Career; re-open the seeded Banking destination.
+    await page.goto(BASE_URL + '/#/game/banking', { waitUntil: 'domcontentloaded' });
     await page.getByRole('heading', { name: 'Kartu debit & ATM' }).waitFor({ state: 'visible', timeout: 30_000 });
 
     await page.getByRole('heading', { name: 'Pembayaran kartu simulasi' }).waitFor({ state: 'visible' });
