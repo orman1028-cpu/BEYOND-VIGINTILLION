@@ -58,6 +58,9 @@ jobs:
         with:
           node-version: '22'
 
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+
       - name: Install application and browser dependencies
         run: |
           npm install --no-package-lock
