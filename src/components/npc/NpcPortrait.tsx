@@ -32,7 +32,7 @@ export function NpcPortrait({
       <div
         role="img"
         aria-label={`${profile.fullName} portrait pending generation`}
-        className={`relative flex items-center justify-center bg-[#18191C] select-none overflow-hidden ${sizeClassName} ${className}`}
+        className={`relative flex items-center justify-center bg-[#1C1C1E] select-none overflow-hidden ${sizeClassName} ${className}`}
       >
         <span className="font-display text-xl sm:text-2xl tracking-wider text-[#A1A1AA]">
           {profile.initials}
@@ -42,7 +42,7 @@ export function NpcPortrait({
   }
 
   return (
-    <div className={`relative bg-[#18191C] overflow-hidden ${sizeClassName} ${className}`}>
+    <div className={`relative bg-[#1C1C1E] overflow-hidden ${sizeClassName} ${className}`}>
       <img
         src={src}
         alt={`Portrait of ${profile.fullName}, ${profile.occupation}`}
