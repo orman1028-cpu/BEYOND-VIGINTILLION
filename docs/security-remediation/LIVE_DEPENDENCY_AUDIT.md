@@ -39,6 +39,7 @@ The dependency catalog for PL/pgSQL does not register every relation/function re
 - All four functions read `auth.uid()` and check `bv_private.device_registry` for the authenticated user's active device.
 - `bv_register_device` writes `bv_private.device_registry` and `bv_private.sync_cursors`.
 - `bv_enqueue_command` writes/reads `bv_private.sync_commands`; it uses `extensions.digest` (pgcrypto) for the SHA-256 payload hash and `encode`/UTF-8 conversion helpers.
+- The installed `pgcrypto 1.3` extension lives in schema `extensions`; both `extensions.digest(bytea,text)` and `extensions.digest(text,text)` exist, are owned by `postgres`, and are executable by the SECURITY DEFINER owner. `auth.uid()` is owned by `supabase_auth_admin` and is executable by `postgres`.
 - `bv_pull_sync_events` reads `bv_private.sync_events`.
 - `bv_ack_sync_events` reads `bv_private.sync_events` and monotonically updates `bv_private.sync_cursors`.
 - Built-in operations such as `jsonb_build_object`, `octet_length`, `greatest`, `coalesce`, and `now` are PostgreSQL built-ins.
