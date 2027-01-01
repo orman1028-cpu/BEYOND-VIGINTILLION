@@ -9,7 +9,7 @@
 --   service_role: MAINTAIN, REFERENCES, TRIGGER, TRUNCATE.
 --   postgres/public SEQUENCES default ACL: no API-role grants.
 --   postgres/public FUNCTIONS schema ACL: postgres only. PostgreSQL's global
---   default still grants EXECUTE to PUBLIC unless globally revoked.
+--   default still grants EXECUTE to PUBLIC unless that global default is revoked.
 --   No application tables currently exist in public.
 --
 -- Scope:
@@ -22,10 +22,9 @@
 --     future functions created by postgres in every schema; any such function
 --     that needs API execution must receive an explicit GRANT in its migration.
 --
--- This migration is intentionally additive/forward-only. See the paired
--- rollback file for restoration of the audited pre-change defaults.
-
-BEGIN;
+-- Supabase Branching executes each migration file inside one transaction.
+-- No explicit BEGIN/COMMIT is included here to avoid nesting a migration
+-- transaction.
 
 DO $preflight$
 BEGIN
@@ -77,5 +76,3 @@ ALTER DEFAULT PRIVILEGES FOR ROLE postgres
 ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public
   REVOKE EXECUTE ON FUNCTIONS
   FROM anon, authenticated, service_role;
-
-COMMIT;
