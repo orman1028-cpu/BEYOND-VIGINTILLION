@@ -1,0 +1,207 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+      - feat/premium-living-ui-refinement
+      - fix/phase4-company-gated-route-capture
+  pull_request:
+
+jobs:
+  verify:
+    name: Typecheck, Unit Tests & Build
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install dependencies
+        run: |
+          if [ -f package-lock.json ]; then
+            npm ci
+          else
+            npm install --no-package-lock
+          fi
+
+      - name: TypeScript typecheck
+        run: npm run lint
+
+      - name: Run unit tests
+        run: npm test
+
+      - name: Build production bundle
+        run: npm run build
+
+      - name: Verify PWA manifest and offline shell
+        run: npm run verify:pwa
+
+  browser-acceptance:
+    name: Browser Acceptance — Banking, Responsive, Offline & Backup
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install application and browser dependencies
+        run: |
+          npm install --no-package-lock
+          npm install --no-save --no-package-lock playwright
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Start isolated IndexedDB save test server
+        run: |
+          npm run dev -- --host 127.0.0.1 --port 4174 --strictPort > /tmp/bv-indexeddb-save-tests.log 2>&1 &
+          for attempt in $(seq 1 60); do
+            if curl --fail --silent http://127.0.0.1:4174/tests/indexeddb-save-browser.html > /dev/null; then
+              exit 0
+            fi
+            sleep 1
+          done
+          cat /tmp/bv-indexeddb-save-tests.log
+          exit 1
+
+      - name: Verify IndexedDB migration, atomic recovery and multi-tab locking
+        env:
+          BASE_URL: http://127.0.0.1:4174
+        run: node scripts/indexeddb-save-browser-e2e.mjs
+
+      - name: Build production bundle
+        run: npm run build
+
+      - name: Start production preview server
+        run: |
+          npm run preview -- --host 127.0.0.1 --port 4173 --strictPort > /tmp/beyond-vigintillion-preview.log 2>&1 &
+          for attempt in $(seq 1 60); do
+            if curl --fail --silent http://127.0.0.1:4173/ > /dev/null; then
+              exit 0
+            fi
+            sleep 1
+          done
+          cat /tmp/beyond-vigintillion-preview.log
+          exit 1
+
+      - name: Run Phase 3 browser acceptance
+        env:
+          BASE_URL: http://127.0.0.1:4173
+        run: node --import tsx scripts/phase3-browser-e2e.mjs
+
+      - name: Capture Phase 4 route screenshots
+        env:
+          BASE_URL: http://127.0.0.1:4173
+          PHASE4_VISUAL_DIR: artifacts/phase4-visual-audit
+        run: node --import tsx scripts/phase4-visual-audit.mjs
+
+      - name: Summarize Phase 4 screenshot capture
+        if: always()
+        run: |
+          REPORT=artifacts/phase4-visual-audit/visual-audit-report.json
+          if [ -f "$REPORT" ]; then
+            node --input-type=module -e '
+              import fs from "node:fs";
+              const r = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
+              console.log("| Visual audit metric | Result |");
+              console.log("|---|---:|");
+              console.log("| Screenshot captures | " + r.captures.length + " |");
+              console.log("| Canonical routes | " + r.routeCount + " |");
+              console.log("| Overflow warnings | " + r.overflowWarnings.length + " |");
+              console.log("| Low-content module warnings | " + r.lowContentWarnings.length + " |");
+              console.log("| Company access checks | " + r.companyGateChecks.length + " |");
+              console.log("| Runtime errors | " + r.runtimeErrors.length + " |");
+              console.log("| Console errors | " + r.consoleErrors.length + " |");
+            ' "$REPORT" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Phase 4 screenshot report was not generated." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Build isolated GitHub Pages preview
+        if: github.event_name == 'push' && (github.ref == 'refs/heads/feat/premium-living-ui-refinement' || github.ref == 'refs/heads/fix/phase4-company-gated-route-capture')
+        run: npm run build
+        env:
+          GITHUB_PAGES: 'true'
+          GITHUB_PAGES_BASE_PATH: '/Beyond-Vigintillion-preview/'
+
+      - name: Checkout organization Pages repository
+        if: github.event_name == 'push' && (github.ref == 'refs/heads/feat/premium-living-ui-refinement' || github.ref == 'refs/heads/fix/phase4-company-gated-route-capture')
+        uses: actions/checkout@v4
+        with:
+          repository: Beyond-Vigintillion/beyond-vigintillion.github.io
+          ref: main
+          path: pages-site
+          token: ${{ secrets.PAGES_DEPLOY_TOKEN }}
+          persist-credentials: true
+
+      - name: Publish preview application and visual gallery
+        if: github.event_name == 'push' && (github.ref == 'refs/heads/feat/premium-living-ui-refinement' || github.ref == 'refs/heads/fix/phase4-company-gated-route-capture')
+        env:
+          SOURCE_COMMIT: ${{ github.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          APP_SOURCE="$GITHUB_WORKSPACE"
+          git -C "$APP_SOURCE" fetch --no-tags origin "$GITHUB_REF"
+          LATEST_SOURCE_COMMIT="$(git -C "$APP_SOURCE" rev-parse FETCH_HEAD)"
+          if [ "$LATEST_SOURCE_COMMIT" != "$SOURCE_COMMIT" ]; then
+            echo "Skipping stale preview commit $SOURCE_COMMIT; branch now points to $LATEST_SOURCE_COMMIT."
+            exit 0
+          fi
+          TARGET=pages-site/Beyond-Vigintillion-preview
+          mkdir -p "$TARGET"
+          REPORT=artifacts/phase4-visual-audit/visual-audit-report.json
+          if [ -f "$REPORT" ]; then
+            node --input-type=module -e '
+              import fs from "node:fs";
+              const p = process.argv[1];
+              const report = JSON.parse(fs.readFileSync(p, "utf8"));
+              report.baseUrl = "https://beyond-vigintillion.github.io/Beyond-Vigintillion-preview/";
+              report.sourceCommit = process.env.SOURCE_COMMIT;
+              fs.writeFileSync(p, JSON.stringify(report, null, 2) + "\n");
+            ' "$REPORT"
+          fi
+          rsync -a --delete dist/ "$TARGET/"
+          mkdir -p "$TARGET/visual-audit"
+          rsync -a --delete artifacts/phase4-visual-audit/ "$TARGET/visual-audit/"
+          git -C pages-site config user.name "github-actions[bot]"
+          git -C pages-site config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git -C pages-site add -- Beyond-Vigintillion-preview
+          if git -C pages-site diff --cached --quiet; then
+            echo "Preview application and screenshot gallery are already current."
+            exit 0
+          fi
+          git -C pages-site commit -m "deploy(preview): publish Beyond Vigintillion ${SOURCE_COMMIT:0:12}"
+          for attempt in 1 2 3; do
+            git -C pages-site fetch origin main
+            git -C pages-site rebase origin/main
+            git -C "$APP_SOURCE" fetch --no-tags origin "$GITHUB_REF"
+            LATEST_SOURCE_COMMIT="$(git -C "$APP_SOURCE" rev-parse FETCH_HEAD)"
+            if [ "$LATEST_SOURCE_COMMIT" != "$SOURCE_COMMIT" ]; then
+              echo "Skipping stale preview commit $SOURCE_COMMIT; branch advanced to $LATEST_SOURCE_COMMIT before publish."
+              exit 0
+            fi
+            if git -C pages-site push origin HEAD:main; then
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "Unable to publish preview after three fast-forward retries."
+          exit 1
+
+      - name: Print browser failure diagnostics
+        if: failure()
+        run: |
+          echo 'Browser acceptance failed. Screenshot path: /tmp/phase3-browser-e2e-failure.png'
+          cat /tmp/beyond-vigintillion-preview.log || true

@@ -1,0 +1,84 @@
+{
+  "schemaVersion": 1,
+  "inventorySnapshotId": "BV-WORLD-INVENTORY-SCHEMA-BASELINE",
+  "snapshotDate": "2026-12-31",
+  "dataCoverageStatus": "schema_only",
+  "currencyPolicy": {
+    "reportingCurrency": "USD",
+    "moneyEncoding": "non_negative_decimal_string",
+    "roundingPolicy": "round_only_at_display_or_settlement_boundary",
+    "acceptedSourceCurrencies": [
+      "USD",
+      "IDR"
+    ]
+  },
+  "sectorRegistry": {
+    "sourcePath": "src/engine/types.ts",
+    "sectorIds": [
+      "food",
+      "retail",
+      "manufacturing",
+      "logistics",
+      "realestate",
+      "finance",
+      "tech",
+      "energy",
+      "healthcare",
+      "aerospace",
+      "professional",
+      "services",
+      "utilities",
+      "education_media",
+      "frontier_biotech"
+    ]
+  },
+  "initialEconomicState": {
+    "playerPersonalCash": {
+      "amountDecimal": "0",
+      "currencyCode": "USD"
+    },
+    "aggregateCompanyCash": {
+      "amountDecimal": "0",
+      "currencyCode": "USD"
+    },
+    "aggregateCompanyRecognizedRevenue": {
+      "amountDecimal": "0",
+      "currencyCode": "USD"
+    },
+    "freeCompanyEndowment": {
+      "amountDecimal": "0",
+      "currencyCode": "USD"
+    }
+  },
+  "worldRules": {
+    "worldAssetsPreexistPlayerEntry": true,
+    "unlockDoesNotCreateAsset": true,
+    "ownershipTransferDoesNotDuplicateAsset": true,
+    "countsAreDerivedFromRecords": true,
+    "companyOpeningCashIsZero": true,
+    "companyOpeningRevenueIsZero": true,
+    "cashSettlementMustBeLedgerBacked": true
+  },
+  "sourceTaxonomy": {
+    "classification": "KBLI",
+    "version": "2025",
+    "referenceFile": "docs/reference-data/global_sector_master_inventory_kbli_2025.csv",
+    "primarySectorPolicy": "exactly_one_existing_game_sector_per_activity"
+  },
+  "records": {
+    "enterprises": [],
+    "businessUnits": [],
+    "operatingSites": [],
+    "facilities": [],
+    "buildings": [],
+    "buildingFloors": [],
+    "assetTypes": [],
+    "assetInstances": [],
+    "assetComponentBoms": [],
+    "capacities": [],
+    "costHistory": [],
+    "valuationHistory": [],
+    "operatingCostModels": [],
+    "ownershipHistory": []
+  }
+}

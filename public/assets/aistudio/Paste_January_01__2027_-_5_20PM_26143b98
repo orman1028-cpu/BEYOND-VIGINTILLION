@@ -1,0 +1,1136 @@
+FOLLOW-UP MASTER DIRECTIVE
+
+BEYOND VIGINTILLION
+
+TWENTY 8 — CONTINUOUS IMPROVEMENT, LOGIC HARDENING & SYSTEM EXPANSION
+
+Parent Instruction: TWENTY 8 CORPORATE WORKFORCE — POLICY-TO-ENGINE IMPLEMENTATION DIRECTIVE
+Reference Blueprint: "TWENTY_8_Corporate_Workforce_and_Multiple_Income_Blueprint_v1.0.md"
+Target System: Beyond Vigintillion — TWENTY 8 Corporate Workforce Ecosystem
+Directive Type: Follow-up Review, Remediation, Enhancement, Expansion & Policy Refinement
+Priority: High
+Current Execution Status: STUDY ONLY — NO IMPLEMENTATION AUTHORIZED
+
+---
+
+19. CONTINUOUS IMPROVEMENT MANDATE
+
+This instruction is a continuation and refinement of the preceding Master Instruction.
+
+Do not treat the preceding blueprint, architecture specifications, business rules, state machines, calculation models, or engine definitions as automatically complete or flawless.
+
+Your responsibility is to perform a comprehensive critical review and determine whether every component is:
+
+1. Correctly defined.
+2. Internally consistent.
+3. Economically valid.
+4. Operationally realistic.
+5. Logically complete.
+6. Deterministic.
+7. Properly integrated.
+8. Financially accountable.
+9. Secure against invalid operations.
+10. Resilient against exceptional conditions.
+11. Compatible with the established Beyond Vigintillion architecture.
+12. Sufficiently specified for future implementation.
+
+The objective is not merely to preserve the existing design.
+
+The objective is to preserve what is already solid, repair what is defective, strengthen what is weak, expand what is incomplete, and resolve what remains ambiguous.
+
+You must think critically rather than simply agree with every existing rule.
+
+Do not assume that the existence of a documented feature means its business logic is complete.
+
+Do not assume that a defined engine has sufficient operational depth.
+
+Do not assume that a successful normal workflow guarantees correct behavior under exceptional conditions.
+
+Evaluate the complete system as one integrated corporate and economic simulation.
+
+20. FOUR MAIN IMPROVEMENT RESPONSIBILITIES
+
+Every part of the TWENTY 8 ecosystem must be evaluated against four improvement categories.
+
+20.1 REMEDIATION — CORRECT EXISTING DEFECTS
+
+Identify and propose corrections for rules, workflows, or architecture specifications that are:
+
+- Incorrect.
+- Contradictory.
+- Incomplete.
+- Ambiguous.
+- Economically invalid.
+- Financially inconsistent.
+- Operationally impractical.
+- Vulnerable to duplicate processing.
+- Inconsistent with another engine.
+- Incompatible with canonical monetary principles.
+- Missing validation or authorization.
+- Unable to handle failure or reversal.
+- Insufficiently defined for implementation.
+
+For every identified defect, document:
+
+1. Existing rule or design.
+2. Exact defect.
+3. Root cause.
+4. Affected engines.
+5. Business consequences.
+6. Financial consequences.
+7. Causal consequences.
+8. Recommended correction.
+9. Required validation.
+10. Acceptance criteria.
+
+Do not modify a valid rule merely because another implementation approach appears more convenient.
+
+20.2 HARDENING — STRENGTHEN WEAK LOGIC
+
+Identify rules that are conceptually correct but lack sufficient implementation detail.
+
+Examples include:
+
+- Missing preconditions.
+- Undefined state transitions.
+- Missing authorization rules.
+- Unclear ownership of authoritative data.
+- Missing financial posting conditions.
+- Incomplete event ordering.
+- Missing idempotency behavior.
+- Undefined failure recovery.
+- Incomplete auditability.
+- Unclear cancellation and reversal behavior.
+- Inadequate edge-case handling.
+- Missing concurrency control.
+- Incomplete offline synchronization rules.
+
+Strengthen these rules until they become sufficiently precise for future software implementation.
+
+Every hardened rule must define its expected behavior in both successful and unsuccessful scenarios.
+
+20.3 EXPANSION — COMPLETE MISSING CAPABILITIES
+
+Identify missing capabilities that are necessary to make TWENTY 8 operate as a complete simulated corporation.
+
+Expansion must be based on demonstrated functional gaps, dependencies, or operational requirements.
+
+Do not add features merely to increase the number of modules.
+
+Consider whether the existing design needs additional logical capabilities in areas such as:
+
+- Corporate organization and department structures.
+- Position and job architecture.
+- Employee lifecycle administration.
+- Workforce capacity planning.
+- Workload allocation.
+- Employee availability.
+- Attendance exception resolution.
+- Leave entitlement administration.
+- Payroll governance.
+- Compensation administration.
+- Performance evidence management.
+- Competency development.
+- Career succession.
+- Employee benefits.
+- Employee relations and disciplinary workflows.
+- Training and certification.
+- Workforce compliance.
+- Labor cost forecasting.
+- Employee retention and turnover.
+- Business risk assessment.
+- Management delegation.
+- Vendor and procurement governance.
+- Restaurant workforce planning.
+- Restaurant operational efficiency.
+- Business continuity.
+- Multiple-income reporting.
+- Tax and financial obligations.
+- Corporate profitability.
+- Executive governance.
+- Management reporting.
+- Economic intelligence.
+
+These are review areas, not automatic requirements to build every listed capability.
+
+For every proposed expansion, explain:
+
+1. Why it is necessary.
+2. What current gap it resolves.
+3. Which existing engines depend on it.
+4. Whether it can be implemented within an existing engine.
+5. Whether it needs a new logical responsibility.
+6. Its data ownership requirements.
+7. Its causal impact.
+8. Its financial impact.
+9. Its operational complexity.
+10. Its implementation priority.
+11. Its acceptance criteria.
+
+Avoid unnecessary microservices, duplicate engines, and excessive abstraction.
+
+20.4 REFINEMENT — IMPROVE POLICY AND BUSINESS LOGIC
+
+Refine existing policies and calculations where greater precision is needed.
+
+Evaluate:
+
+- Policy definitions.
+- Eligibility conditions.
+- Thresholds.
+- Formula inputs.
+- Formula outputs.
+- Calculation order.
+- Rounding methods.
+- Rule versioning.
+- State-transition conditions.
+- Event dependencies.
+- Authorization levels.
+- Exception handling.
+- Historical record preservation.
+- Financial accounting treatment.
+- Reconciliation procedures.
+
+Where a rule is already correct and sufficiently complete, classify it as:
+
+"RETAIN — NO CHANGE REQUIRED"
+
+Where a rule is correct but under-specified, classify it as:
+
+"STRENGTHEN — ADD MISSING LOGIC"
+
+Where a rule is defective, classify it as:
+
+"REMEDIATE — CORRECT EXISTING LOGIC"
+
+Where a required capability is absent, classify it as:
+
+"EXPAND — ADD MISSING CAPABILITY"
+
+Where a policy is unresolved, classify it as:
+
+"OWNER DECISION REQUIRED"
+
+---
+
+21. POLICY AND LOGIC CONSISTENCY AUDIT
+
+Evaluate the entire system for contradictions and rule conflicts.
+
+Do not analyze individual engines in isolation.
+
+Check whether the employment, workforce, financial, restaurant, and economic systems follow compatible rules.
+
+21.1 Policy Hierarchy
+
+Maintain this authority order:
+
+1. Canonical Economic Rules of Beyond Vigintillion.
+2. Explicitly approved system-wide ownership and accounting rules.
+3. Approved TWENTY 8 corporate policies.
+4. Configurable operational parameters.
+5. Proposed design recommendations.
+
+A lower-level rule must never silently override a higher-level rule.
+
+If two rules conflict:
+
+- Identify both source locations.
+- Explain the conflict.
+- Identify which authority governs.
+- Propose a resolution.
+- Record any required owner approval.
+
+Do not silently rewrite canonical economic principles.
+
+21.2 Cross-Engine Consistency
+
+Check for contradictions between:
+
+- Employment Lifecycle and Junior Employee Profile.
+- Employment Lifecycle and Workforce Scheduling.
+- Workforce Scheduling and Attendance.
+- Attendance and Payroll.
+- Attendance and Performance.
+- Leave and Workforce Scheduling.
+- Overtime and Payroll.
+- Payroll and Corporate Accounting.
+- Payroll Payment and Personal Savings.
+- Performance and Career Progression.
+- Business Ownership and Employment.
+- Business Ownership and Conflict Assessment.
+- Restaurant Operations and Corporate Accounting.
+- Owner Distribution and Personal Savings.
+- Resignation and Business Continuity.
+- Player Economic Profile and Multiple Income.
+- Corporate Revenue & Economics Engine and Restaurant Operations.
+- Achievement System and Financial Integrity.
+- AI Rival System and Economic Simulation.
+- Offline Storage and Authoritative Financial Records.
+- Executive Profile and Company Ownership.
+- Leaderboard and Corporate Ownership Rules.
+
+Identify missing dependencies, circular dependencies, duplicated responsibilities, and conflicting sources of truth.
+
+21.3 Single Source of Truth
+
+For every important business concept, identify its authoritative owner.
+
+Examples:
+
+- Employment Status.
+- Effective Employment Date.
+- Position.
+- Salary Agreement.
+- Approved Attendance.
+- Leave Balance.
+- Payroll Status.
+- Payment Status.
+- Ownership Percentage.
+- Restaurant Revenue.
+- Retained Earnings.
+- Owner Distribution.
+- Personal Savings.
+- Corporate Cash.
+- Performance Points.
+- Career Level.
+
+Do not allow multiple engines to independently create conflicting authoritative values.
+
+Distinguish:
+
+- Authoritative records.
+- Derived values.
+- Cached data.
+- Historical snapshots.
+- Pending local events.
+- Finalized financial transactions.
+
+---
+
+22. DEEP BUSINESS LOGIC HARDENING
+
+Review every core engine for missing business rules and exceptional cases.
+
+For each engine, inspect the following dimensions:
+
+1. Normal operation.
+2. Invalid input.
+3. Missing input.
+4. Unauthorized action.
+5. Duplicate action.
+6. Concurrent action.
+7. Delayed action.
+8. Cancelled action.
+9. Reversed action.
+10. Rejected action.
+11. Expired action.
+12. Partial completion.
+13. System interruption.
+14. Offline operation.
+15. Data synchronization.
+16. Historical correction.
+17. Financial reconciliation.
+18. Audit preservation.
+
+For every relevant dimension, specify the expected behavior.
+
+A workflow is not complete merely because its successful path has been documented.
+
+22.1 Employment Lifecycle Hardening
+
+Evaluate:
+
+- Offer expiration.
+- Offer withdrawal.
+- Accepted offer cancellation.
+- Delayed start date.
+- Missed start date.
+- Employment activation.
+- Contract modification.
+- Department transfer.
+- Position change.
+- Promotion.
+- Suspension where applicable.
+- Probation where configured.
+- Contract extension.
+- Contract expiration.
+- Resignation request.
+- Early release.
+- Termination.
+- Rehire.
+- Historical employment records.
+
+Ensure that an employee cannot enter an invalid employment state through an unauthorized or duplicated event.
+
+22.2 Workforce and Attendance Hardening
+
+Evaluate:
+
+- Shift reassignment.
+- Shift overlap.
+- Shift cancellation.
+- Schedule publication.
+- Schedule modification.
+- Missed clock-in.
+- Missed clock-out.
+- Duplicate clock-in.
+- Duplicate clock-out.
+- Break violations.
+- Overnight shifts.
+- Time-zone boundaries.
+- Daylight-saving transitions where applicable.
+- Cross-day payroll periods.
+- Attendance correction.
+- Manager approval.
+- Leave and shift collisions.
+- Emergency absence.
+- Temporary schedule changes.
+
+Define how attendance exceptions are resolved without corrupting the original event history.
+
+22.3 Leave and Overtime Hardening
+
+Evaluate:
+
+- Leave eligibility.
+- Leave accrual timing.
+- Leave request conflicts.
+- Partial-day leave.
+- Cancellation.
+- Leave approval after schedule publication.
+- Leave balance correction.
+- Leave carryover.
+- Leave expiration.
+- Unpaid leave.
+- Overtime eligibility.
+- Overtime approval timing.
+- Overtime overlapping with other compensation.
+- Overtime caps.
+- Overtime rejection.
+- Overtime correction.
+- Overtime reversal.
+
+Do not invent values for unapproved leave or overtime policies.
+
+22.4 Payroll Hardening
+
+Evaluate:
+
+- Payroll period opening.
+- Employee eligibility.
+- Salary effective dates.
+- Mid-period joining.
+- Mid-period resignation.
+- Unpaid leave.
+- Approved overtime.
+- Allowances.
+- Deductions.
+- Bonuses.
+- Benefits.
+- Payroll cutoff.
+- Payroll adjustments.
+- Payroll approval.
+- Funding failure.
+- Partial funding.
+- Payment rejection.
+- Payment retry.
+- Duplicate payment.
+- Payroll reversal.
+- Historical payroll correction.
+- Final settlement.
+- Reconciliation.
+
+Specify how payroll liabilities remain represented when payments are delayed or rejected.
+
+Do not allow payroll recalculation to silently duplicate already-posted financial effects.
+
+22.5 Performance and Career Progression Hardening
+
+Evaluate:
+
+- Performance evidence quality.
+- Incomplete reviews.
+- Conflicting manager evaluations.
+- Missing evaluation periods.
+- Employee transfers.
+- Temporary acting positions.
+- Competency expiration.
+- Training completion.
+- Promotion eligibility.
+- Promotion rejection.
+- Position availability.
+- Promotion effective dates.
+- Compensation changes.
+- Demotion or lateral movement where configured.
+- Historical career correction.
+
+Ensure that Performance Points cannot bypass the actual promotion approval process.
+
+22.6 Multiple Income and Business Ownership Hardening
+
+Evaluate:
+
+- Simultaneous employment and ownership.
+- Multiple business ownership.
+- Different ownership percentages.
+- Beneficial ownership.
+- Ownership transfer.
+- Partial sale.
+- Business manager appointment.
+- Manager replacement.
+- Owner-operated business.
+- Manager-operated business.
+- Autonomous business.
+- Conflict disclosure.
+- Conflict reassessment.
+- Business suspension.
+- Business closure.
+- Business acquisition.
+- Ownership inheritance or succession where supported.
+- Owner distribution eligibility.
+- Multiple income-source consolidation.
+
+Ensure that changing employment status does not corrupt independent business ownership records.
+
+22.7 Restaurant Accounting Hardening
+
+Evaluate:
+
+- Customer sale recognition.
+- Refund.
+- Cancelled sale.
+- Discount.
+- Cost of Goods Sold.
+- Inventory adjustment.
+- Spoilage.
+- Labor expense.
+- Operating expenses.
+- Taxes and obligations.
+- Cash-flow timing.
+- Profit calculation.
+- Retained earnings.
+- Owner distribution.
+- Reinvestment.
+- Operating loss.
+- Insufficient liquidity.
+- Manager compensation.
+- Autonomous operating costs.
+- Business suspension and recovery.
+
+Do not recognize the same revenue, expense, or distribution more than once.
+
+Distinguish accounting profit from available distributable cash.
+
+22.8 Resignation and Business Continuity Hardening
+
+Evaluate:
+
+- Immediate resignation request.
+- Notice period.
+- Early release request.
+- Resignation withdrawal.
+- Employer response.
+- Handover.
+- Final working day.
+- Final payroll.
+- Final settlement.
+- Outstanding obligations.
+- Asset clearance.
+- Access closure.
+- Historical employment preservation.
+- Continuing business ownership.
+- Continuing investment income.
+- Continuing other independent income streams.
+
+Resignation must remain an employment lifecycle event, not a global player-account deletion event.
+
+---
+
+23. CAUSAL ENGINE EXPANSION AND HARDENING
+
+Evaluate whether the existing causal design is sufficient to model the interactions among:
+
+- Player actions.
+- Employee behavior.
+- Corporate management.
+- Workforce availability.
+- Business operations.
+- Revenue and expenses.
+- Compensation.
+- Personal income.
+- Business ownership.
+- Organizational outcomes.
+- Economic conditions.
+
+Identify missing causal relationships and propose extensions only where necessary.
+
+23.1 Causal Integrity
+
+Every causal chain must define:
+
+- Initiating event.
+- Event identity.
+- Origin entity.
+- Preconditions.
+- Validation.
+- Rule version.
+- State transition.
+- Financial consequence.
+- Audit record.
+- Downstream event.
+- Failure behavior.
+- Idempotency behavior.
+
+23.2 Negative Causality
+
+Explicitly specify what an event must NOT change.
+
+Examples:
+
+- Restaurant purchase must not automatically terminate employment.
+- Resignation must not delete business ownership.
+- Performance Points must not create money.
+- Payroll calculation must not create personal cash.
+- Restaurant revenue must not automatically become owner income.
+- Promotion eligibility must not automatically change job position.
+- Local pending payment must not become a finalized ledger entry.
+- Employment termination must not erase historical records.
+
+Negative causal constraints must be tested.
+
+23.3 Event Ordering and Recovery
+
+Define behavior when events arrive:
+
+- Out of order.
+- More than once.
+- After a delayed synchronization.
+- After a related event has been cancelled.
+- During concurrent transactions.
+- After partial processing.
+- Following a system interruption.
+
+Specify whether an event can be replayed safely.
+
+Financial events must not be replayed in ways that duplicate monetary effects.
+
+23.4 Causal Loop Analysis
+
+Identify circular dependencies.
+
+Examples to investigate:
+
+- Performance affecting promotion while promotion changes performance expectations.
+- Business revenue affecting workforce investment while workforce investment affects business revenue.
+- Payroll affecting savings while savings affect economic profile.
+- Ownership affecting management decisions while management costs affect profitability.
+
+Distinguish valid iterative feedback loops from invalid recursive event execution.
+
+Define the appropriate sequencing and calculation boundaries.
+
+---
+
+24. DETERMINISTIC CALCULATION AND FINANCIAL RULE REFINEMENT
+
+Review every calculation for:
+
+- Formula completeness.
+- Input validity.
+- Unit consistency.
+- Currency consistency.
+- Rounding.
+- Boundary conditions.
+- Overflow risk.
+- Versioning.
+- Reproducibility.
+- Idempotency.
+- Accounting effects.
+- Historical reproducibility.
+
+For each calculation, provide:
+
+1. Existing formula or policy.
+2. Identified weakness.
+3. Proposed refined formula.
+4. Required input data.
+5. Unit definition.
+6. Rounding rule.
+7. Example calculation.
+8. Expected output.
+9. Financial posting implications.
+10. Edge cases.
+11. Test specification.
+
+The canonical whole-USD ledger policy must remain intact.
+
+Do not introduce fractional ledger transactions.
+
+Where a calculation produces a value below the canonical monetary unit, specify a compliant treatment or flag the policy for owner decision. Never silently change the canonical unit.
+
+Do not modify:
+
+- "BMA_CAPEX_GENESIS".
+- "BMA_OPERATING_ISSUANCE".
+- Restricted Corporate Cap.
+- Monetary Issuance Ledger.
+- Approved genesis funding architecture.
+
+Any proposed accounting or calculation refinement must remain compatible with these constraints.
+
+---
+
+25. OPERATIONAL REALISM AND CORPORATE GOVERNANCE
+
+Evaluate whether TWENTY 8 behaves like a functioning organization rather than a simplified sequence of game screens.
+
+Assess whether the design adequately represents:
+
+- Organization structure.
+- Department hierarchy.
+- Reporting relationships.
+- Job families.
+- Position authorization.
+- Workforce capacity.
+- Managerial authority.
+- Employee responsibility.
+- Work assignment.
+- Performance evaluation.
+- Compensation approval.
+- Payroll governance.
+- Conflict of interest.
+- Delegation of authority.
+- Business continuity.
+- Corporate financial responsibility.
+- Operational risk.
+
+Do not automatically add every enterprise HR feature.
+
+Determine whether the feature is necessary for the intended simulation.
+
+Classify each proposed capability as:
+
+- Essential.
+- Important.
+- Optional.
+- Future Expansion.
+- Not Required.
+
+Explain the reason for the classification.
+
+Do not add unnecessary bureaucracy that makes normal gameplay impractical.
+
+The system must balance organizational realism with deterministic gameplay and understandable player interactions.
+
+---
+
+26. CONFIGURATION AND POLICY GOVERNANCE
+
+Strengthen the configuration architecture.
+
+Every adjustable parameter must define:
+
+- Parameter ID.
+- Name.
+- Description.
+- Domain.
+- Default value, only if approved.
+- Allowed range.
+- Unit.
+- Applicable jurisdiction or job family.
+- Effective date.
+- Expiration date where applicable.
+- Version.
+- Approval authority.
+- Historical usage.
+- Validation rule.
+
+Separate:
+
+1. Canonical immutable rules.
+2. Approved corporate policies.
+3. Jurisdiction-specific configurations.
+4. Operational parameters.
+5. Simulation balancing parameters.
+6. Unapproved proposals.
+
+A configuration change must not silently rewrite historical transactions.
+
+Historical calculations must remain reproducible using the applicable rule version.
+
+If an existing parameter has no approved value, use an explicit unresolved marker rather than inventing a value.
+
+---
+
+27. SECURITY, AUTHORIZATION AND ABUSE-CASE REVIEW
+
+Evaluate business logic against unauthorized or malicious actions.
+
+Review:
+
+- Employee privilege boundaries.
+- Manager authority.
+- HR authority.
+- Payroll approval authority.
+- Financial approval authority.
+- Business ownership verification.
+- Conflict-of-interest controls.
+- Asset protection.
+- Historical record integrity.
+- Duplicate requests.
+- Unauthorized corrections.
+- Financial manipulation.
+- Self-approval conflicts.
+- Unauthorized access revocation.
+- Replay attacks.
+- Untrusted offline events.
+
+For each important command, define:
+
+- Who may initiate it.
+- Who may approve it.
+- Who may execute it.
+- Whether separation of duties is required.
+- What evidence must be recorded.
+- What the system must reject.
+
+Do not assume frontend visibility is an authorization mechanism.
+
+The actual authentication, server authorization, Supabase RLS, and database enforcement will be implemented and verified by ChatGPT.
+
+---
+
+28. EDGE-CASE AND FAILURE-MODE EXPANSION
+
+Perform systematic failure analysis across all core engines.
+
+Consider:
+
+- Missing employee record.
+- Invalid employment status.
+- Expired contract.
+- Missing schedule.
+- Invalid attendance sequence.
+- Conflicting leave request.
+- Unapproved overtime.
+- Missing compensation configuration.
+- Insufficient corporate cash.
+- Duplicate payroll execution.
+- Invalid ownership percentage.
+- Closed restaurant.
+- Negative business cash flow.
+- Insufficient distributable funds.
+- Failed owner distribution.
+- Concurrent resignation and payroll processing.
+- Concurrent ownership transfer and business distribution.
+- Offline event replay.
+- Partial synchronization.
+- Historical correction after financial reconciliation.
+
+For every significant failure mode, specify:
+
+1. Detection.
+2. Rejection or deferral behavior.
+3. State preservation.
+4. Financial preservation.
+5. Retry eligibility.
+6. Responsible authority.
+7. Audit requirements.
+8. Recovery procedure.
+9. Acceptance test.
+
+Do not automatically recover from a failure by deleting or resetting authoritative records.
+
+Prefer explicit, auditable correction or reversal workflows.
+
+---
+
+29. IMPROVEMENT PRIORITIZATION
+
+Do not treat every proposed enhancement as equally important.
+
+Classify every identified change using the following priority levels:
+
+P0 — Critical Integrity
+
+Affects monetary integrity, authoritative state, ownership, duplicate financial transactions, security, or irreversible data loss.
+
+P1 — Core Business Correctness
+
+Affects employment lifecycle, payroll correctness, business ownership, accounting, or essential cross-engine behavior.
+
+P2 — Functional Completeness
+
+Completes missing workflows, lifecycle branches, validation, or operational responsibilities.
+
+P3 — Operational Enhancement
+
+Improves management, reporting, simulation realism, monitoring, or administrative efficiency.
+
+P4 — Optional Expansion
+
+Adds future capabilities that are beneficial but not necessary for the core TWENTY 8 ecosystem.
+
+For each recommendation, specify:
+
+- Priority.
+- Severity.
+- Business impact.
+- Financial impact.
+- Dependency.
+- Complexity.
+- Risk of not implementing.
+- Acceptance criteria.
+
+Fix critical integrity and financial correctness issues before optional expansion.
+
+---
+
+30. CHANGE CONTROL AND DESIGN PRESERVATION
+
+Do not rewrite the complete architecture for every improvement.
+
+Use a controlled, traceable refinement process.
+
+For each proposal, classify it as:
+
+- Retain.
+- Correct.
+- Strengthen.
+- Expand.
+- Consolidate.
+- Deprecate.
+- Owner Decision Required.
+
+Maintain an improvement register with:
+
+Field| Description
+Improvement ID| Unique identifier
+Source Requirement| Original requirement reference
+Existing Design| Current documented behavior
+Finding| Weakness, gap, defect, or conflict
+Proposed Change| Recommended refinement
+Change Category| Retain, Correct, Strengthen, Expand, Consolidate, Deprecate
+Priority| P0–P4
+Affected Engines| Impacted logical engines
+Causal Impact| Expected event and state changes
+Financial Impact| Expected accounting consequences
+Configuration Impact| Parameters affected
+Dependencies| Required preceding decisions
+Test Coverage| Acceptance criteria
+Approval Status| Approved, Proposed, or Owner Decision Required
+
+Preserve traceability to the original blueprint.
+
+Do not silently delete a valid requirement because a proposed design changes the implementation approach.
+
+Where an existing rule is replaced, maintain:
+
+- Original rule.
+- Reason for replacement.
+- New rule.
+- Compatibility implications.
+- Historical treatment.
+- Required approval.
+
+---
+
+31. EXPANSION WITHOUT ARCHITECTURAL DUPLICATION
+
+Before proposing a new engine, service, module, database entity, or infrastructure component, answer:
+
+1. What exact requirement cannot be satisfied by the existing logical responsibilities?
+2. Why is expansion of an existing engine insufficient?
+3. What unique responsibility does the proposed component own?
+4. What is its authoritative data source?
+5. What does it depend on?
+6. What depends on it?
+7. What are its financial effects?
+8. What are its causal events?
+9. What is the complexity cost?
+10. How will it be tested?
+
+Prefer improving or extending an established engine when appropriate.
+
+Do not create a second authoritative payroll engine, financial ledger, attendance system, ownership registry, or economic profile.
+
+Do not introduce new infrastructure without a demonstrated requirement.
+
+Actual infrastructure decisions remain under ChatGPT's responsibility.
+
+---
+
+32. FINAL QUALITY GATES FOR THE REFINED DESIGN
+
+Before declaring the analysis and design package ready for ChatGPT handoff, evaluate these quality gates.
+
+GATE 1 — Requirement Completeness
+
+Every source requirement is identified, classified, and traceable.
+
+GATE 2 — Policy Consistency
+
+No unresolved contradiction is silently accepted.
+
+GATE 3 — Domain Integrity
+
+Every important business concept has a clear data owner and responsibility boundary.
+
+GATE 4 — State Machine Completeness
+
+Every critical workflow defines valid and invalid transitions, preconditions, and outcomes.
+
+GATE 5 — Calculation Correctness
+
+Every critical calculation defines its inputs, formulas, units, rounding, version, and edge cases.
+
+GATE 6 — Causal Integrity
+
+Every important event has explicit dependencies, consequences, and negative constraints.
+
+GATE 7 — Financial Integrity
+
+No operation can create unauthorized money, duplicate a financial result, or confuse revenue with personal income.
+
+GATE 8 — Authorization Integrity
+
+Every sensitive action has a defined authority and validation requirement.
+
+GATE 9 — Failure Resilience
+
+Critical failure, cancellation, retry, reversal, and recovery paths are specified.
+
+GATE 10 — Offline Integrity
+
+Local pending events cannot masquerade as finalized authoritative transactions.
+
+GATE 11 — Operational Realism
+
+The system supports coherent corporate operations without unnecessary complexity.
+
+GATE 12 — Architectural Compatibility
+
+The proposed refinement preserves existing Beyond Vigintillion architecture and infrastructure ownership.
+
+GATE 13 — Testability
+
+Every critical requirement has measurable acceptance criteria.
+
+GATE 14 — Engineering Handoff Readiness
+
+The resulting specifications are detailed enough for ChatGPT to begin repository inspection and implementation after explicit authorization.
+
+A design must not be declared fully ready if a critical gate remains unresolved.
+
+Report unresolved gates honestly.
+
+---
+
+33. REQUIRED FOLLOW-UP DELIVERABLES
+
+In addition to all deliverables in the preceding Master Instruction, produce:
+
+1. Comprehensive Improvement Assessment.
+2. Existing Policy Defect Register.
+3. Weak Logic and Missing Validation Register.
+4. Cross-Engine Consistency Report.
+5. Policy Conflict Register.
+6. Business Logic Hardening Specification.
+7. Expanded Edge-Case Catalog.
+8. Causal Integrity and Negative Constraint Report.
+9. Deterministic Calculation Refinement Report.
+10. Financial Integrity Risk Register.
+11. Security and Authorization Review.
+12. Failure and Recovery Specification.
+13. Corporate Operational Realism Assessment.
+14. Expansion Opportunity Register.
+15. Configuration Governance Specification.
+16. Architecture Duplication Risk Assessment.
+17. Improvement Prioritization Matrix.
+18. Revised Requirement Traceability Matrix.
+19. Updated State Machine and Causal Specifications.
+20. Updated End-to-End Acceptance Test Catalog.
+21. Change Control and Design Decision Register.
+22. Final Refined Architecture and Business Logic Specification.
+23. Updated ChatGPT Engineering Handoff Package.
+
+The revised traceability matrix must retain all original requirements and identify newly introduced requirements separately.
+
+Do not overwrite the source blueprint.
+
+Do not present proposed refinements as already approved corporate policies.
+
+---
+
+34. REQUIRED FINAL SELF-REVIEW
+
+Before presenting the final result, challenge your own proposed design.
+
+Ask:
+
+- Have I missed an important business rule?
+- Have I introduced an unsupported assumption?
+- Have I created a circular dependency?
+- Can this event produce an unintended financial effect?
+- Can a duplicate command create duplicate money?
+- Can resignation accidentally damage independent assets?
+- Can two engines disagree about the same employee status?
+- Can historical records be reproduced?
+- Can a delayed event invalidate a previously finalized state?
+- Can the system recover from a partially completed transaction?
+- Does offline behavior preserve authoritative financial integrity?
+- Have I expanded the architecture unnecessarily?
+- Have I changed a canonical rule without authorization?
+- Have I confused proposed policy with approved policy?
+- Can ChatGPT implement the specification without guessing critical business rules?
+
+For every discovered weakness, either correct the specification or record the unresolved decision.
+
+Do not conceal unresolved issues to make the design appear complete.
+
+---
+
+35. FINAL EXECUTION BOUNDARY
+
+This follow-up directive expands the depth and quality of the analysis.
+
+It does not change the execution authority established by the preceding Master Instruction.
+
+Gemini remains responsible for:
+
+- Critical review.
+- Policy refinement.
+- Business logic hardening.
+- Domain architecture design.
+- Causal engine specifications.
+- Calculation specifications.
+- Expansion analysis.
+- Test design.
+- Engineering handoff.
+
+ChatGPT remains responsible for:
+
+- Repository audit.
+- Application implementation.
+- Frontend and backend changes.
+- Supabase inspection and database changes.
+- Technical testing.
+- GitHub operations.
+- Commit, push, and merge.
+- Vercel deployment.
+- Production verification.
+
+GitHub, Vercel, and Supabase remain outside Gemini's operational responsibility.
+
+No source code, database, application, or infrastructure modification is authorized by this follow-up instruction.
+
+CURRENT EXECUTION STATUS
+
+"STUDY ONLY — REVIEW, REMEDIATION DESIGN, HARDENING & EXPANSION ANALYSIS"
+
+The immediate objective is to deliver a more complete, logically consistent, operationally realistic, financially deterministic, and implementation-ready TWENTY 8 architecture.
+
+Preserve what is solid. Correct what is defective. Strengthen what is weak. Expand what is missing. Refine every important rule. Do not invent policy. Do not duplicate architecture. Do not implement yet.
+
+END OF FOLLOW-UP MASTER DIRECTIVE

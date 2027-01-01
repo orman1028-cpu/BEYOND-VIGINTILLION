@@ -1,0 +1,1086 @@
+MASTER DEVELOPMENT INSTRUCTION
+
+BEYOND VIGINTILLION
+
+JUNIOR EMPLOYEE PROFILE, TWENTY 8 CAREER & CORPORATE WORKFORCE ECOSYSTEM
+
+Development Scope: Comprehensive Audit, Remediation, Enhancement, Integration & Expansion
+Target Organization: TWENTY 8 (TXT)
+Parent Ecosystem: Beyond Vigintillion
+Instruction Type: Engineering Execution Directive
+Priority: High
+Mode: Existing-System-First | End-to-End | Offline-First | Financially Deterministic
+
+---
+
+1. MANDAT UTAMA
+
+Bertindak sebagai Principal Software Architect, Senior Full-Stack Engineer, Enterprise HRIS Architect, Game Economy Architect, Payroll Systems Engineer, dan Financial Systems Auditor untuk proyek Beyond Vigintillion.
+
+Lakukan audit menyeluruh terhadap implementasi saat ini, kemudian perbaiki, kembangkan, perluas, dan integrasikan seluruh modul yang berhubungan dengan:
+
+1. Junior Employee Profile.
+2. TWENTY 8 Career System.
+3. Employment & Contract Management.
+4. Workforce Management.
+5. Work Schedule & Shift Management.
+6. Attendance Management.
+7. Leave & Absence Management.
+8. Overtime Management.
+9. Payroll & Compensation Management.
+10. Performance Management.
+11. Career Progression & Promotion.
+12. Learning & Development.
+13. Multiple Income Sources.
+14. Outside Business Ownership.
+15. Restaurant Business Operations.
+16. Employee Resignation & Offboarding.
+17. Player Economic Profile.
+18. Personal Savings.
+19. Corporate Revenue & Economics Engine.
+20. Corporate Accounting & Financial Ledger.
+21. Executive Profile & Company Ownership.
+22. Leaderboard & Competitive Intelligence.
+23. Achievement & Reward Integration.
+
+Tujuannya adalah membangun satu ekosistem ketenagakerjaan dan ekonomi perusahaan yang terintegrasi, realistis, deterministik, dan memiliki konsistensi data dari awal perekrutan sampai pengunduran diri, tanpa mengganggu sistem ekonomi utama Beyond Vigintillion.
+
+Jangan sekadar membuat UI atau prototype. Implementasikan seluruh fungsi yang dibutuhkan berdasarkan hasil audit dan arsitektur proyek yang sudah ada.
+
+2. ATURAN SEBELUM IMPLEMENTASI
+
+Sebelum mengubah kode, lakukan:
+
+1. Audit repository dan identifikasi branch aktif.
+2. Periksa seluruh struktur aplikasi, routing, komponen, hooks, services, dan state management.
+3. Audit database Supabase, schema, migration, RLS, trigger, RPC, serta hubungan antarentitas.
+4. Identifikasi implementasi Junior Employee Profile dan TXT Career yang sudah tersedia.
+5. Identifikasi fitur yang belum aktif, belum selesai, duplikat, tidak terintegrasi, atau hanya berupa tampilan statis.
+6. Periksa integrasi terhadap sistem ekonomi, akuntansi, career progression, achievement, leaderboard, dan business ownership.
+7. Periksa seluruh perhitungan gaji, jam kerja, pendapatan, biaya, dan saldo.
+8. Buat dependency map sebelum melakukan perubahan.
+
+Jangan membuat modul atau tabel baru apabila fungsi yang sama sudah tersedia.
+
+Prioritaskan penggunaan kembali komponen, database, service, dan mekanisme yang sudah ada.
+
+Jangan melakukan rewrite seluruh aplikasi hanya untuk menyelesaikan pekerjaan ini.
+
+Jangan menghapus data historis, akun, kepemilikan bisnis, transaksi, atau progress pemain.
+
+Setiap perubahan database harus memiliki migration yang aman, terdokumentasi, dan kompatibel dengan data lama.
+
+3. CANONICAL ARCHITECTURE
+
+Pertahankan batas tanggung jawab berikut.
+
+A. Player Economic Profile
+
+Merupakan profil ekonomi utama pemain.
+
+Memuat:
+
+- Identitas ekonomi pemain.
+- Personal Savings.
+- Seluruh sumber pendapatan pribadi.
+- Employment Status.
+- Career History.
+- Business Ownership.
+- Investment Ownership.
+- Asset Ownership.
+- Financial Obligations.
+- Net Worth.
+- Economic Performance.
+
+Profil ekonomi menjadi pusat agregasi informasi, tetapi bukan tempat mencampur seluruh rekening atau ledger.
+
+B. Junior Employee Profile
+
+Merupakan profil profesional pemain ketika berstatus karyawan.
+
+Profil ini harus berbeda dari Executive Profile.
+
+Informasi yang ditampilkan:
+
+Employee Identity
+
+- Employee ID.
+- Employee Name.
+- Employee Photo atau Avatar.
+- Employment Status.
+- Department.
+- Position.
+- Career Level.
+- Reporting Manager.
+- Employment Start Date.
+- Contract Type.
+
+Employment Information
+
+- Employment Contract.
+- Current Compensation.
+- Work Schedule.
+- Assigned Shift.
+- Attendance History.
+- Leave Balance.
+- Overtime History.
+- Payroll History.
+
+Professional Development
+
+- Performance Score.
+- Performance Points.
+- Competency Assessment.
+- Completed Training.
+- Achievements.
+- Promotion Eligibility.
+- Career Progress.
+
+Employee Financial Snapshot
+
+Gunakan layout KPI 2×2:
+
+1. PERSONAL SAVINGS.
+2. CURRENT POSITION.
+3. COMPLETED SHIFTS.
+4. PERFORMANCE POINTS.
+
+Jangan mencampurkan omzet restoran, keuntungan perusahaan, dan Personal Savings ke dalam KPI yang sama.
+
+Employee Profile wajib tetap menggunakan identitas dan struktur visual tersendiri. Jangan meniru nomenklatur Executive Profile.
+
+4. TWENTY 8 CAREER SYSTEM
+
+TXT Career merupakan sistem perjalanan profesional pemain selama bekerja di TWENTY 8.
+
+A. Employment Lifecycle
+
+Implementasikan seluruh siklus:
+
+1. Recruitment.
+2. Employment Offer.
+3. Employment Letter.
+4. Contract Acceptance.
+5. Employee Onboarding.
+6. Active Employment.
+7. Daily Work Operations.
+8. Performance Evaluation.
+9. Promotion.
+10. Compensation Adjustment.
+11. Resignation Request.
+12. Notice Period.
+13. Early Release.
+14. Offboarding.
+15. Employment Termination.
+
+Setiap perubahan status harus tercatat dan dapat ditelusuri.
+
+B. Employment Letter
+
+Ketika pemain pertama kali memasuki permainan atau diterima bekerja di TWENTY 8, tampilkan Employment Letter.
+
+Dokumen penerimaan harus berisi:
+
+- Nama perusahaan.
+- Nama karyawan.
+- Employee ID.
+- Jabatan awal.
+- Departemen.
+- Tanggal mulai bekerja.
+- Tipe kontrak.
+- Gaji pokok.
+- Jadwal kerja.
+- Hak karyawan.
+- Kewajiban karyawan.
+- Ketentuan cuti.
+- Kebijakan pengunduran diri.
+
+Pemain harus menerima atau menolak tawaran melalui interaksi yang benar-benar berfungsi.
+
+Jangan mengaktifkan payroll sebelum status hubungan kerja sah menurut state machine aplikasi.
+
+C. Career Progression
+
+Bangun jenjang karier berbasis kompetensi dan tanggung jawab.
+
+Contoh struktur:
+
+- Junior Employee.
+- Employee.
+- Senior Employee.
+- Team Leader.
+- Supervisor.
+- Assistant Manager.
+- Manager.
+- Senior Manager.
+- Department Head.
+- Director.
+- Executive Management.
+
+Struktur final harus menyesuaikan departemen dan organisasi perusahaan yang sudah ada.
+
+Promosi tidak boleh hanya ditentukan berdasarkan jumlah login atau akumulasi uang.
+
+Pertimbangkan:
+
+- Performance.
+- Competency.
+- Experience.
+- Completed Assignments.
+- Attendance Reliability.
+- Leadership Capability.
+- Training Completion.
+- Organizational Requirements.
+
+Setiap promosi harus memiliki audit trail dan perubahan kompensasi yang jelas.
+
+5. CORPORATE WORKFORCE MANAGEMENT
+
+Bangun Workforce Management sebagai sistem operasional HR yang terhubung langsung dengan TXT Career.
+
+A. Working Hours
+
+Gunakan konfigurasi dasar rancangan:
+
+- 40 jam kerja per minggu.
+- 5 hari kerja.
+- 8 jam kerja normal per hari.
+- 2 hari istirahat mingguan.
+
+Jangan menjadikan angka tersebut sebagai batas universal yang tidak dapat dikonfigurasi.
+
+Sistem harus mendukung variasi menurut posisi, departemen, lokasi, kontrak, dan yurisdiksi.
+
+B. Work Schedule
+
+Implementasikan:
+
+- Fixed Schedule.
+- Flexible Schedule.
+- Rotating Shift.
+- Fixed Shift.
+- Night Shift.
+- Weekend Shift.
+- Department-Based Schedule.
+
+Sediakan kalender kerja, shift assignment, jadwal libur, dan perubahan jadwal.
+
+C. Leave & Absence Management
+
+Modul ini wajib aktif sejak awal employment.
+
+Dukung:
+
+- Annual Leave.
+- Sick Leave.
+- Emergency Leave.
+- Personal Leave.
+- Maternity Leave.
+- Paternity Leave.
+- Bereavement Leave.
+- Unpaid Leave.
+- Other Approved Leave.
+
+Sediakan:
+
+- Leave Request.
+- Approval Workflow.
+- Leave Balance.
+- Leave History.
+- Leave Calendar.
+- Absence Records.
+- Unauthorized Absence Handling.
+
+Jangan membuat saldo cuti atau hak karyawan berubah tanpa transaksi dan alasan yang tercatat.
+
+D. Attendance Management
+
+Sediakan:
+
+- Clock In.
+- Clock Out.
+- Break Records.
+- Attendance Validation.
+- Shift Compliance.
+- Late Arrival.
+- Early Departure.
+- Missing Attendance.
+- Attendance Correction.
+
+Presensi merupakan salah satu indikator kedisiplinan, bukan satu-satunya indikator produktivitas.
+
+E. Overtime Management
+
+Sediakan:
+
+- Overtime Request.
+- Manager Approval.
+- Overtime Recording.
+- Overtime Rate.
+- Overtime Payroll Integration.
+- Overtime History.
+
+Setiap lembur harus memiliki dasar persetujuan dan sumber biaya.
+
+6. PAYROLL & TOTAL COMPENSATION
+
+Bangun payroll sebagai sistem keuangan perusahaan, bukan sekadar tombol pemberian uang.
+
+A. Compensation Components
+
+Dukung:
+
+1. Base Salary.
+2. Position Allowance.
+3. Shift Allowance.
+4. Night Shift Allowance.
+5. Overtime Pay.
+6. Performance Bonus.
+7. Annual Bonus.
+8. Benefits.
+9. Equity Compensation, apabila instrumen ekuitas telah tersedia.
+
+Tidak seluruh jabatan harus memiliki seluruh komponen kompensasi.
+
+B. Payroll Calculation
+
+Gunakan mekanisme perhitungan yang dapat diaudit:
+
+Gross Compensation =
+Base Salary
+
++ Eligible Allowances
++ Approved Overtime
++ Approved Bonus
++ Other Eligible Compensation.
+
+Net Salary =
+Gross Compensation
+
+- Applicable Taxes
+- Authorized Deductions.
+
+Perhitungan harus mengikuti konfigurasi kontrak, periode payroll, dan yurisdiksi.
+
+Jangan menghardcode nominal gaji ke dalam komponen UI.
+
+C. Payroll Lifecycle
+
+Implementasikan:
+
+- Payroll Period.
+- Payroll Preparation.
+- Attendance Verification.
+- Overtime Verification.
+- Compensation Calculation.
+- Approval.
+- Payment Execution.
+- Payslip Generation.
+- Payroll Reconciliation.
+- Payroll History.
+
+Sediakan status:
+
+- Draft.
+- Calculated.
+- Pending Approval.
+- Approved.
+- Payment Pending.
+- Paid.
+- Reconciled.
+- Reversed, jika diperlukan.
+
+D. Financial Integrity
+
+Gaji merupakan beban perusahaan dan kewajiban pembayaran yang harus dicatat.
+
+Payroll harus menghasilkan transaksi yang benar pada Corporate Accounting Ledger.
+
+Jangan:
+
+- Membuat uang dari tombol reward.
+- Mengkredit Personal Savings sebelum pembayaran sah.
+- Membayar gaji dua kali.
+- Menggunakan saldo restoran untuk membayar kewajiban TWENTY 8.
+- Menganggap bonus sebagai uang gratis tanpa sumber anggaran.
+
+Apabila perusahaan tidak memiliki likuiditas cukup, catat kewajiban pembayaran dan statusnya. Jangan membuat saldo baru secara otomatis.
+
+7. MULTIPLE INCOME SOURCES & OUTSIDE BUSINESS OWNERSHIP
+
+Implementasikan kebijakan bahwa pemain dapat bekerja sebagai karyawan sekaligus memiliki bisnis pribadi.
+
+Kepemilikan restoran tidak otomatis mengakhiri status employment.
+
+A. Supported Income Sources
+
+Dukung:
+
+- Employment Salary.
+- Restaurant Business Income.
+- Business Profit Distribution.
+- Investment Income.
+- Rental Income.
+- Freelance Income.
+- Creator Income.
+- Other Valid Economic Income.
+
+Setiap sumber pendapatan harus memiliki sumber, pemilik, jenis transaksi, periode, dan ledger yang jelas.
+
+B. Employee Business Ownership
+
+Pemain boleh:
+
+- Memiliki restoran.
+- Memiliki beberapa restoran.
+- Mengangkat manajer.
+- Mempekerjakan staf.
+- Menjalankan bisnis melalui sistem otomatis.
+- Memiliki bisnis lain selama memenuhi ketentuan konflik kepentingan di dalam simulasi.
+
+Sediakan:
+
+- Business Disclosure.
+- Ownership Records.
+- Management Control.
+- Business Conflict Review.
+- External Business Register.
+
+Bisnis pesaing atau hubungan pemasok dengan perusahaan tempat pemain bekerja harus dapat diperiksa melalui mekanisme conflict-of-interest.
+
+Jangan membuat larangan kepemilikan bisnis pribadi secara menyeluruh.
+
+C. Employment and Entrepreneurship Independence
+
+Pemain dapat mempunyai dua status sekaligus:
+
+EMPLOYEE + BUSINESS OWNER.
+
+Kedua status harus memiliki:
+
+- Identitas.
+- Hak.
+- Kewajiban.
+- Pendapatan.
+- Biaya.
+- Evaluasi.
+- Riwayat masing-masing.
+
+Perubahan status employment tidak boleh menghapus kepemilikan restoran atau aset pribadi.
+
+8. RESTAURANT BUSINESS INTEGRATION
+
+Integrasikan kepemilikan restoran dengan Player Economic Profile dan Corporate Revenue & Economics Engine.
+
+Jangan memperlakukan seluruh omzet restoran sebagai pendapatan pribadi.
+
+Siklus restoran:
+
+Customer Sales
+→ Restaurant Revenue
+→ Cost of Goods Sold
+→ Employee Payroll
+→ Rent & Utilities
+→ Operating Expenses
+→ Taxes and Obligations
+→ Net Operating Result
+→ Retained Earnings / Owner Distribution.
+
+Sediakan tiga mode operasional:
+
+Owner-Operated
+Pemain mengendalikan sebagian kegiatan operasional.
+
+Manager-Operated
+Manajer mengurus kegiatan sehari-hari dengan biaya gaji tersendiri.
+
+Autonomous Business
+Bisnis berjalan menggunakan sistem ekonomi, tenaga kerja, inventaris, dan manajemen otomatis.
+
+Setiap mode harus mempunyai konsekuensi biaya, risiko, dan produktivitas.
+
+Jangan menghitung omzet yang sama dua kali sebagai Personal Income.
+
+Owner Distribution harus menjadi transaksi terpisah dari omzet dan laba yang belum dibagikan.
+
+9. RESIGNATION & OFFBOARDING MANAGEMENT
+
+Buat sistem pengunduran diri yang fleksibel tetapi tetap memiliki aturan kontraktual.
+
+Sediakan status:
+
+- Active.
+- Resignation Submitted.
+- Notice Period.
+- Early Release Requested.
+- Early Release Approved.
+- Early Release Rejected.
+- Offboarding.
+- Resigned.
+- Employment Terminated.
+
+Fitur:
+
+- Resignation Letter.
+- Resignation Reason.
+- Submission Date.
+- Notice Period.
+- Requested Last Working Day.
+- Early Release Request.
+- HR Decision.
+- Handover.
+- Asset Return.
+- Final Payroll.
+- Leave Settlement.
+- Employment Record Archival.
+
+Pemain boleh mengajukan pengunduran diri sejak hari pertama bekerja.
+
+Sistem harus membedakan:
+
+- Withdrawal of Accepted Offer sebelum mulai bekerja.
+- Resignation setelah mulai bekerja.
+- Resignation dengan notice period.
+- Resignation dengan early release yang disetujui.
+- Termination sesuai kontrak dan kebijakan.
+
+Jangan memaksakan pengunduran diri langsung apabila kontrak dan kebijakan mengharuskan prosedur tertentu.
+
+Resignation hanya mengakhiri hubungan kerja. Resignation tidak boleh menghapus:
+
+- Personal Savings.
+- Restaurant Ownership.
+- Investment Portfolio.
+- Private Assets.
+- Business Revenue.
+- Historical Financial Records.
+
+10. PERFORMANCE, ACHIEVEMENT & RIVAL SYSTEM
+
+Integrasikan kinerja karyawan dengan sistem achievement dan AI rivals.
+
+Performance harus memperhitungkan:
+
+- Work Quality.
+- Productivity.
+- Attendance Reliability.
+- Task Completion.
+- Competency.
+- Collaboration.
+- Leadership.
+- Learning Progress.
+
+Pisahkan secara tegas:
+
+Performance Points ≠ Currency.
+
+Performance Points tidak boleh otomatis menjadi uang.
+
+Reward finansial hanya boleh dibayarkan melalui sumber anggaran perusahaan yang sah dan dicatat sebagai beban perusahaan.
+
+Achievement harus memiliki:
+
+- Criteria.
+- Difficulty.
+- Progress.
+- Completion Condition.
+- Reward Type.
+- Reward Source.
+- Audit Record.
+
+AI Rivals dapat mempunyai:
+
+- Career Position.
+- Performance Target.
+- Specialization.
+- Competency.
+- Promotion Objective.
+- Strategic Responses.
+
+Pastikan distribusi pencapaian seimbang dan tidak menyebabkan inflasi uang dalam ekonomi game.
+
+11. EMPLOYEE PROFILE, EXECUTIVE PROFILE & LEADERBOARD SEPARATION
+
+Pertahankan pemisahan berikut:
+
+Junior Employee Profile
+Menampilkan status profesional sebagai pekerja.
+
+Player Economic Profile
+Menampilkan keseluruhan aktivitas ekonomi pribadi.
+
+Executive Profile
+Menampilkan status pemilik atau pemimpin perusahaan setelah pemain memenuhi persyaratan pembentukan perusahaan dalam game.
+
+Jangan menganggap karyawan otomatis menjadi executive hanya karena memperoleh jabatan senior.
+
+Kepemilikan restoran pribadi tetap dicatat dalam Player Economic Profile.
+
+Executive Profile hanya diaktifkan sesuai aturan formal company creation yang sudah berlaku.
+
+Leaderboard:
+
+- TWENTY 8 tetap menjadi perusahaan peringkat pertama sesuai aturan kanonis yang telah ditetapkan.
+- Pemain yang masih berstatus karyawan tidak otomatis masuk leaderboard perusahaan.
+- Pemain memperoleh identitas kompetitif sebagai pemilik perusahaan berdasarkan persyaratan company ownership yang sah.
+- Jangan mencampur ranking karyawan, perusahaan, dan individu.
+
+12. CORPORATE REVENUE & ECONOMICS ENGINE INTEGRATION
+
+Corporate Revenue & Economics Engine harus tetap berjalan independen dari status kepemilikan perusahaan oleh pemain.
+
+Mesin bekerja pada level Player Economic Profile dan memindai:
+
+- Employment.
+- Business Ownership.
+- Freelance Activities.
+- Platform Accounts.
+- Assets.
+- Inventory.
+- Contracts.
+- Investment.
+- Marketplace Activities.
+- Economic Opportunities.
+
+Kehadiran pemain sebagai employee tidak boleh menonaktifkan mesin tersebut.
+
+Sistem harus mampu mengelola berbagai sumber ekonomi secara paralel, dengan pemisahan rekening dan kepemilikan yang konsisten.
+
+Integrasi ini harus mempertahankan prinsip deterministic economic simulation:
+
+S(t+1) = F(S(t), A(t), R_v)
+
+Tidak boleh ada randomness liar atau perubahan harga arbitrer.
+
+13. CANONICAL FINANCIAL RULES
+
+Semua implementasi wajib mempertahankan prinsip ekonomi Beyond Vigintillion yang sudah disetujui:
+
+1. Canonical Money Unit adalah whole USD 1.00.
+2. Tidak menggunakan fractional ledger units.
+3. Setiap transaksi uang harus mempunyai sumber yang sah.
+4. Setiap transaksi dicatat pada ledger yang tepat.
+5. Tidak menciptakan uang dari reward gameplay.
+6. Personal Savings terpisah dari Corporate Revenue.
+7. Business Revenue terpisah dari Owner Distribution.
+8. Company Cash terpisah dari Player Cash.
+9. Salary merupakan pengeluaran/kewajiban perusahaan.
+10. Bonus harus memiliki sumber anggaran.
+11. Seluruh transaksi harus dapat direkonsiliasi.
+12. Semua transaksi sensitif harus idempotent.
+
+Jangan mengubah:
+
+- BMA_CAPEX_GENESIS.
+- BMA_OPERATING_ISSUANCE.
+- Restricted Corporate Cap.
+- Monetary Issuance Ledger.
+- Canonical Money Unit.
+
+Pertahankan pemisahan genesis funding satu kali dari operating issuance yang sudah disetujui.
+
+Tidak ada perubahan monetary policy tanpa persetujuan eksplisit pemilik proyek.
+
+14. DATABASE & BACKEND ARCHITECTURE
+
+Gunakan Supabase sebagai backend utama.
+
+Jangan menggunakan Neon atau membuat database alternatif.
+
+Audit dan integrasikan entitas yang diperlukan untuk:
+
+- Employee.
+- Employment Contract.
+- Job Position.
+- Department.
+- Career Level.
+- Work Schedule.
+- Shift Assignment.
+- Attendance.
+- Leave.
+- Overtime.
+- Payroll.
+- Payroll Items.
+- Performance Review.
+- Competency.
+- Promotion.
+- Training.
+- Business Ownership.
+- Business Disclosure.
+- Conflict Review.
+- Income Source.
+- Owner Distribution.
+- Resignation.
+- Offboarding.
+- Audit Log.
+
+Nama tabel final harus mengikuti konvensi dan struktur database yang sudah tersedia, bukan dipaksakan sama dengan daftar konseptual ini.
+
+Ketentuan:
+
+- Foreign key konsisten.
+- Unique constraints.
+- Check constraints.
+- Transaction safety.
+- RLS policies.
+- Indexed query paths.
+- Audit trail.
+- Idempotency keys.
+- Safe migrations.
+- No duplicate employee identity.
+- No duplicate financial transactions.
+
+Jangan menaruh perhitungan keuangan otoritatif hanya di frontend.
+
+Validasi transaksi harus dilakukan melalui backend yang memiliki otorisasi yang tepat.
+
+15. OFFLINE-FIRST ARCHITECTURE
+
+Pertahankan persyaratan offline-first global Beyond Vigintillion.
+
+Gunakan infrastruktur lokal yang sudah tersedia, termasuk Dexie/IndexedDB bila memang sudah menjadi standar proyek.
+
+Ketika offline:
+
+- Employee Profile tetap dapat dibuka dari data cache.
+- Career History tetap dapat ditampilkan.
+- Work Schedule tetap dapat dibaca.
+- Attendance dapat masuk ke outbox.
+- Leave Request dapat disimpan sebagai pending action.
+- UI tetap konsisten.
+- Data yang menunggu sinkronisasi memiliki indikator yang jelas.
+
+Ketika online:
+
+- Sinkronisasi melalui mekanisme yang tersedia.
+- Gunakan idempotency.
+- Hindari duplikasi transaksi.
+- Lakukan conflict resolution.
+- Pertahankan Supabase sebagai sumber otoritatif untuk data bersama dan transaksi yang telah dikonfirmasi.
+
+Jangan menganggap transaksi payroll atau uang sah hanya karena tercatat secara lokal.
+
+16. UI/UX & DESIGN SYSTEM
+
+Pertahankan identitas visual Beyond Vigintillion yang sudah ada.
+
+Gunakan:
+
+- Dark Gold visual identity.
+- Existing glass/gradient design language jika sudah digunakan.
+- Konsistensi spacing.
+- Typography hierarchy.
+- Responsive layout.
+- Mobile-first interaction.
+- Accessible components.
+- Clear status indicators.
+
+Perbaiki:
+
+- Navigation consistency.
+- Empty states.
+- Loading states.
+- Error states.
+- Confirmation dialogs.
+- Form validation.
+- Search and filtering.
+- Career timeline.
+- Payroll history.
+- Employee dashboard.
+- Business ownership overview.
+
+Hindari jargon teknis pada UI yang ditujukan kepada pemain.
+
+Setiap tombol harus mempunyai fungsi nyata. Jangan meninggalkan tombol dekoratif atau alur transaksi palsu.
+
+Jangan mengubah fitur lain yang tidak berkaitan tanpa alasan teknis yang kuat.
+
+17. SECURITY & ACCESS CONTROL
+
+Implementasikan akses berbasis peran.
+
+Contoh:
+
+- Employee: melihat data pribadi dan mengajukan permintaan.
+- Manager: mengelola jadwal dan mengevaluasi anggota tim.
+- HR: mengelola kontrak, cuti, status pegawai, dan proses resign.
+- Payroll Officer: menyiapkan payroll sesuai kewenangan.
+- Finance: merekonsiliasi transaksi keuangan.
+- Executive: melihat data organisasi sesuai hak akses.
+
+Periksa:
+
+- Supabase RLS.
+- Server-side authorization.
+- Ownership validation.
+- Input validation.
+- Audit logging.
+- Data privacy.
+- Protection against duplicate submission.
+- Protection against unauthorized salary changes.
+
+Karyawan tidak boleh dapat memanipulasi gaji, posisi, Performance Points, payroll approval, atau saldo hanya melalui perubahan state frontend.
+
+18. REQUIRED END-TO-END USER JOURNEYS
+
+Implementasikan dan uji alur berikut.
+
+Journey 1 — New Employee
+Recruitment → Employment Letter → Acceptance → Onboarding → Employee Profile → Active Career.
+
+Journey 2 — Daily Work
+Schedule → Clock In → Tasks → Break → Work Completion → Clock Out → Performance Record.
+
+Journey 3 — Leave
+Leave Request → Manager Approval → Leave Balance Update → Schedule Adjustment.
+
+Journey 4 — Payroll
+Work Records → Attendance Verification → Overtime → Payroll Calculation → Approval → Payment → Personal Savings Update.
+
+Journey 5 — Promotion
+Performance Evaluation → Eligibility → Promotion Approval → Position Change → Compensation Update → Career History.
+
+Journey 6 — Restaurant Ownership
+Active Employee → Restaurant Purchase → Business Ownership Registration → Business Operation → Business Accounting → Profit Calculation → Owner Distribution.
+
+Pastikan restoran tidak menonaktifkan employment.
+
+Journey 7 — Employee with Multiple Incomes
+Employment Salary + Business Owner Income + Investment Income → Separate Ledgers → Consolidated Player Economic Profile.
+
+Journey 8 — Immediate Resignation Request
+Active Employment → Resignation Request → Notice Review → Early Release Decision → Offboarding → Final Payroll → Resigned.
+
+Journey 9 — Business Continuity
+Employee Resigned → Restaurant Remains Active → Manager Continues Operations → Business Revenue Continues → Personal Economic Profile Remains Active.
+
+19. TESTING & ACCEPTANCE CRITERIA
+
+Sebelum menyatakan pekerjaan selesai, jalankan pengujian menyeluruh.
+
+A. Technical Validation
+
+- TypeScript typecheck menggunakan "tsc --noEmit" atau script resmi proyek.
+- Seluruh unit tests yang tersedia.
+- Integration tests.
+- End-to-end tests.
+- Production build.
+- Lint bila tersedia.
+- Database migration validation.
+- RLS validation.
+- Offline synchronization tests.
+
+B. Financial Validation
+
+Buktikan:
+
+- Salary tidak dibayar dua kali.
+- Overtime dihitung benar.
+- Bonus tidak menciptakan uang.
+- Personal Savings hanya berubah melalui transaksi yang sah.
+- Omzet restoran tidak dihitung sebagai pendapatan pribadi.
+- Owner Distribution tidak menciptakan pendapatan ganda.
+- Company Cash dan Player Cash tetap terpisah.
+- Seluruh payroll dapat direkonsiliasi.
+
+C. Employment Validation
+
+Buktikan:
+
+- Employee baru dapat diterima.
+- Employment Letter berfungsi.
+- Status kerja berubah sesuai lifecycle.
+- Jadwal dapat dikelola.
+- Cuti dapat diajukan dan disetujui.
+- Lembur masuk ke payroll.
+- Promosi memperbarui jabatan.
+- Resign dapat diajukan pada hari pertama.
+- Early Release mengikuti persetujuan.
+- Resign tidak menghapus aset dan bisnis pribadi.
+
+D. Offline Validation
+
+Buktikan:
+
+- UI tetap bekerja saat offline.
+- Tidak ada transaksi ganda setelah reconnect.
+- Outbox diproses dengan benar.
+- Data finansial tidak dianggap sah sebelum otorisasi backend.
+
+E. UI Validation
+
+Buktikan:
+
+- Semua halaman responsif.
+- Tidak ada layout overflow.
+- Tidak ada broken route.
+- Tidak ada tombol tanpa aksi.
+- Tidak ada data statis yang disajikan seolah-olah data live.
+- Employee Profile dan Executive Profile tidak tercampur.
+
+20. IMPLEMENTATION PHASING
+
+Gunakan tahap berikut agar pengerjaan terkontrol.
+
+PHASE 0 — Audit & Dependency Mapping
+Audit sistem yang ada, identifikasi gap, risiko, dan dependensi.
+
+PHASE 1 — Junior Employee Profile Stabilization
+Perbaiki identitas, informasi pekerjaan, KPI, career history, dan navigasi.
+
+PHASE 2 — TXT Career Enhancement
+Employment lifecycle, surat kerja, kontrak, jabatan, promosi, serta career progression.
+
+PHASE 3 — Workforce Management
+Schedule, shifts, attendance, leave, absence, overtime.
+
+PHASE 4 — Payroll & Compensation
+Salary, allowance, bonus, payslip, pembayaran, dan rekonsiliasi.
+
+PHASE 5 — Multiple Income & Business Ownership
+Business disclosure, restaurant ownership, operational independence, multiple income sources.
+
+PHASE 6 — Resignation & Offboarding
+Resignation, notice period, early release, final payroll, dan business continuity.
+
+PHASE 7 — Economic & Corporate Integration
+Player Economic Profile, Corporate Revenue & Economics Engine, accounting ledger, achievement, leaderboard, dan Executive Profile.
+
+PHASE 8 — End-to-End Certification
+Regression, offline, security, financial integrity, dan production readiness.
+
+Jika dependensi memungkinkan, sejumlah pekerjaan dapat dilakukan paralel, tetapi jangan melanggar urutan migrasi dan integritas data.
+
+21. STRICT ENGINEERING RULES
+
+1. Jangan membangun ulang fitur yang sudah berfungsi.
+2. Jangan menghapus data lama.
+3. Jangan membuat database alternatif.
+4. Jangan menggunakan Neon.
+5. Jangan membuat sistem pembayaran paralel.
+6. Jangan membuat uang dari reward.
+7. Jangan mencampurkan Personal Savings dan Corporate Revenue.
+8. Jangan mencampurkan Employee Profile dan Executive Profile.
+9. Jangan menjadikan resign sebagai syarat kepemilikan bisnis.
+10. Jangan menonaktifkan Corporate Revenue & Economics Engine ketika pemain masih menjadi karyawan.
+11. Jangan mengubah BMA atau monetary issuance policy yang sudah disetujui.
+12. Jangan mengubah arsitektur inti tanpa kebutuhan dan bukti teknis.
+13. Jangan membuat data atau hasil pengujian palsu.
+14. Jangan mengklaim fitur selesai apabila baru berupa UI.
+15. Jangan meninggalkan TODO atau placeholder untuk fungsi inti.
+16. Jangan melakukan destructive migration.
+17. Jangan membuat workflow deployment alternatif.
+18. Jangan menggunakan GitHub Actions Free sebagai gerbang wajib rilis.
+19. Jangan melakukan merge jika typecheck, test, atau build gagal.
+20. Jangan mengklaim Production berhasil sebelum diverifikasi pada Vercel.
+
+22. RELEASE & DEPLOYMENT PROTOCOL
+
+Setelah seluruh implementasi selesai:
+
+1. Jalankan typecheck.
+2. Jalankan seluruh test yang tersedia.
+3. Jalankan production build.
+4. Perbaiki semua kegagalan yang berasal dari kode.
+5. Periksa perubahan dan migration.
+6. Commit perubahan.
+7. Push ke repository.
+8. Merge langsung ke main sesuai struktur repository.
+9. Biarkan integrasi Git membangun Production melalui Vercel.
+10. Periksa Vercel Production Deployment.
+11. Pastikan status deployment READY.
+12. Cocokkan commit SHA deployment dengan commit yang berada di main.
+13. Buka URL Production.
+14. Uji fitur yang berubah pada lingkungan Production.
+15. Laporkan hasil verifikasi dengan bukti yang dapat diperiksa.
+
+Jika merge atau deployment gagal, laporkan error sebenarnya. Jangan mengklaim berhasil.
+
+Jangan membuat Preview Deployment atau deployment manual sebagai pengganti alur Production yang sudah ditetapkan.
+
+23. REQUIRED FINAL DELIVERY REPORT
+
+Setelah pekerjaan selesai, berikan laporan dengan susunan:
+
+A. Audit Findings
+
+- Modul yang ditemukan.
+- Gap dan masalah.
+- Komponen yang sudah berfungsi.
+- Risiko utama.
+
+B. Implementation Summary
+
+- Perbaikan yang dilakukan.
+- Fitur baru.
+- Perubahan database.
+- Integrasi antar-modul.
+
+C. Financial Integrity Report
+
+- Validasi payroll.
+- Validasi multiple income.
+- Validasi restaurant ownership.
+- Validasi ledger.
+- Hasil rekonsiliasi.
+
+D. Testing Report
+
+- Typecheck.
+- Unit tests.
+- Integration tests.
+- E2E tests.
+- Build.
+- Offline tests.
+- Security checks.
+
+E. Deployment Report
+
+- Commit SHA.
+- Merge status.
+- Vercel Production deployment ID.
+- Production status.
+- SHA comparison.
+- Production URL.
+- Hasil pengujian live.
+
+F. Remaining Issues
+Jelaskan masalah yang benar-benar belum terselesaikan. Jangan menyembunyikan kegagalan atau memberikan klaim tanpa bukti.
+
+---
+
+FINAL DIRECTIVE
+
+Bangun Junior Employee Profile dan TXT Career sebagai bagian dari satu ekosistem enterprise workforce yang terhubung dengan seluruh sistem ekonomi Beyond Vigintillion.
+
+Hasil akhirnya harus memungkinkan seorang pemain untuk:
+
+- Memulai karier sebagai karyawan junior TWENTY 8.
+- Menandatangani kontrak kerja.
+- Memiliki jam kerja dan jadwal.
+- Mendapatkan gaji melalui payroll.
+- Mengambil cuti.
+- Mendapatkan kompensasi lembur.
+- Mengembangkan kompetensi.
+- Mendapat promosi.
+- Memiliki restoran ketika masih menjadi karyawan.
+- Memperoleh pendapatan dari beberapa sumber.
+- Mengelola bisnis melalui manajer atau sistem otonom.
+- Mengumpulkan kekayaan pribadi dengan pencatatan yang benar.
+- Mengajukan resign kapan saja sesuai prosedur.
+- Mempertahankan seluruh aset dan bisnis setelah resign.
+- Mendirikan perusahaan sendiri dan memasuki jalur entrepreneurship.
+
+Tidak boleh ada konflik antara HR System, Career System, Business System, dan Economic System.
+
+Tidak boleh ada penciptaan uang yang tidak sah.
+
+Tidak boleh ada duplikasi transaksi atau kepemilikan.
+
+Tidak boleh ada penghapusan progres pemain.
+
+Semua modul harus bekerja sebagai satu sistem yang konsisten, deterministik, terintegrasi, dan siap Production.
+
+Mulai dari audit repository dan implementasi secara bertahap. Jangan berhenti pada dokumen perencanaan atau mockup. Selesaikan seluruh pekerjaan yang dapat diselesaikan, uji, commit, push, merge, deploy melalui integrasi Git Vercel, dan verifikasi Production sesuai protokol rilis proyek.
+
+END OF MASTER DEVELOPMENT INSTRUCTION

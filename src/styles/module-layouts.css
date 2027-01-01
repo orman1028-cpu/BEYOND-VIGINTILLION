@@ -1,0 +1,887 @@
+/*
+ * Module-level layout contracts.
+ * Keep these rules separate from theme compatibility so responsive geometry
+ * and component surfaces remain explicit and auditable.
+ */
+
+.bv-app-canvas .bv-career-view {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 0.9rem;
+  width: 100%;
+  min-width: 0;
+}
+
+.bv-app-canvas .bv-career-view > :not([hidden]) ~ :not([hidden]) {
+  margin-block-start: 0 !important;
+  margin-block-end: 0 !important;
+}
+
+.bv-app-canvas .bv-career-eyebrow {
+  color: var(--text-muted);
+  font-size: 0.625rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  line-height: 1.35;
+  text-transform: uppercase;
+}
+
+.bv-app-canvas .bv-career-panel {
+  min-width: 0;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+}
+
+.bv-app-canvas .bv-career-subsection {
+  min-width: 0;
+  padding-top: 0.85rem;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.bv-app-canvas .bv-career-progress {
+  width: 100%;
+  height: 0.44rem;
+  overflow: hidden;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-inset);
+}
+
+.bv-app-canvas .bv-career-progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--accent-gold-active), var(--accent-gold-bright));
+  transition: width 180ms ease;
+}
+
+.bv-app-canvas .bv-career-progress-fill.capital {
+  background: linear-gradient(90deg, var(--accent-gold-muted), var(--accent-gold));
+}
+
+.bv-app-canvas .bv-career-tier,
+.bv-app-canvas .bv-career-ladder-item {
+  min-width: 0;
+  padding: 0.52rem 0.65rem;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-inset);
+}
+
+.bv-app-canvas .bv-career-tier.is-active,
+.bv-app-canvas .bv-career-ladder-item.is-unlocked {
+  border-color: var(--border-gold);
+  background: color-mix(in srgb, var(--accent-gold) 8%, var(--bg-elevated));
+}
+
+.bv-app-canvas .bv-career-ladder-item.is-owner {
+  border-color: var(--led-operational-border);
+  background: var(--led-operational-bg);
+}
+
+.bv-app-canvas .bv-career-answer {
+  width: 100%;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-inset);
+  padding: 0.55rem 0.7rem;
+}
+
+.bv-app-canvas .bv-career-answer.is-selected {
+  border-color: var(--border-gold);
+  background: color-mix(in srgb, var(--accent-gold) 10%, var(--bg-elevated));
+}
+
+.bv-app-canvas .bv-stat-icon {
+  display: inline-flex;
+  width: 1.7rem;
+  height: 1.7rem;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 0.3rem;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-inset);
+  color: var(--accent-gold);
+}
+
+.bv-app-canvas .bv-stat-icon svg {
+  width: 0.95rem;
+  height: 0.95rem;
+  stroke-width: 1.7;
+}
+
+.bv-app-canvas .bv-banking-view {
+  width: 100%;
+  min-width: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bv-app-canvas .bv-career-progress-fill {
+    transition: none;
+  }
+}
+
+
+/* --------------------------------------------------------------------------
+   Cross-module density contract
+   Keep vertical rhythm and grid spacing compact across every module instead
+   of tuning only the Career view. Values scale slightly on wider screens.
+   -------------------------------------------------------------------------- */
+
+.bv-app-canvas .bv-module-root {
+  --bv-module-section-gap: 0.75rem;
+  --bv-module-grid-gap: 0.65rem;
+  min-width: 0;
+}
+
+.bv-app-canvas .bv-module-root > :first-child:not(.bv-career-view):is(
+  [class~="space-y-6"],
+  [class~="space-y-7"],
+  [class~="space-y-8"],
+  [class~="space-y-9"],
+  [class~="space-y-10"]
+) {
+  display: flex;
+  flex-direction: column;
+  gap: var(--bv-module-section-gap);
+}
+
+.bv-app-canvas .bv-module-root > :first-child:not(.bv-career-view):is(
+  [class~="space-y-6"],
+  [class~="space-y-7"],
+  [class~="space-y-8"],
+  [class~="space-y-9"],
+  [class~="space-y-10"]
+) > :not([hidden]) {
+  margin-block-start: 0 !important;
+  margin-block-end: 0 !important;
+}
+
+/* Large utility gaps are normalized consistently in all module subtrees. */
+.bv-app-canvas .bv-module-root [class~="gap-6"],
+.bv-app-canvas .bv-module-root [class~="gap-7"] {
+  gap: var(--bv-module-grid-gap) !important;
+}
+
+.bv-app-canvas .bv-module-root [class~="gap-8"] {
+  gap: calc(var(--bv-module-grid-gap) + 0.1rem) !important;
+}
+
+.bv-app-canvas .bv-module-root [class~="gap-9"],
+.bv-app-canvas .bv-module-root [class~="gap-10"] {
+  gap: calc(var(--bv-module-grid-gap) + 0.2rem) !important;
+}
+
+.bv-app-canvas .bv-module-root [class~="gap-x-6"],
+.bv-app-canvas .bv-module-root [class~="gap-x-7"],
+.bv-app-canvas .bv-module-root [class~="gap-x-8"],
+.bv-app-canvas .bv-module-root [class~="gap-x-10"] {
+  column-gap: var(--bv-module-grid-gap) !important;
+}
+
+.bv-app-canvas .bv-module-root [class~="gap-y-6"],
+.bv-app-canvas .bv-module-root [class~="gap-y-7"],
+.bv-app-canvas .bv-module-root [class~="gap-y-8"],
+.bv-app-canvas .bv-module-root [class~="gap-y-10"] {
+  row-gap: var(--bv-module-grid-gap) !important;
+}
+
+/* Reduce oversized empty-state and hero padding on narrow displays. */
+@media (max-width: 639px) {
+  .bv-app-canvas .bv-module-root [class~="p-6"] {
+    padding: 1rem !important;
+  }
+
+  .bv-app-canvas .bv-module-root [class~="p-7"],
+  .bv-app-canvas .bv-module-root [class~="p-8"],
+  .bv-app-canvas .bv-module-root [class~="p-10"] {
+    padding: 1.1rem !important;
+  }
+
+  .bv-app-canvas .bv-module-root [class~="py-8"] {
+    padding-block: 1.15rem !important;
+  }
+
+  .bv-app-canvas .bv-module-root [class~="px-8"] {
+    padding-inline: 1rem !important;
+  }
+}
+
+@media (min-width: 640px) {
+  .bv-app-canvas .bv-module-root {
+    --bv-module-section-gap: 1.2rem;
+    --bv-module-grid-gap: 0.95rem;
+  }
+}
+
+/* Explicit roots used by modules that predate the shared surface contract. */
+.bv-app-canvas .bv-banking-view,
+.bv-app-canvas .bv-capital-markets-view,
+.bv-app-canvas .bv-corporate-view {
+  width: 100%;
+  min-width: 0;
+}
+
+.bv-app-canvas .bv-world-clock-phase {
+  display: inline-grid;
+  width: 2.75rem;
+  height: 2.75rem;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid var(--border-gold);
+  background: var(--bg-inset);
+  color: var(--accent-gold);
+}
+
+.bv-app-canvas .bv-world-clock-phase .bv-icon {
+  width: 1.4rem;
+  height: 1.4rem;
+  stroke-width: 1.65;
+}
+
+.bv-app-canvas .bv-led-digits {
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.035em;
+}
+
+
+/* Global simulation HUD: contextual environment + canonical world-time telemetry. */
+.bv-world-hud {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.8rem 1rem;
+  border: 1px solid var(--border-subtle);
+  background:
+    linear-gradient(105deg, color-mix(in srgb, var(--accent-gold) 5%, transparent), transparent 48%),
+    var(--bg-surface);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.035);
+}
+
+.bv-world-hud__environment {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 18rem;
+  align-items: center;
+  gap: 0.85rem;
+}
+
+.bv-world-hud__visual {
+  display: grid;
+  width: 4.25rem;
+  height: 4.25rem;
+  flex: 0 0 auto;
+  place-items: center;
+  overflow: hidden;
+  border: 1px solid var(--border-gold);
+  background:
+    radial-gradient(circle at 50% 0%, color-mix(in srgb, var(--accent-gold) 13%, transparent), transparent 70%),
+    var(--bg-inset);
+  color: var(--accent-gold);
+}
+
+.bv-world-hud__visual img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: .82;
+}
+
+.bv-world-hud__schematic {
+  display: grid;
+  width: 100%;
+  height: 100%;
+  place-items: center;
+}
+
+.bv-world-hud__schematic svg {
+  width: 1.65rem;
+  height: 1.65rem;
+  stroke-width: 1.45;
+}
+
+.bv-world-hud__identity {
+  min-width: 0;
+}
+
+.bv-world-hud__eyebrow {
+  color: var(--accent-gold);
+  font-size: 0.59rem;
+  font-weight: 650;
+  letter-spacing: .16em;
+  line-height: 1.3;
+  text-transform: uppercase;
+}
+
+.bv-world-hud__title {
+  margin-top: .16rem;
+  color: var(--text-primary);
+  font-size: .94rem;
+  font-weight: 620;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.bv-world-hud__description {
+  max-width: 48rem;
+  margin-top: .2rem;
+  color: var(--text-secondary);
+  font-size: .68rem;
+  line-height: 1.45;
+}
+
+.bv-world-hud__role {
+  display: inline-flex;
+  margin-top: .35rem;
+  border: 1px solid var(--border-gold);
+  padding: .16rem .42rem;
+  color: var(--accent-champagne);
+  font-size: .61rem;
+  line-height: 1.3;
+}
+
+.bv-world-hud__telemetry {
+  display: flex;
+  min-width: 0;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: .9rem;
+}
+
+.bv-world-hud__clock {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: .55rem;
+}
+
+.bv-world-hud__phase {
+  display: grid;
+  width: 2rem;
+  height: 2rem;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-inset);
+  color: var(--accent-gold);
+}
+
+.bv-world-hud__phase svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+.bv-world-hud__time {
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: 1rem;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: .04em;
+  line-height: 1.2;
+}
+
+.bv-world-hud__date {
+  margin-top: .12rem;
+  color: var(--text-muted);
+  font-size: .61rem;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.bv-world-hud__stat {
+  display: grid;
+  gap: .15rem;
+  min-width: 3.2rem;
+  padding-left: .75rem;
+  border-left: 1px solid var(--border-subtle);
+}
+
+.bv-world-hud__stat span {
+  color: var(--text-muted);
+  font-size: .55rem;
+  font-weight: 600;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+
+.bv-world-hud__stat strong {
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: .72rem;
+  font-weight: 550;
+  font-variant-numeric: tabular-nums;
+}
+
+.bv-world-hud__evidence {
+  display: inline-flex;
+  min-height: 2.25rem;
+  align-items: center;
+  justify-content: center;
+  gap: .4rem;
+  border: 1px solid var(--border-gold);
+  padding: .45rem .65rem;
+  background: color-mix(in srgb, #D4AF37 8%, var(--bg-inset));
+  color: var(--accent-champagne);
+  font-size: .67rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.bv-world-hud__evidence svg {
+  width: .9rem;
+  height: .9rem;
+  color: var(--accent-gold);
+}
+
+.bv-world-hud__evidence:hover {
+  border-color: var(--accent-champagne);
+  background: color-mix(in srgb, #D4AF37 16%, var(--bg-inset));
+  color: var(--text-primary);
+}
+
+.bv-world-hud__evidence:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 3px;
+}
+
+@media (max-width: 760px) {
+  .bv-world-hud {
+    align-items: stretch;
+    flex-direction: column;
+    gap: .7rem;
+    padding: .72rem;
+  }
+
+  .bv-world-hud__environment {
+    flex-basis: auto;
+  }
+
+  .bv-world-hud__visual {
+    width: 3.55rem;
+    height: 3.55rem;
+  }
+
+  .bv-world-hud__telemetry {
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: .6rem;
+    padding-top: .65rem;
+    border-top: 1px solid var(--border-subtle);
+  }
+
+  .bv-world-hud__date {
+    white-space: normal;
+  }
+
+  .bv-world-hud__stat {
+    min-width: auto;
+    padding-left: .55rem;
+  }
+}
+
+@media (max-width: 390px) {
+  .bv-world-hud__telemetry {
+    gap: .45rem;
+  }
+
+  .bv-world-hud__stat {
+    min-width: 2.6rem;
+  }
+
+  .bv-world-hud__evidence {
+    min-height: 2.15rem;
+    padding-inline: .5rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bv-world-hud__evidence {
+    transition: none;
+  }
+}
+
+
+/* Settings stays a low-distraction V0 surface; keep only the canonical clock row. */
+.bv-world-hud--quiet {
+  justify-content: flex-start;
+  border-color: transparent;
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.bv-world-hud--quiet .bv-world-hud__telemetry {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 760px) {
+  .bv-world-hud--quiet {
+    gap: 0;
+  }
+
+  .bv-world-hud--quiet .bv-world-hud__telemetry {
+    padding-top: 0;
+    border-top: 0;
+  }
+}
+
+
+/* Evidence drawer locks strictly to canonical AMOLED Black × Obsidian × Graphite × Gold tokens. */
+.bv-ivx-evidence {
+  --bg-canvas: #000000;
+  --bg-surface: #101114;
+  --bg-inset: #1C1C1E;
+  --bg-elevated: #27272A;
+  --text-primary: #FFFFFF;
+  --text-secondary: #A1A1AA;
+  --text-muted: #71717A;
+  --accent-gold: #D4AF37;
+  --accent-gold-bright: #E8C875;
+  --accent-gold-soft: #E8C875;
+  --accent-champagne: #E8C875;
+  --border-subtle: #292929;
+  --border-default: #3F3F46;
+  --border-gold: #735D24;
+  color-scheme: dark;
+}
+
+
+/* --------------------------------------------------------------------------
+   TWENTY 8 compact Operations Floor playstage.
+   Tightened atmospheric framing without giant vertical blank space.
+   -------------------------------------------------------------------------- */
+.bv-app-canvas .bv-career-scene {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.85rem;
+  overflow: hidden;
+  border: 1px solid #735D24;
+  padding: 0.95rem 1.05rem;
+  background: #101114;
+  color: #FFFFFF;
+}
+
+.bv-career-scene__backdrop,
+.bv-career-scene__scrim {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.bv-career-scene__backdrop {
+  z-index: -2;
+  display: block;
+  object-fit: cover;
+  object-position: center 45%;
+}
+
+.bv-career-scene__scrim {
+  z-index: -1;
+  background:
+    linear-gradient(180deg, rgba(0, 0, 0, 0.72) 0%, rgba(0, 0, 0, 0.62) 38%, rgba(0, 0, 0, 0.92) 100%),
+    linear-gradient(90deg, rgba(0, 0, 0, 0.72) 0%, rgba(0, 0, 0, 0.35) 55%, rgba(0, 0, 0, 0.78) 100%);
+}
+
+.bv-career-scene__topline {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 0.9rem;
+  border-bottom: 1px solid #292929;
+  padding-bottom: 0.6rem;
+}
+
+.bv-career-scene__hudgroup {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem 0.8rem;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-variant-numeric: tabular-nums;
+  color: #FFFFFF;
+}
+
+.bv-career-scene__huditem {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.bv-career-scene__huditem svg {
+  width: 0.85rem;
+  height: 0.85rem;
+  flex: 0 0 auto;
+  color: #D4AF37;
+}
+
+.bv-career-scene__sep {
+  color: #71717A;
+}
+
+.bv-career-scene__icon-gold {
+  color: #D4AF37;
+}
+
+.bv-career-scene__icon-ok {
+  color: #D4AF37;
+}
+
+.bv-career-scene__content {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  gap: 0.9rem;
+}
+
+.bv-career-scene__identity {
+  min-width: 0;
+}
+
+.bv-career-scene__eyebrow {
+  color: #D4AF37;
+  font-size: 0.64rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  line-height: 1.3;
+  text-transform: uppercase;
+}
+
+.bv-career-scene__identity h1 {
+  margin-top: 0.2rem;
+  color: #FFFFFF;
+  font-size: clamp(1.5rem, 3.2vw, 2.25rem);
+  font-weight: 420;
+  letter-spacing: -0.025em;
+  line-height: 1.1;
+  text-wrap: balance;
+  text-shadow: 0 2px 16px rgba(0, 0, 0, 0.55);
+}
+
+.bv-career-scene__briefing {
+  margin-top: 0.6rem;
+  border: 1px solid #735D24;
+  padding: 0.65rem 0.8rem;
+  background: rgba(16, 17, 20, 0.9);
+}
+
+.bv-career-scene__briefing-kicker {
+  color: #D4AF37;
+  font-size: 0.64rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.bv-career-scene__briefing h2 {
+  margin-top: 0.15rem;
+  color: #E8C875;
+  font-size: 0.95rem;
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+.bv-career-scene__briefing p {
+  margin-top: 0.25rem;
+  color: #A1A1AA;
+  font-size: 0.74rem;
+  line-height: 1.45;
+}
+
+.bv-career-scene__console {
+  display: grid;
+  gap: 0.65rem;
+  align-content: end;
+}
+
+.bv-career-scene__timeline {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.bv-career-scene__stage {
+  display: grid;
+  min-width: 0;
+  gap: 0.3rem;
+  color: rgba(235, 238, 242, 0.78);
+  font-size: 0.64rem;
+  line-height: 1.25;
+}
+
+.bv-career-scene__stage-track {
+  height: 0.26rem;
+  overflow: hidden;
+  background: rgba(210, 215, 222, 0.22);
+}
+
+.bv-career-scene__stage-track span {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #A88932, #D4AF37);
+  transition: width 180ms ease-out;
+}
+
+.bv-career-scene__stage[data-state="active"] .bv-career-scene__stage-track {
+  background: rgba(212, 175, 55, 0.24);
+}
+
+.bv-career-scene__stage[data-state="optional"] .bv-career-scene__stage-track span {
+  background: #71717A;
+}
+
+.bv-career-scene__stage[data-state="complete"] {
+  color: #D4AF37;
+}
+
+.bv-career-scene__stage[data-state="active"] {
+  color: #E8C875;
+}
+
+.bv-career-scene__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.bv-career-scene__action {
+  display: inline-flex;
+  flex: 1 1 13rem;
+  min-height: 2.85rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  border: 1px solid #D4AF37;
+  padding: 0.6rem 1rem;
+  background: #D4AF37;
+  color: #000000;
+  font-size: 0.88rem;
+  font-weight: 620;
+  cursor: pointer;
+  transition: background-color 140ms ease, transform 140ms ease;
+}
+
+.bv-career-scene__action svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+.bv-career-scene__action:hover {
+  background: #E8C875;
+}
+
+.bv-career-scene__action:active {
+  transform: translateY(1px);
+}
+
+.bv-career-scene__action:focus-visible {
+  outline: 2px solid #E8C875;
+  outline-offset: 2px;
+}
+
+.bv-career-scene__secondary-btn {
+  display: inline-flex;
+  min-height: 2.85rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  border: 1px solid #735D24;
+  padding: 0.55rem 0.9rem;
+  background: #101114;
+  color: #E8C875;
+  font-size: 0.78rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+.bv-career-scene__secondary-btn:hover:not(:disabled) {
+  border-color: #D4AF37;
+  background: #1C1C1E;
+}
+
+.bv-career-scene__secondary-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.bv-career-scene__savings {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  gap: 0.3rem;
+}
+
+.bv-career-scene__savings-label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  color: #A1A1AA;
+  font-size: 0.68rem;
+}
+
+.bv-career-scene__savings-label strong {
+  color: #FFFFFF;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.bv-career-scene__savings-track {
+  height: 0.34rem;
+  overflow: hidden;
+  background: #27272A;
+}
+
+.bv-career-scene__savings-track span {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #A88932, #E8C875);
+}
+
+@media (min-width: 960px) {
+  .bv-app-canvas .bv-career-scene {
+    padding: 1.05rem 1.35rem;
+  }
+
+  .bv-career-scene__content {
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+    align-items: end;
+    gap: 1.25rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .bv-app-canvas .bv-career-scene {
+    padding: 0.85rem;
+    gap: 0.7rem;
+  }
+
+  .bv-career-scene__timeline {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.45rem 0.6rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bv-career-scene__stage-track span,
+  .bv-career-scene__action,
+  .bv-career-scene__secondary-btn {
+    transition: none;
+  }
+}

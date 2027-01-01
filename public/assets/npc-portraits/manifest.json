@@ -1,0 +1,1993 @@
+{
+  "version": 1,
+  "totalPopulationTarget": 500,
+  "verifiedPortraitCount": 208,
+  "pendingPortraitCount": 292,
+  "uniqueFormat": "jpg",
+  "portraits": [
+    {
+      "npcId": "NPC-0001",
+      "file": "assets/npc-portraits/NPC-0001.jpg",
+      "sourceBatch": "executives",
+      "status": "verified",
+      "borderless": true,
+      "sizeBytes": 9369,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0002",
+      "file": "assets/npc-portraits/NPC-0002.jpg",
+      "sourceBatch": "executives",
+      "status": "verified",
+      "borderless": true,
+      "sizeBytes": 10585,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0003",
+      "file": "assets/npc-portraits/NPC-0003.jpg",
+      "sourceBatch": "executives",
+      "status": "verified",
+      "borderless": true,
+      "sizeBytes": 8283,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0004",
+      "file": "assets/npc-portraits/NPC-0004.jpg",
+      "sourceBatch": "executives",
+      "status": "verified",
+      "borderless": true,
+      "sizeBytes": 9470,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0005",
+      "file": "assets/npc-portraits/NPC-0005.jpg",
+      "sourceBatch": "executives",
+      "status": "verified",
+      "borderless": true,
+      "sizeBytes": 12875,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0006",
+      "file": "assets/npc-portraits/NPC-0006.jpg",
+      "sourceBatch": "executives",
+      "status": "verified",
+      "borderless": true,
+      "sizeBytes": 10262,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0007",
+      "file": "assets/npc-portraits/NPC-0007.jpg",
+      "sourceBatch": "executives",
+      "status": "verified",
+      "borderless": true,
+      "sizeBytes": 9327,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0008",
+      "file": "assets/npc-portraits/NPC-0008.jpg",
+      "sourceBatch": "executives",
+      "status": "verified",
+      "borderless": true,
+      "sizeBytes": 10025,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0009",
+      "file": "assets/npc-portraits/NPC-0009.jpg",
+      "sourceBatch": "executives",
+      "status": "verified",
+      "borderless": true,
+      "sizeBytes": 10565,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0010",
+      "file": "assets/npc-portraits/NPC-0010.jpg",
+      "sourceBatch": "executives",
+      "status": "verified",
+      "borderless": true,
+      "sizeBytes": 11541,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0011",
+      "file": "assets/npc-portraits/NPC-0011.jpg",
+      "sourceBatch": "executives",
+      "status": "verified",
+      "borderless": true,
+      "sizeBytes": 12129,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0012",
+      "file": "assets/npc-portraits/NPC-0012.jpg",
+      "sourceBatch": "executives",
+      "status": "verified",
+      "borderless": true,
+      "sizeBytes": 9756,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0013",
+      "file": "assets/npc-portraits/NPC-0013.jpg",
+      "sourceBatch": "executives",
+      "status": "verified",
+      "borderless": true,
+      "sizeBytes": 8290,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0014",
+      "file": "assets/npc-portraits/NPC-0014.jpg",
+      "sourceBatch": "executives",
+      "status": "verified",
+      "borderless": true,
+      "sizeBytes": 11650,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0015",
+      "file": "assets/npc-portraits/NPC-0015.jpg",
+      "sourceBatch": "executives",
+      "status": "verified",
+      "borderless": true,
+      "sizeBytes": 10460,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0016",
+      "file": "assets/npc-portraits/NPC-0016.jpg",
+      "sourceBatch": "executives",
+      "status": "verified",
+      "borderless": true,
+      "sizeBytes": 9628,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0017",
+      "file": "assets/npc-portraits/NPC-0017.jpg",
+      "sourceBatch": "workforce",
+      "status": "verified",
+      "borderless": true,
+      "sizeBytes": 8571,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0018",
+      "file": "assets/npc-portraits/NPC-0018.jpg",
+      "sourceBatch": "workforce",
+      "status": "verified",
+      "borderless": true,
+      "sizeBytes": 9635,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0019",
+      "file": "assets/npc-portraits/NPC-0019.jpg",
+      "sourceBatch": "workforce",
+      "status": "verified",
+      "borderless": true,
+      "sizeBytes": 10874,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0020",
+      "file": "assets/npc-portraits/NPC-0020.jpg",
+      "sourceBatch": "workforce",
+      "status": "verified",
+      "borderless": true,
+      "sizeBytes": 11139,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0021",
+      "file": "assets/npc-portraits/NPC-0021.jpg",
+      "sourceBatch": "workforce",
+      "status": "verified",
+      "borderless": true,
+      "sizeBytes": 10623,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0022",
+      "file": "assets/npc-portraits/NPC-0022.jpg",
+      "sourceBatch": "workforce",
+      "status": "verified",
+      "borderless": true,
+      "sizeBytes": 9795,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0023",
+      "file": "assets/npc-portraits/NPC-0023.jpg",
+      "sourceBatch": "workforce",
+      "status": "verified",
+      "borderless": true,
+      "sizeBytes": 10119,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0024",
+      "file": "assets/npc-portraits/NPC-0024.jpg",
+      "sourceBatch": "workforce",
+      "status": "verified",
+      "borderless": true,
+      "sizeBytes": 10792,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0025",
+      "file": "assets/npc-portraits/NPC-0025.jpg",
+      "sourceBatch": "workforce",
+      "status": "verified",
+      "borderless": true,
+      "sizeBytes": 10679,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0026",
+      "file": "assets/npc-portraits/NPC-0026.jpg",
+      "sourceBatch": "workforce",
+      "status": "verified",
+      "borderless": true,
+      "sizeBytes": 10732,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0027",
+      "file": "assets/npc-portraits/NPC-0027.jpg",
+      "sourceBatch": "workforce",
+      "status": "verified",
+      "borderless": true,
+      "sizeBytes": 9540,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0028",
+      "file": "assets/npc-portraits/NPC-0028.jpg",
+      "sourceBatch": "workforce",
+      "status": "verified",
+      "borderless": true,
+      "sizeBytes": 12087,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0029",
+      "file": "assets/npc-portraits/NPC-0029.jpg",
+      "sourceBatch": "workforce",
+      "status": "verified",
+      "borderless": true,
+      "sizeBytes": 10211,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0030",
+      "file": "assets/npc-portraits/NPC-0030.jpg",
+      "sourceBatch": "workforce",
+      "status": "verified",
+      "borderless": true,
+      "sizeBytes": 11371,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0031",
+      "file": "assets/npc-portraits/NPC-0031.jpg",
+      "sourceBatch": "workforce",
+      "status": "verified",
+      "borderless": true,
+      "sizeBytes": 10664,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0032",
+      "file": "assets/npc-portraits/NPC-0032.jpg",
+      "sourceBatch": "workforce",
+      "status": "verified",
+      "borderless": true,
+      "sizeBytes": 9871,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0033",
+      "file": "assets/npc-portraits/NPC-0033.jpg",
+      "sourceBatch": "finance",
+      "status": "verified",
+      "borderless": true,
+      "sizeBytes": 8970,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0034",
+      "file": "assets/npc-portraits/NPC-0034.jpg",
+      "sourceBatch": "finance",
+      "status": "verified",
+      "borderless": true,
+      "sizeBytes": 9065,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0035",
+      "file": "assets/npc-portraits/NPC-0035.jpg",
+      "sourceBatch": "finance",
+      "status": "verified",
+      "borderless": true,
+      "sizeBytes": 9906,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0036",
+      "file": "assets/npc-portraits/NPC-0036.jpg",
+      "sourceBatch": "finance",
+      "status": "verified",
+      "borderless": true,
+      "sizeBytes": 8553,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0037",
+      "file": "assets/npc-portraits/NPC-0037.jpg",
+      "sourceBatch": "finance",
+      "status": "verified",
+      "borderless": true,
+      "sizeBytes": 9240,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0038",
+      "file": "assets/npc-portraits/NPC-0038.jpg",
+      "sourceBatch": "finance",
+      "status": "verified",
+      "borderless": true,
+      "sizeBytes": 9646,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0039",
+      "file": "assets/npc-portraits/NPC-0039.jpg",
+      "sourceBatch": "finance",
+      "status": "verified",
+      "borderless": true,
+      "sizeBytes": 9535,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0040",
+      "file": "assets/npc-portraits/NPC-0040.jpg",
+      "sourceBatch": "finance",
+      "status": "verified",
+      "borderless": true,
+      "sizeBytes": 9109,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0041",
+      "file": "assets/npc-portraits/NPC-0041.jpg",
+      "sourceBatch": "finance",
+      "status": "verified",
+      "borderless": true,
+      "sizeBytes": 8512,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0042",
+      "file": "assets/npc-portraits/NPC-0042.jpg",
+      "sourceBatch": "finance",
+      "status": "verified",
+      "borderless": true,
+      "sizeBytes": 9880,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0043",
+      "file": "assets/npc-portraits/NPC-0043.jpg",
+      "sourceBatch": "finance",
+      "status": "verified",
+      "borderless": true,
+      "sizeBytes": 9168,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0044",
+      "file": "assets/npc-portraits/NPC-0044.jpg",
+      "sourceBatch": "finance",
+      "status": "verified",
+      "borderless": true,
+      "sizeBytes": 10403,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0045",
+      "file": "assets/npc-portraits/NPC-0045.jpg",
+      "sourceBatch": "finance",
+      "status": "verified",
+      "borderless": true,
+      "sizeBytes": 9852,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0046",
+      "file": "assets/npc-portraits/NPC-0046.jpg",
+      "sourceBatch": "finance",
+      "status": "verified",
+      "borderless": true,
+      "sizeBytes": 7817,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0047",
+      "file": "assets/npc-portraits/NPC-0047.jpg",
+      "sourceBatch": "finance",
+      "status": "verified",
+      "borderless": true,
+      "sizeBytes": 8738,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0048",
+      "file": "assets/npc-portraits/NPC-0048.jpg",
+      "sourceBatch": "finance",
+      "status": "verified",
+      "borderless": true,
+      "sizeBytes": 9766,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0049",
+      "file": "assets/npc-portraits/NPC-0049.jpg",
+      "sourceBatch": "citizens",
+      "status": "verified",
+      "borderless": true,
+      "sizeBytes": 9859,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0050",
+      "file": "assets/npc-portraits/NPC-0050.jpg",
+      "sourceBatch": "citizens",
+      "status": "verified",
+      "borderless": true,
+      "sizeBytes": 8291,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0051",
+      "file": "assets/npc-portraits/NPC-0051.jpg",
+      "sourceBatch": "citizens",
+      "status": "verified",
+      "borderless": true,
+      "sizeBytes": 9677,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0052",
+      "file": "assets/npc-portraits/NPC-0052.jpg",
+      "sourceBatch": "citizens",
+      "status": "verified",
+      "borderless": true,
+      "sizeBytes": 8795,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0053",
+      "file": "assets/npc-portraits/NPC-0053.jpg",
+      "sourceBatch": "citizens",
+      "status": "verified",
+      "borderless": true,
+      "sizeBytes": 12183,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0054",
+      "file": "assets/npc-portraits/NPC-0054.jpg",
+      "sourceBatch": "citizens",
+      "status": "verified",
+      "borderless": true,
+      "sizeBytes": 9296,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0055",
+      "file": "assets/npc-portraits/NPC-0055.jpg",
+      "sourceBatch": "citizens",
+      "status": "verified",
+      "borderless": true,
+      "sizeBytes": 10077,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0056",
+      "file": "assets/npc-portraits/NPC-0056.jpg",
+      "sourceBatch": "citizens",
+      "status": "verified",
+      "borderless": true,
+      "sizeBytes": 8448,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0057",
+      "file": "assets/npc-portraits/NPC-0057.jpg",
+      "sourceBatch": "citizens",
+      "status": "verified",
+      "borderless": true,
+      "sizeBytes": 12381,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0058",
+      "file": "assets/npc-portraits/NPC-0058.jpg",
+      "sourceBatch": "citizens",
+      "status": "verified",
+      "borderless": true,
+      "sizeBytes": 9587,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0059",
+      "file": "assets/npc-portraits/NPC-0059.jpg",
+      "sourceBatch": "citizens",
+      "status": "verified",
+      "borderless": true,
+      "sizeBytes": 8691,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0060",
+      "file": "assets/npc-portraits/NPC-0060.jpg",
+      "sourceBatch": "citizens",
+      "status": "verified",
+      "borderless": true,
+      "sizeBytes": 9442,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0061",
+      "file": "assets/npc-portraits/NPC-0061.jpg",
+      "sourceBatch": "citizens",
+      "status": "verified",
+      "borderless": true,
+      "sizeBytes": 9266,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0062",
+      "file": "assets/npc-portraits/NPC-0062.jpg",
+      "sourceBatch": "citizens",
+      "status": "verified",
+      "borderless": true,
+      "sizeBytes": 9427,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0063",
+      "file": "assets/npc-portraits/NPC-0063.jpg",
+      "sourceBatch": "citizens",
+      "status": "verified",
+      "borderless": true,
+      "sizeBytes": 9412,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0064",
+      "file": "assets/npc-portraits/NPC-0064.jpg",
+      "sourceBatch": "citizens",
+      "status": "verified",
+      "borderless": true,
+      "sizeBytes": 10147,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0065",
+      "file": "assets/npc-portraits/NPC-0065.jpg",
+      "sourceBatch": "specialists",
+      "status": "verified",
+      "borderless": true,
+      "sizeBytes": 10453,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0066",
+      "file": "assets/npc-portraits/NPC-0066.jpg",
+      "sourceBatch": "specialists",
+      "status": "verified",
+      "borderless": true,
+      "sizeBytes": 8216,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0067",
+      "file": "assets/npc-portraits/NPC-0067.jpg",
+      "sourceBatch": "specialists",
+      "status": "verified",
+      "borderless": true,
+      "sizeBytes": 7945,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0068",
+      "file": "assets/npc-portraits/NPC-0068.jpg",
+      "sourceBatch": "specialists",
+      "status": "verified",
+      "borderless": true,
+      "sizeBytes": 9658,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0069",
+      "file": "assets/npc-portraits/NPC-0069.jpg",
+      "sourceBatch": "specialists",
+      "status": "verified",
+      "borderless": true,
+      "sizeBytes": 9057,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0070",
+      "file": "assets/npc-portraits/NPC-0070.jpg",
+      "sourceBatch": "specialists",
+      "status": "verified",
+      "borderless": true,
+      "sizeBytes": 8388,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0071",
+      "file": "assets/npc-portraits/NPC-0071.jpg",
+      "sourceBatch": "specialists",
+      "status": "verified",
+      "borderless": true,
+      "sizeBytes": 8888,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0072",
+      "file": "assets/npc-portraits/NPC-0072.jpg",
+      "sourceBatch": "specialists",
+      "status": "verified",
+      "borderless": true,
+      "sizeBytes": 8300,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0073",
+      "file": "assets/npc-portraits/NPC-0073.jpg",
+      "sourceBatch": "specialists",
+      "status": "verified",
+      "borderless": true,
+      "sizeBytes": 10268,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0074",
+      "file": "assets/npc-portraits/NPC-0074.jpg",
+      "sourceBatch": "specialists",
+      "status": "verified",
+      "borderless": true,
+      "sizeBytes": 10786,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0075",
+      "file": "assets/npc-portraits/NPC-0075.jpg",
+      "sourceBatch": "specialists",
+      "status": "verified",
+      "borderless": true,
+      "sizeBytes": 9196,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0076",
+      "file": "assets/npc-portraits/NPC-0076.jpg",
+      "sourceBatch": "specialists",
+      "status": "verified",
+      "borderless": true,
+      "sizeBytes": 8649,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0077",
+      "file": "assets/npc-portraits/NPC-0077.jpg",
+      "sourceBatch": "specialists",
+      "status": "verified",
+      "borderless": true,
+      "sizeBytes": 9119,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0078",
+      "file": "assets/npc-portraits/NPC-0078.jpg",
+      "sourceBatch": "specialists",
+      "status": "verified",
+      "borderless": true,
+      "sizeBytes": 8230,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0079",
+      "file": "assets/npc-portraits/NPC-0079.jpg",
+      "sourceBatch": "specialists",
+      "status": "verified",
+      "borderless": true,
+      "sizeBytes": 9364,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0080",
+      "file": "assets/npc-portraits/NPC-0080.jpg",
+      "sourceBatch": "specialists",
+      "status": "verified",
+      "borderless": true,
+      "sizeBytes": 8374,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0081",
+      "file": "assets/npc-portraits/NPC-0081.jpg",
+      "sourceBatch": "creators",
+      "status": "verified",
+      "borderless": true,
+      "sizeBytes": 8782,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0082",
+      "file": "assets/npc-portraits/NPC-0082.jpg",
+      "sourceBatch": "creators",
+      "status": "verified",
+      "borderless": true,
+      "sizeBytes": 10760,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0083",
+      "file": "assets/npc-portraits/NPC-0083.jpg",
+      "sourceBatch": "creators",
+      "status": "verified",
+      "borderless": true,
+      "sizeBytes": 9785,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0084",
+      "file": "assets/npc-portraits/NPC-0084.jpg",
+      "sourceBatch": "creators",
+      "status": "verified",
+      "borderless": true,
+      "sizeBytes": 10857,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0085",
+      "file": "assets/npc-portraits/NPC-0085.jpg",
+      "sourceBatch": "creators",
+      "status": "verified",
+      "borderless": true,
+      "sizeBytes": 10717,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0086",
+      "file": "assets/npc-portraits/NPC-0086.jpg",
+      "sourceBatch": "creators",
+      "status": "verified",
+      "borderless": true,
+      "sizeBytes": 8367,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0087",
+      "file": "assets/npc-portraits/NPC-0087.jpg",
+      "sourceBatch": "creators",
+      "status": "verified",
+      "borderless": true,
+      "sizeBytes": 10499,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0088",
+      "file": "assets/npc-portraits/NPC-0088.jpg",
+      "sourceBatch": "creators",
+      "status": "verified",
+      "borderless": true,
+      "sizeBytes": 9890,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0089",
+      "file": "assets/npc-portraits/NPC-0089.jpg",
+      "sourceBatch": "creators",
+      "status": "verified",
+      "borderless": true,
+      "sizeBytes": 9841,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0090",
+      "file": "assets/npc-portraits/NPC-0090.jpg",
+      "sourceBatch": "creators",
+      "status": "verified",
+      "borderless": true,
+      "sizeBytes": 9807,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0091",
+      "file": "assets/npc-portraits/NPC-0091.jpg",
+      "sourceBatch": "creators",
+      "status": "verified",
+      "borderless": true,
+      "sizeBytes": 8557,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0092",
+      "file": "assets/npc-portraits/NPC-0092.jpg",
+      "sourceBatch": "creators",
+      "status": "verified",
+      "borderless": true,
+      "sizeBytes": 12529,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0093",
+      "file": "assets/npc-portraits/NPC-0093.jpg",
+      "sourceBatch": "creators",
+      "status": "verified",
+      "borderless": true,
+      "sizeBytes": 9500,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0094",
+      "file": "assets/npc-portraits/NPC-0094.jpg",
+      "sourceBatch": "creators",
+      "status": "verified",
+      "borderless": true,
+      "sizeBytes": 9982,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0095",
+      "file": "assets/npc-portraits/NPC-0095.jpg",
+      "sourceBatch": "creators",
+      "status": "verified",
+      "borderless": true,
+      "sizeBytes": 8115,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0096",
+      "file": "assets/npc-portraits/NPC-0096.jpg",
+      "sourceBatch": "creators",
+      "status": "verified",
+      "borderless": true,
+      "sizeBytes": 12100,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0097",
+      "file": "assets/npc-portraits/NPC-0097.jpg",
+      "sourceBatch": "reference-sheet-inner-crop",
+      "status": "verified",
+      "borderless": true,
+      "sizeBytes": 16553,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0098",
+      "file": "assets/npc-portraits/NPC-0098.jpg",
+      "sourceBatch": "reference-sheet-inner-crop",
+      "status": "verified",
+      "borderless": true,
+      "sizeBytes": 14394,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0099",
+      "file": "assets/npc-portraits/NPC-0099.jpg",
+      "sourceBatch": "reference-sheet-inner-crop",
+      "status": "verified",
+      "borderless": true,
+      "sizeBytes": 15273,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0100",
+      "file": "assets/npc-portraits/NPC-0100.jpg",
+      "sourceBatch": "reference-sheet-inner-crop",
+      "status": "verified",
+      "borderless": true,
+      "sizeBytes": 13427,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0101",
+      "file": "assets/npc-portraits/NPC-0101.jpg",
+      "sourceBatch": "reference-sheet-inner-crop",
+      "status": "verified",
+      "borderless": true,
+      "sizeBytes": 17198,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0102",
+      "file": "assets/npc-portraits/NPC-0102.jpg",
+      "sourceBatch": "reference-sheet-inner-crop",
+      "status": "verified",
+      "borderless": true,
+      "sizeBytes": 14339,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0103",
+      "file": "assets/npc-portraits/NPC-0103.jpg",
+      "sourceBatch": "reference-sheet-inner-crop",
+      "status": "verified",
+      "borderless": true,
+      "sizeBytes": 15827,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0104",
+      "file": "assets/npc-portraits/NPC-0104.jpg",
+      "sourceBatch": "reference-sheet-inner-crop",
+      "status": "verified",
+      "borderless": true,
+      "sizeBytes": 15290,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0105",
+      "file": "assets/npc-portraits/NPC-0105.jpg",
+      "sourceBatch": "reference-sheet-inner-crop",
+      "status": "verified",
+      "borderless": true,
+      "sizeBytes": 13824,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0106",
+      "file": "assets/npc-portraits/NPC-0106.jpg",
+      "sourceBatch": "reference-sheet-inner-crop",
+      "status": "verified",
+      "borderless": true,
+      "sizeBytes": 17924,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0107",
+      "file": "assets/npc-portraits/NPC-0107.jpg",
+      "sourceBatch": "reference-sheet-inner-crop",
+      "status": "verified",
+      "borderless": true,
+      "sizeBytes": 14490,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0108",
+      "file": "assets/npc-portraits/NPC-0108.jpg",
+      "sourceBatch": "reference-sheet-inner-crop",
+      "status": "verified",
+      "borderless": true,
+      "sizeBytes": 15462,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0109",
+      "file": "assets/npc-portraits/NPC-0109.jpg",
+      "sourceBatch": "reference-sheet-inner-crop",
+      "status": "verified",
+      "borderless": true,
+      "sizeBytes": 16188,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0110",
+      "file": "assets/npc-portraits/NPC-0110.jpg",
+      "sourceBatch": "reference-sheet-inner-crop",
+      "status": "verified",
+      "borderless": true,
+      "sizeBytes": 13348,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0111",
+      "file": "assets/npc-portraits/NPC-0111.jpg",
+      "sourceBatch": "reference-sheet-inner-crop",
+      "status": "verified",
+      "borderless": true,
+      "sizeBytes": 14549,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0112",
+      "file": "assets/npc-portraits/NPC-0112.jpg",
+      "sourceBatch": "reference-sheet-inner-crop",
+      "status": "verified",
+      "borderless": true,
+      "sizeBytes": 13949,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0113",
+      "file": "assets/npc-portraits/NPC-0113.jpg",
+      "status": "verified",
+      "sourceBatch": "global-batch-8",
+      "borderless": true,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0114",
+      "file": "assets/npc-portraits/NPC-0114.jpg",
+      "status": "verified",
+      "sourceBatch": "global-batch-8",
+      "borderless": true,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0115",
+      "file": "assets/npc-portraits/NPC-0115.jpg",
+      "status": "verified",
+      "sourceBatch": "global-batch-8",
+      "borderless": true,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0116",
+      "file": "assets/npc-portraits/NPC-0116.jpg",
+      "status": "verified",
+      "sourceBatch": "global-batch-8",
+      "borderless": true,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0117",
+      "file": "assets/npc-portraits/NPC-0117.jpg",
+      "status": "verified",
+      "sourceBatch": "global-batch-8",
+      "borderless": true,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0118",
+      "file": "assets/npc-portraits/NPC-0118.jpg",
+      "status": "verified",
+      "sourceBatch": "global-batch-8",
+      "borderless": true,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0119",
+      "file": "assets/npc-portraits/NPC-0119.jpg",
+      "status": "verified",
+      "sourceBatch": "global-batch-8",
+      "borderless": true,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0120",
+      "file": "assets/npc-portraits/NPC-0120.jpg",
+      "status": "verified",
+      "sourceBatch": "global-batch-8",
+      "borderless": true,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0121",
+      "file": "assets/npc-portraits/NPC-0121.jpg",
+      "status": "verified",
+      "sourceBatch": "global-batch-8",
+      "borderless": true,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0122",
+      "file": "assets/npc-portraits/NPC-0122.jpg",
+      "status": "verified",
+      "sourceBatch": "global-batch-8",
+      "borderless": true,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0123",
+      "file": "assets/npc-portraits/NPC-0123.jpg",
+      "status": "verified",
+      "sourceBatch": "global-batch-8",
+      "borderless": true,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0124",
+      "file": "assets/npc-portraits/NPC-0124.jpg",
+      "status": "verified",
+      "sourceBatch": "global-batch-8",
+      "borderless": true,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0125",
+      "file": "assets/npc-portraits/NPC-0125.jpg",
+      "status": "verified",
+      "sourceBatch": "global-batch-8",
+      "borderless": true,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0126",
+      "file": "assets/npc-portraits/NPC-0126.jpg",
+      "status": "verified",
+      "sourceBatch": "global-batch-8",
+      "borderless": true,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0127",
+      "file": "assets/npc-portraits/NPC-0127.jpg",
+      "status": "verified",
+      "sourceBatch": "global-batch-8",
+      "borderless": true,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0128",
+      "file": "assets/npc-portraits/NPC-0128.jpg",
+      "status": "verified",
+      "sourceBatch": "global-batch-8",
+      "borderless": true,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0129",
+      "file": "assets/npc-portraits/NPC-0129.jpg",
+      "status": "verified",
+      "sourceBatch": "global-batch-9",
+      "borderless": true,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0130",
+      "file": "assets/npc-portraits/NPC-0130.jpg",
+      "status": "verified",
+      "sourceBatch": "global-batch-9",
+      "borderless": true,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0131",
+      "file": "assets/npc-portraits/NPC-0131.jpg",
+      "status": "verified",
+      "sourceBatch": "global-batch-9",
+      "borderless": true,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0132",
+      "file": "assets/npc-portraits/NPC-0132.jpg",
+      "status": "verified",
+      "sourceBatch": "global-batch-9",
+      "borderless": true,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0133",
+      "file": "assets/npc-portraits/NPC-0133.jpg",
+      "status": "verified",
+      "sourceBatch": "global-batch-9",
+      "borderless": true,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0134",
+      "file": "assets/npc-portraits/NPC-0134.jpg",
+      "status": "verified",
+      "sourceBatch": "global-batch-9",
+      "borderless": true,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0135",
+      "file": "assets/npc-portraits/NPC-0135.jpg",
+      "status": "verified",
+      "sourceBatch": "global-batch-9",
+      "borderless": true,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0136",
+      "file": "assets/npc-portraits/NPC-0136.jpg",
+      "status": "verified",
+      "sourceBatch": "global-batch-9",
+      "borderless": true,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0137",
+      "file": "assets/npc-portraits/NPC-0137.jpg",
+      "status": "verified",
+      "sourceBatch": "global-batch-9",
+      "borderless": true,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0138",
+      "file": "assets/npc-portraits/NPC-0138.jpg",
+      "status": "verified",
+      "sourceBatch": "global-batch-9",
+      "borderless": true,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0139",
+      "file": "assets/npc-portraits/NPC-0139.jpg",
+      "status": "verified",
+      "sourceBatch": "global-batch-9",
+      "borderless": true,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0140",
+      "file": "assets/npc-portraits/NPC-0140.jpg",
+      "status": "verified",
+      "sourceBatch": "global-batch-9",
+      "borderless": true,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0141",
+      "file": "assets/npc-portraits/NPC-0141.jpg",
+      "status": "verified",
+      "sourceBatch": "global-batch-9",
+      "borderless": true,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0142",
+      "file": "assets/npc-portraits/NPC-0142.jpg",
+      "status": "verified",
+      "sourceBatch": "global-batch-9",
+      "borderless": true,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0143",
+      "file": "assets/npc-portraits/NPC-0143.jpg",
+      "status": "verified",
+      "sourceBatch": "global-batch-9",
+      "borderless": true,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0144",
+      "file": "assets/npc-portraits/NPC-0144.jpg",
+      "status": "verified",
+      "sourceBatch": "global-batch-9",
+      "borderless": true,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0145",
+      "file": "assets/npc-portraits/NPC-0145.jpg",
+      "status": "verified",
+      "sourceBatch": "global-batch-10",
+      "borderless": true,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0146",
+      "file": "assets/npc-portraits/NPC-0146.jpg",
+      "status": "verified",
+      "sourceBatch": "global-batch-10",
+      "borderless": true,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0147",
+      "file": "assets/npc-portraits/NPC-0147.jpg",
+      "status": "verified",
+      "sourceBatch": "global-batch-10",
+      "borderless": true,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0148",
+      "file": "assets/npc-portraits/NPC-0148.jpg",
+      "status": "verified",
+      "sourceBatch": "global-batch-10",
+      "borderless": true,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0149",
+      "file": "assets/npc-portraits/NPC-0149.jpg",
+      "status": "verified",
+      "sourceBatch": "global-batch-10",
+      "borderless": true,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0150",
+      "file": "assets/npc-portraits/NPC-0150.jpg",
+      "status": "verified",
+      "sourceBatch": "global-batch-10",
+      "borderless": true,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0151",
+      "file": "assets/npc-portraits/NPC-0151.jpg",
+      "status": "verified",
+      "sourceBatch": "global-batch-10",
+      "borderless": true,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0152",
+      "file": "assets/npc-portraits/NPC-0152.jpg",
+      "status": "verified",
+      "sourceBatch": "global-batch-10",
+      "borderless": true,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0153",
+      "file": "assets/npc-portraits/NPC-0153.jpg",
+      "status": "verified",
+      "sourceBatch": "global-batch-10",
+      "borderless": true,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0154",
+      "file": "assets/npc-portraits/NPC-0154.jpg",
+      "status": "verified",
+      "sourceBatch": "global-batch-10",
+      "borderless": true,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0155",
+      "file": "assets/npc-portraits/NPC-0155.jpg",
+      "status": "verified",
+      "sourceBatch": "global-batch-10",
+      "borderless": true,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0156",
+      "file": "assets/npc-portraits/NPC-0156.jpg",
+      "status": "verified",
+      "sourceBatch": "global-batch-10",
+      "borderless": true,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0157",
+      "file": "assets/npc-portraits/NPC-0157.jpg",
+      "status": "verified",
+      "sourceBatch": "global-batch-10",
+      "borderless": true,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0158",
+      "file": "assets/npc-portraits/NPC-0158.jpg",
+      "status": "verified",
+      "sourceBatch": "global-batch-10",
+      "borderless": true,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0159",
+      "file": "assets/npc-portraits/NPC-0159.jpg",
+      "status": "verified",
+      "sourceBatch": "global-batch-10",
+      "borderless": true,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0160",
+      "file": "assets/npc-portraits/NPC-0160.jpg",
+      "status": "verified",
+      "sourceBatch": "global-batch-10",
+      "borderless": true,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0161",
+      "file": "assets/npc-portraits/NPC-0161.jpg",
+      "status": "verified",
+      "sourceBatch": "global-batch-11",
+      "borderless": true,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0162",
+      "file": "assets/npc-portraits/NPC-0162.jpg",
+      "status": "verified",
+      "sourceBatch": "global-batch-11",
+      "borderless": true,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0163",
+      "file": "assets/npc-portraits/NPC-0163.jpg",
+      "status": "verified",
+      "sourceBatch": "global-batch-11",
+      "borderless": true,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0164",
+      "file": "assets/npc-portraits/NPC-0164.jpg",
+      "status": "verified",
+      "sourceBatch": "global-batch-11",
+      "borderless": true,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0165",
+      "file": "assets/npc-portraits/NPC-0165.jpg",
+      "status": "verified",
+      "sourceBatch": "global-batch-11",
+      "borderless": true,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0166",
+      "file": "assets/npc-portraits/NPC-0166.jpg",
+      "status": "verified",
+      "sourceBatch": "global-batch-11",
+      "borderless": true,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0167",
+      "file": "assets/npc-portraits/NPC-0167.jpg",
+      "status": "verified",
+      "sourceBatch": "global-batch-11",
+      "borderless": true,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0168",
+      "file": "assets/npc-portraits/NPC-0168.jpg",
+      "status": "verified",
+      "sourceBatch": "global-batch-11",
+      "borderless": true,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0169",
+      "file": "assets/npc-portraits/NPC-0169.jpg",
+      "status": "verified",
+      "sourceBatch": "global-batch-11",
+      "borderless": true,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0170",
+      "file": "assets/npc-portraits/NPC-0170.jpg",
+      "status": "verified",
+      "sourceBatch": "global-batch-11",
+      "borderless": true,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0171",
+      "file": "assets/npc-portraits/NPC-0171.jpg",
+      "status": "verified",
+      "sourceBatch": "global-batch-11",
+      "borderless": true,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0172",
+      "file": "assets/npc-portraits/NPC-0172.jpg",
+      "status": "verified",
+      "sourceBatch": "global-batch-11",
+      "borderless": true,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0173",
+      "file": "assets/npc-portraits/NPC-0173.jpg",
+      "status": "verified",
+      "sourceBatch": "global-batch-11",
+      "borderless": true,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0174",
+      "file": "assets/npc-portraits/NPC-0174.jpg",
+      "status": "verified",
+      "sourceBatch": "global-batch-11",
+      "borderless": true,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0175",
+      "file": "assets/npc-portraits/NPC-0175.jpg",
+      "status": "verified",
+      "sourceBatch": "global-batch-11",
+      "borderless": true,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0176",
+      "file": "assets/npc-portraits/NPC-0176.jpg",
+      "status": "verified",
+      "sourceBatch": "global-batch-11",
+      "borderless": true,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0177",
+      "file": "assets/npc-portraits/NPC-0177.jpg",
+      "status": "verified",
+      "sourceBatch": "global-batch-12",
+      "borderless": true,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0178",
+      "file": "assets/npc-portraits/NPC-0178.jpg",
+      "status": "verified",
+      "sourceBatch": "global-batch-12",
+      "borderless": true,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0179",
+      "file": "assets/npc-portraits/NPC-0179.jpg",
+      "status": "verified",
+      "sourceBatch": "global-batch-12",
+      "borderless": true,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0180",
+      "file": "assets/npc-portraits/NPC-0180.jpg",
+      "status": "verified",
+      "sourceBatch": "global-batch-12",
+      "borderless": true,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0181",
+      "file": "assets/npc-portraits/NPC-0181.jpg",
+      "status": "verified",
+      "sourceBatch": "global-batch-12",
+      "borderless": true,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0182",
+      "file": "assets/npc-portraits/NPC-0182.jpg",
+      "status": "verified",
+      "sourceBatch": "global-batch-12",
+      "borderless": true,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0183",
+      "file": "assets/npc-portraits/NPC-0183.jpg",
+      "status": "verified",
+      "sourceBatch": "global-batch-12",
+      "borderless": true,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0184",
+      "file": "assets/npc-portraits/NPC-0184.jpg",
+      "status": "verified",
+      "sourceBatch": "global-batch-12",
+      "borderless": true,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0185",
+      "file": "assets/npc-portraits/NPC-0185.jpg",
+      "status": "verified",
+      "sourceBatch": "global-batch-12",
+      "borderless": true,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0186",
+      "file": "assets/npc-portraits/NPC-0186.jpg",
+      "status": "verified",
+      "sourceBatch": "global-batch-12",
+      "borderless": true,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0187",
+      "file": "assets/npc-portraits/NPC-0187.jpg",
+      "status": "verified",
+      "sourceBatch": "global-batch-12",
+      "borderless": true,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0188",
+      "file": "assets/npc-portraits/NPC-0188.jpg",
+      "status": "verified",
+      "sourceBatch": "global-batch-12",
+      "borderless": true,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0189",
+      "file": "assets/npc-portraits/NPC-0189.jpg",
+      "status": "verified",
+      "sourceBatch": "global-batch-12",
+      "borderless": true,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0190",
+      "file": "assets/npc-portraits/NPC-0190.jpg",
+      "status": "verified",
+      "sourceBatch": "global-batch-12",
+      "borderless": true,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0191",
+      "file": "assets/npc-portraits/NPC-0191.jpg",
+      "status": "verified",
+      "sourceBatch": "global-batch-12",
+      "borderless": true,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0192",
+      "file": "assets/npc-portraits/NPC-0192.jpg",
+      "status": "verified",
+      "sourceBatch": "global-batch-12",
+      "borderless": true,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0193",
+      "file": "assets/npc-portraits/NPC-0193.jpg",
+      "status": "verified",
+      "sourceBatch": "global-batch-13",
+      "borderless": true,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0194",
+      "file": "assets/npc-portraits/NPC-0194.jpg",
+      "status": "verified",
+      "sourceBatch": "global-batch-13",
+      "borderless": true,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0195",
+      "file": "assets/npc-portraits/NPC-0195.jpg",
+      "status": "verified",
+      "sourceBatch": "global-batch-13",
+      "borderless": true,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0196",
+      "file": "assets/npc-portraits/NPC-0196.jpg",
+      "status": "verified",
+      "sourceBatch": "global-batch-13",
+      "borderless": true,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0197",
+      "file": "assets/npc-portraits/NPC-0197.jpg",
+      "status": "verified",
+      "sourceBatch": "global-batch-13",
+      "borderless": true,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0198",
+      "file": "assets/npc-portraits/NPC-0198.jpg",
+      "status": "verified",
+      "sourceBatch": "global-batch-13",
+      "borderless": true,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0199",
+      "file": "assets/npc-portraits/NPC-0199.jpg",
+      "status": "verified",
+      "sourceBatch": "global-batch-13",
+      "borderless": true,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0200",
+      "file": "assets/npc-portraits/NPC-0200.jpg",
+      "status": "verified",
+      "sourceBatch": "global-batch-13",
+      "borderless": true,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0201",
+      "file": "assets/npc-portraits/NPC-0201.jpg",
+      "status": "verified",
+      "sourceBatch": "global-batch-13",
+      "borderless": true,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0202",
+      "file": "assets/npc-portraits/NPC-0202.jpg",
+      "status": "verified",
+      "sourceBatch": "global-batch-13",
+      "borderless": true,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0203",
+      "file": "assets/npc-portraits/NPC-0203.jpg",
+      "status": "verified",
+      "sourceBatch": "global-batch-13",
+      "borderless": true,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0204",
+      "file": "assets/npc-portraits/NPC-0204.jpg",
+      "status": "verified",
+      "sourceBatch": "global-batch-13",
+      "borderless": true,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0205",
+      "file": "assets/npc-portraits/NPC-0205.jpg",
+      "status": "verified",
+      "sourceBatch": "global-batch-13",
+      "borderless": true,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0206",
+      "file": "assets/npc-portraits/NPC-0206.jpg",
+      "status": "verified",
+      "sourceBatch": "global-batch-13",
+      "borderless": true,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0207",
+      "file": "assets/npc-portraits/NPC-0207.jpg",
+      "status": "verified",
+      "sourceBatch": "global-batch-13",
+      "borderless": true,
+      "width": 256,
+      "height": 256
+    },
+    {
+      "npcId": "NPC-0208",
+      "file": "assets/npc-portraits/NPC-0208.jpg",
+      "status": "verified",
+      "sourceBatch": "global-batch-13",
+      "borderless": true,
+      "width": 256,
+      "height": 256
+    }
+  ]
+}

@@ -1,0 +1,1111 @@
+Memproses selama 2m 31s
+
+### WORKFORCE MANAGEMENT
+
+Enterprise Human Capital & Labor Intelligence System
+
+Saya merekomendasikan pengembangan modul ini menjadi salah satu sistem manajemen perusahaan terbesar di Beyond Vigintillion.
+
+Tujuannya bukan sekadar merekrut dan membayar pegawai. Pemain harus mampu membangun organisasi dengan tenaga kerja yang kompeten, mengembangkan karier karyawan, mengelola hak pekerja, mengendalikan biaya tenaga kerja, menghadapi perebutan talenta, serta meningkatkan produktivitas hingga skala konglomerasi global.
+
+Rancangan ini saya susun setelah mengaudit struktur repository. Ada fondasi yang sudah dapat digunakan, sehingga kita tidak perlu membangun ulang sistem workforce yang sudah ada.
+
+### 1\. Audit fondasi yang sudah tersedia
+
+Saya menemukan empat komponen penting.
+
+| Komponen           | Kondisi saat ini | Peran dalam modul baru                                            |
+| ------------------ | ---------------- | ----------------------------------------------------------------- |
+| workforce.ts       | Sudah tersedia   | Permintaan pekerja, kualifikasi dan perekrutan berdasarkan posisi |
+| OperationsView.tsx | Sudah tersedia   | Pasar tenaga kerja, jumlah pekerja dan staffing coverage          |
+| organization.ts    | Sudah tersedia   | CEO, eksekutif, kandidat dan tata kelola                          |
+| career.ts          | Sudah tersedia   | Karier pribadi pemain dalam sistem TWENTY 8                       |
+
+Ada satu hal yang sangat penting: struktur `WorkforceState` sekarang masih berpusat pada alokasi tenaga kerja per bisnis dan jabatan. Belum menjadi sistem HR lengkap.
+
+Selain itu, mesin payroll lama menggunakan distribusi pool pengeluaran berbasis pendapatan. Kode tersebut secara eksplisit belum mengkalibrasi upah bruto dan biaya pemberi kerja berdasarkan yurisdiksi.
+
+Karena itu, modul baru harus memperluas mesin lama, bukan membuat sistem karyawan paralel.
+
+Referensi kode:
+
+* [Workforce Engine](https://github.com/orman1028-cpu/Beyond-Vigintillion/blob/main/src/engine/workforce.ts?utm_source=chatgpt.com)
+
+* [Operations View](https://github.com/orman1028-cpu/Beyond-Vigintillion/blob/main/src/components/OperationsView.tsx?utm_source=chatgpt.com)
+
+* [Organization Engine](https://github.com/orman1028-cpu/Beyond-Vigintillion/blob/main/src/engine/organization.ts?utm_source=chatgpt.com)
+
+* [Navigation Registry](https://github.com/orman1028-cpu/Beyond-Vigintillion/blob/main/src/navigation/registry.ts?utm_source=chatgpt.com)
+
+### 2\. Hierarki menu utama dan submenu
+
+Saya merekomendasikan WORKFORCE MANAGEMENT menjadi modul utama baru di kelompok navigasi Empire Management, sejajar dengan Business Empire dan Operations.
+
+WORKFORCE MANAGEMENT
+
+Enterprise Human Capital
+
+New Module
+
+01\. EXECUTIVE OVERVIEW
+
+Command Center untuk seluruh tenaga kerja.
+
+* Workforce Dashboard
+
+* Executive Workforce Briefing
+
+* Workforce Alerts
+
+* Strategic Recommendations
+
+    02\. WORKFORCE PLANNING
+
+* Headcount Planning
+
+* Workforce Demand Forecast
+
+* Labor Market Intelligence
+
+* Workforce Allocation
+
+* Skill Gap Analysis
+
+* Department Capacity
+
+    03\. TALENT ACQUISITION
+
+* Recruitment Overview
+
+* Job Requisitions
+
+* Candidate Marketplace
+
+* Recruitment Pipeline
+
+* Interview & Assessment
+
+* Hiring & Onboarding
+
+* Employment Contracts
+
+    04\. EMPLOYEE MANAGEMENT
+
+* Employee Directory
+
+* Employee Profiles
+
+* Departments & Positions
+
+* Job Grades
+
+* Employment Status
+
+* Employee Transfers
+
+* Employee Records
+
+    05\. WORK SCHEDULE & ATTENDANCE
+
+* Work Schedule
+
+* Shift Planner
+
+* Attendance Management
+
+* Timekeeping
+
+* Overtime Management
+
+* Shift Rotation
+
+* Workforce Coverage
+
+    06\. LEAVE & ABSENCE MANAGEMENT
+
+* Leave Dashboard
+
+* Leave Entitlements
+
+* Annual Leave
+
+* Sick Leave
+
+* Maternity & Parental Leave
+
+* Family & Bereavement Leave
+
+* Long Service Leave
+
+* Leave Requests & Approvals
+
+* Leave Calendar
+
+* Absence Records
+
+* Leave Liability
+
+    07\. COMPENSATION & PAYROLL
+
+* Compensation Overview
+
+* Salary Structures
+
+* Salary Bands & Grades
+
+* Payroll Processing
+
+* Overtime Payments
+
+* Bonuses & Incentives
+
+* Employee Benefits
+
+* Employer Contributions
+
+* Payroll History
+
+    08\. PERFORMANCE & DEVELOPMENT
+
+* Performance Dashboard
+
+* Employee KPI
+
+* Performance Reviews
+
+* Skills Assessment
+
+* Training & Development
+
+* Professional Certifications
+
+* Promotion Management
+
+* Career Development
+
+* Succession Planning
+
+    09\. EMPLOYEE WELLBEING & RELATIONS
+
+* Employee Satisfaction
+
+* Morale & Engagement
+
+* Occupational Health & Safety
+
+* Workplace Incidents
+
+* Employee Grievances
+
+* Labor Relations
+
+* Employee Retention
+
+    10\. WORKFORCE INTELLIGENCE
+
+* Productivity Analytics
+
+* Labor Cost Analysis
+
+* Workforce Efficiency
+
+* Employee Turnover
+
+* Recruitment Analytics
+
+* Workforce Forecasting
+
+* Rival Talent Intelligence
+
+* Strategic Scenario Simulator
+
+    11\. LABOR COMPLIANCE & GOVERNANCE
+
+* Labor Law & Jurisdiction
+
+* Employment Compliance
+
+* Company Labor Policies
+
+* Regulatory Audits
+
+* Contract Compliance
+
+* Industrial Relations
+
+* Audit Trail
+
+Setiap bagian menjadi submenu internal dengan halaman kerja masing-masing. Di perangkat mobile, submenu ditampilkan melalui navigasi ringkas yang dapat digeser, bukan daftar panjang yang memenuhi layar.
+
+`ORGANIZATION & LEADERSHIP` tetap menjadi modul tersendiri untuk tata kelola eksekutif, tetapi dapat diakses dari Employee Management dan Succession Planning.
+
+`TXT CAREER` juga tetap terpisah karena mengelola perjalanan karier pribadi pemain, bukan pengelolaan seluruh karyawan perusahaan.
+
+### 3\. Workforce Planning Engine
+
+Ini merupakan fondasi mekanik utama.
+
+Pemain harus merencanakan kebutuhan tenaga kerja berdasarkan perkembangan bisnis, bukan merekrut secara sembarangan.
+
+Misalnya, pemain memiliki:
+
+* 5 restoran.
+
+* 3 supermarket.
+
+* 2 pabrik makanan.
+
+* 1 perusahaan logistik.
+
+Setiap bisnis memiliki kebutuhan posisi dan jumlah tenaga kerja yang berbeda.
+
+Mesin akan menghitung:
+
+\\text{Workforce Gap} =
+\\text{Required Employees} -
+\\text{Available Employees}
+
+Contoh Workforce Planning Dashboard
+
+### 1,250
+
+Required workforce
+
+### 1,080
+
+Available workforce
+
+### 170
+
+Labor shortage
+
+### 86.4%
+
+Staffing coverage
+
+Department Shortages
+
+Food Operations
+
+95%
+
+Manufacturing
+
+72%
+
+Logistics
+
+61%
+
+Administration
+
+98%
+
+Angka di atas merupakan ilustrasi, bukan data perusahaan yang sudah dihitung dari save permainan.
+
+### Mekanik kekurangan tenaga kerja
+
+Kekurangan karyawan akan memberikan konsekuensi terhadap:
+
+* Kapasitas produksi.
+
+* Kecepatan pelayanan.
+
+* Penyelesaian kontrak.
+
+* Distribusi logistik.
+
+* Kualitas produk.
+
+* Biaya lembur.
+
+* Kepuasan pelanggan.
+
+Pemain harus memutuskan apakah akan merekrut, memindahkan pegawai, melatih karyawan lama, atau mengotomatisasi pekerjaan.
+
+Dengan demikian, tenaga kerja benar-benar menjadi faktor ekonomi, bukan sekadar statistik.
+
+### 4\. Talent Acquisition & Recruitment Engine
+
+Perekrutan harus menjadi gameplay tersendiri.
+
+Pemain dapat membuka lowongan sesuai posisi yang diperlukan.
+
+![Job interview in progress!](https://images.openai.com/static-rsc-4/RyqZ45_oHnF-sKItLM1ri2ZaMm4aEGjiQ5XRqdojaoiM1ALbGE_Lzak3xQWKOfUI4SQnP4vriZg-t3fsvZsUqjMxmmUb3i70x6DIvyF9Si9lO02M_w_vsoEy78Lv_0d9GvCGKW16kEalJBlH9i4ytZKGXJ3V7CL-VsPf4pb_AMQVvoJeVK44O6pbYTQbJ0Dg?purpose=fullsize)
+
+![Breaking Free from the Spreadsheet Trap: How Migrating to Quickbase is Revolutionizing Efficiency, Collaboration, and Innovation in Manufacturing](https://images.openai.com/static-rsc-4/EA6Dj4LTRsL0cocWT3Z1sg2VEEc9UTZwW1gujNtp5d-N85pMDSZM6Tnx87-UgDuNgfEWapu_z7W7m2KWv5_41RMSTtq89rlIFw55xb_LeTCTq7O2Ou4xOcl5sazxVxkkkON35pY7p602PbolYscGQxhdLmUBIlG4m12NPkBLnMnd3D-UfAeq7mrsbLIKM6oQ?purpose=fullsize)
+
+![Can a Job Recruitment Firm Help You Find a Job?](https://images.openai.com/static-rsc-4/G7QW-LSiwZjkR3eoVabRWu2Q6sgkgKZsx5FMjP4G1Dqgj4V1xj6MXiFh-MBjZamd7-N6zNfOHuVkyQ54_9YjcBpVAc2vzLQ4dr8qMMkQbUFArb5Mz7jJcM1Fj9JfCrGIdRPfKmkppOtbIO7uMUdfpF6V5_qncY8YMlqmlANgaJEIZYfakoiGamfd0i6s5mNw?purpose=fullsize)
+
+![FCC Polska – Aktualne oferty pracy i rekrutacja](https://images.openai.com/static-rsc-4/OkEpQR1WjWN_V2aOqtRWFaxwQPCcsy7Oqww-DWaufNMCNnoojT1NeyGk9YYXPTMVNPcSrK5_Qh00108T_LFiKXzE1Xwl5Kt5yDXfnJrnIwvMeswYVI8cAqCPITfjZeJo-SNdTR_41KSeqvqlVcQbGS5zOCxfNwSB1mPSePamPRKfs1jzvxfXQ6Ug51JZ2xgU?purpose=fullsize)
+
+Masing-masing kandidat memiliki:
+
+| Atribut            | Fungsi gameplay             |
+| ------------------ | --------------------------- |
+| Education          | Kualifikasi pendidikan      |
+| Technical Skills   | Kemampuan teknis            |
+| Experience         | Pengalaman                  |
+| Leadership         | Kemampuan memimpin          |
+| Adaptability       | Adaptasi                    |
+| Productivity       | Potensi produktivitas       |
+| Loyalty            | Potensi bertahan            |
+| Salary Expectation | Ekspektasi upah             |
+| Ambition           | Potensi pengembangan karier |
+
+Mekanik perekrutan:
+
+* Membuka lowongan pekerjaan.
+
+* Menentukan posisi dan kualifikasi.
+
+* Memilih strategi rekrutmen.
+
+* Kandidat masuk ke marketplace.
+
+* Melakukan assessment.
+
+* Melakukan wawancara.
+
+* Menawarkan paket kompensasi.
+
+* Merekrut kandidat.
+
+* Menempatkan karyawan ke departemen.
+
+Kandidat unggul akan lebih sulit diperoleh dan berpotensi direkrut rival.
+
+### Strategi rekrutmen
+
+| Strategi                  | Karakter                                                |
+| ------------------------- | ------------------------------------------------------- |
+| Bulk Recruitment          | Rekrut banyak tenaga kerja dengan biaya akuisisi rendah |
+| Selective Hiring          | Seleksi ketat untuk posisi penting                      |
+| Executive Search          | Memburu talenta senior                                  |
+| Graduate Recruitment      | Merekrut lulusan baru                                   |
+| Internal Promotion        | Mengisi posisi melalui karyawan sendiri                 |
+| Global Talent Acquisition | Merekrut tenaga ahli internasional                      |
+
+Setiap strategi memiliki biaya, kecepatan perekrutan, dan risiko yang berbeda.
+
+### 5\. Employee Management & Organizational Structure
+
+Sistem ini mengelola karyawan berdasarkan hierarki organisasi.
+
+Saya merekomendasikan struktur berikut:
+
+BOARD OF DIRECTORS
+
+Governance & Oversight
+
+GROUP CEO
+
+Enterprise-wide leadership
+
+CHRO
+
+CFO
+
+COO
+
+Sector Directors
+
+Department Heads
+
+Regional Managers
+
+Operations Managers
+
+EMPLOYEE WORKFORCE
+
+Specialists · Supervisors · Technicians · Operators · Service Staff
+
+Jangan menggandakan mekanik CEO dan eksekutif yang sudah ada di Organization & Leadership.
+
+Workforce Management mengelola tenaga kerja operasional dan profesional, sementara Organization & Leadership mengelola lapisan kepemimpinan.
+
+### Gameplay promosi
+
+Karyawan dapat naik jabatan berdasarkan:
+
+* Masa kerja.
+
+* Kompetensi.
+
+* Kinerja.
+
+* Sertifikasi.
+
+* Leadership.
+
+* Kebutuhan posisi.
+
+* Rekomendasi manajer.
+
+Promosi harus memiliki dampak terhadap gaji, kewenangan, produktivitas, dan peluang karier.
+
+### 6\. Work Schedule, Attendance & Shift Engine
+
+Perusahaan tidak boleh sekadar mengatur jam buka bisnis. Pemain harus mengatur jadwal kerja masing-masing kelompok karyawan.
+
+Model dasar Indonesia:
+
+| Parameter                                   | Lima hari kerja  | Enam hari kerja  |
+| ------------------------------------------- | ---------------- | ---------------- |
+| Jam kerja per minggu                        | 40               | 40               |
+| Jam kerja per hari                          | 8                | 7                |
+| Istirahat mingguan                          | 2 hari           | 1 hari           |
+| Istirahat setelah 4 jam kerja terus-menerus | Minimal 30 menit | Minimal 30 menit |
+
+Lembur memiliki persyaratan persetujuan, perintah tertulis atau digital, serta batas umum maksimal empat jam sehari dan 18 jam seminggu. JDIH Buku Digital +1
+
+### Jenis jadwal
+
+Shift Planner
+
+Morning Shift
+
+06.00–14.00
+
+Afternoon Shift
+
+14.00–22.00
+
+Night Shift
+
+22.00–06.00
+
+Ilustrasi pola rotasi. Durasi jam kerja efektif, istirahat, dan ketentuan khusus tetap harus divalidasi secara terpisah.
+
+Untuk pabrik, rumah sakit, logistik, retail, dan pusat data, pemain dapat memilih operasi satu, dua, atau tiga shift sesuai kapasitas dan regulasi sektor.
+
+Mekanik shift memengaruhi:
+
+* Ketersediaan tenaga kerja.
+
+* Biaya operasional.
+
+* Kebutuhan pengawas.
+
+* Kelelahan.
+
+* Produktivitas.
+
+* Keselamatan.
+
+### 7\. LEAVE & ABSENCE MANAGEMENT
+
+Ini harus menjadi salah satu sistem paling penting di seluruh modul.
+
+Jangan menggabungkan semua ketidakhadiran ke dalam satu saldo cuti.
+
+### Kategori hak cuti Indonesia
+
+| Kategori            | Aturan dasar                                                                |
+| ------------------- | --------------------------------------------------------------------------- |
+| Annual Leave        | Minimal 12 hari kerja setelah 12 bulan terus-menerus                        |
+| Sick Leave          | Hak sakit dengan skema pembayaran berdasarkan durasi                        |
+| Menstrual Leave     | Maksimal 2 hari ketika sakit pada masa haid dan diberitahukan               |
+| Maternity Leave     | Minimal 3 bulan                                                             |
+| Extended Maternity  | Maksimal 3 bulan tambahan dalam kondisi khusus dengan keterangan dokter     |
+| Miscarriage Rest    | 1,5 bulan atau sesuai keterangan medis                                      |
+| Spousal Birth Leave | 2 hari dan dapat diberikan sampai 3 hari berikutnya atau sesuai kesepakatan |
+| Family Event Leave  | Hak untuk pernikahan, kelahiran, kematian dan peristiwa keluarga            |
+| Long Service Rest   | 30 hari kalender setelah 5 tahun kerja berturut-turut atau kelipatannya     |
+
+Dasar utama: Pasal 118, 120–124, dan 149 UU 27/2026. JDIH Buku Digital +2
+
+### Aturan pembayaran cuti sakit
+
+Ini perlu dimodelkan dengan mekanisme khusus:
+
+| Masa sakit berkelanjutan | Upah            |
+| ------------------------ | --------------- |
+| 4 bulan pertama          | 100%            |
+| 4 bulan kedua            | 75%             |
+| 4 bulan ketiga           | 50%             |
+| Bulan berikutnya         | 25% sebelum PHK |
+
+JDIH Buku Digital
+
+Cuti tahunan tetap merupakan kategori yang terpisah. Cuti bersama pemerintah yang diterapkan perusahaan juga tidak mengurangi jatah cuti tahunan. Istirahat panjang memiliki aturan tersendiri, termasuk tidak diberikan cuti tahunan pada tahun pengambilannya. JDIH Buku Digital
+
+### Mekanik pengajuan cuti
+
+```mermaid
+
+flowchart TD
+ A[Employee submits request] --> B[Identify leave category]
+ B --> C[Validate eligibility]
+ C --> D[Check leave balance or legal entitlement]
+ D --> E[Validate schedule and evidence]
+ E --> F{Request type}
+ F -->|Annual or optional leave| G[Manager approval]
+ F -->|Protected statutory leave| H[Validate and record entitlement]
+ G --> I{Decision}
+ I -->|Approved| J[Leave Ledger]
+ I -->|Rejected| K[Record reason and audit]
+ H --> J
+ J --> L[Update workforce availability]
+ L --> M[Arrange replacement or shifts]
+ M --> N[Payroll calculation]
+ N --> O[Workforce analytics]
+```
+
+Hak yang dilindungi tidak boleh diperlakukan seperti cuti pilihan biasa yang bisa ditolak hanya karena manajer tidak menyetujui jadwal.
+
+### Gameplay strategi cuti
+
+Pemain harus memutuskan:
+
+* Mengatur jadwal cuti tahunan agar tidak bersamaan pada periode puncak.
+
+* Menyediakan pekerja cadangan.
+
+* Memindahkan tenaga kerja antarcabang.
+
+* Merekrut pekerja sementara.
+
+* Menghindari lembur berlebihan.
+
+* Mengelola kewajiban saldo cuti yang belum diselesaikan.
+
+Jika banyak pekerja cuti bersamaan, kapasitas operasi dapat menurun. Akan tetapi, menolak hak cuti yang dilindungi akan meningkatkan risiko pelanggaran hukum dan konflik tenaga kerja.
+
+### 8\. Compensation & Payroll Engine
+
+Ini adalah sistem yang harus benar-benar terintegrasi dengan Corporate Finance.
+
+Pemain perlu menyusun struktur upah berdasarkan jabatan, masa kerja, kompetensi, pendidikan, dan kemampuan perusahaan. UU 27/2026 Pasal 146 mengatur kewajiban struktur dan skala upah tersebut. JDIH Buku Digital
+
+### Struktur kompensasi
+
+| Komponen               | Fungsi                  |
+| ---------------------- | ----------------------- |
+| Base Salary            | Gaji pokok              |
+| Fixed Allowance        | Tunjangan tetap         |
+| Variable Allowance     | Tunjangan variabel      |
+| Overtime Pay           | Pembayaran lembur       |
+| Performance Bonus      | Bonus berdasarkan KPI   |
+| Benefits               | Fasilitas dan manfaat   |
+| Employer Contributions | Kewajiban pemberi kerja |
+
+Mekanik payroll:
+
+\\text{Total Labor Cost} =
+\\text{Gross Wage}+\\text{Benefits}+\\text{Employer Costs}
++\\text{Overtime}
+
+Gaji dan kewajiban pemberi kerja tidak boleh dihitung dua kali melalui payroll lama dan payroll baru.
+
+Catatan audit: ini membutuhkan upgrade nyata dari payroll pool lama, yang saat ini belum mempunyai tarif upah legal per posisi dan employer on-cost yang terkalibrasi.
+
+### 9\. Performance, Learning & Development
+
+Karyawan tidak boleh memiliki kemampuan yang terus-menerus sama.
+
+Mereka harus dapat berkembang dan memiliki nilai ekonomi yang meningkat melalui pelatihan.
+
+### Sistem kompetensi
+
+Employee Development Profile
+
+Senior Operations Manager
+
+Advanced
+
+Technical Competency
+
+91/100
+
+Leadership
+
+84/100
+
+Problem Solving
+
+88/100
+
+Adaptability
+
+76/100
+
+Operational Efficiency
+
+93/100
+
+Profil ilustratif untuk menjelaskan sistem kompetensi.
+
+Pemain dapat membangun:
+
+* Internal Corporate Academy.
+
+* Technical Training Center.
+
+* Leadership Development Program.
+
+* Research Fellowship.
+
+* Professional Certification Program.
+
+* Executive Development Program.
+
+Setiap pelatihan memerlukan biaya, waktu, kapasitas instruktur, dan fasilitas.
+
+Hasilnya meningkatkan kompetensi pekerja, membuka posisi lebih tinggi, serta meningkatkan kemampuan perusahaan mengembangkan bisnis kompleks.
+
+### Performance Engine
+
+Kinerja karyawan dinilai berdasarkan indikator sesuai jabatan.
+
+Contoh:
+
+| Jabatan            | KPI utama                                     |
+| ------------------ | --------------------------------------------- |
+| Sales Manager      | Revenue, conversion, retention                |
+| Production Manager | Output, quality, unit cost                    |
+| Logistics Manager  | Delivery accuracy, utilization                |
+| HR Manager         | Retention, talent coverage, compliance        |
+| CFO                | Cash flow, financial risk, capital efficiency |
+| CEO                | Growth, profitability, governance             |
+
+Penilaian tidak boleh hanya berdasarkan pendapatan. Kualitas, keselamatan, kepatuhan, dan pengelolaan SDM juga harus berpengaruh.
+
+### 10\. Employee Wellbeing & Industrial Relations
+
+Ini akan membuat Beyond Vigintillion memiliki simulasi hubungan industrial yang lebih realistis.
+
+Setiap perusahaan memiliki kondisi tenaga kerja:
+
+* Morale.
+
+* Job Satisfaction.
+
+* Trust in Management.
+
+* Fatigue.
+
+* Workplace Safety.
+
+* Retention.
+
+* Employee Engagement.
+
+Misalnya, strategi efisiensi berlebihan mungkin mengurangi biaya upah, tetapi juga meningkatkan kelelahan, ketidakpuasan dan turnover.
+
+Mekanik yang perlu dimasukkan:
+
+| Kejadian              | Potensi konsekuensi                |
+| --------------------- | ---------------------------------- |
+| Gaji terlalu rendah   | Sulit merekrut, turnover meningkat |
+| Overtime berlebihan   | Fatigue dan risiko kecelakaan      |
+| Promosi tidak adil    | Morale menurun                     |
+| Pelatihan berkualitas | Competency meningkat               |
+| Lingkungan aman       | Absensi akibat kecelakaan turun    |
+| Hak pekerja diabaikan | Sengketa dan sanksi                |
+| Benefit kompetitif    | Employee retention membaik         |
+
+Tambahkan sistem:
+
+* Employee Grievance.
+
+* Labor Negotiation.
+
+* Union Representation.
+
+* Collective Bargaining.
+
+* Industrial Dispute.
+
+* Workplace Incident Investigation.
+
+Krisis hubungan industrial seharusnya dapat memengaruhi produksi dan reputasi perusahaan, bukan sekadar muncul sebagai notifikasi.
+
+### 11\. Workforce Intelligence & Formula Gameplay
+
+Inilah bagian yang menghubungkan semua subsistem ke ekonomi.
+
+Saya mengusulkan lima variabel utama.
+
+A. Effective Workforce
+
+EW = AW - AL - SL - U
+
+Keterangan:
+
+* AW: tenaga kerja yang dialokasikan.
+
+* AL: pekerja yang sedang cuti.
+
+* SL: pekerja yang sedang sakit atau tidak tersedia.
+
+* U: posisi yang belum terisi.
+
+B. Workforce Coverage
+
+WC = \\min\\left(1,\\frac{EW}{RW}\\right)\\times100\\%
+
+RW adalah kebutuhan tenaga kerja.
+
+C. Employee Productivity
+
+EP = Skill \\times Morale \\times Schedule
+\\times Safety \\times RoleFit
+
+Setiap variabel dinormalisasi agar hasilnya seimbang dan tidak menghasilkan bonus tanpa batas.
+
+D. Labor Unit Cost
+
+LUC = \\frac{Total\\ Labor\\ Cost}{Actual\\ Output}
+
+E. Workforce Retention
+
+Dihitung dari kompensasi, kesempatan karier, budaya perusahaan, stabilitas jadwal, kesejahteraan, dan kompetisi pasar tenaga kerja.
+
+Semua variabel ini harus berpengaruh pada keputusan perusahaan.
+
+Contohnya:
+
+* Karyawan terlalu sedikit → output tidak maksimal.
+
+* Karyawan terlalu banyak → biaya tetap meningkat.
+
+* Kompetensi tinggi → kualitas dan produktivitas meningkat.
+
+* Morale buruk → produktivitas dan retensi turun.
+
+* Cuti terencana → operasional lebih stabil.
+
+* Pelatihan tepat → biaya unit jangka panjang turun.
+
+Nilai koefisien dan dampak ekonomi perlu dikalibrasi melalui simulasi, bukan ditetapkan sebagai bonus arbitrer.
+
+### 12\. Strategic Workforce Management
+
+Saya menyarankan sembilan strategi utama yang bisa dipilih pemain.
+
+![Lean Manufacturing: The Path to Operational Efficiency - Teknia | Teknia](https://images.openai.com/static-rsc-4/h15BJmLnb6MwxKaBU-8yLHj_zAx_jTHs039bd-pz2k5WtEBRqBbkEiyPBU8wgjmv8HLf8VlXSuLqm7BnYoZEeO_maMVjgupLaff9E2DZSI_jshjALovL_dOElXG6ZlPJbF3ZEgsKXbBK9jr5gfnxdjZzo1zW75YvLF1T0DpiFwqHa1mCyZ10I32Q8cQR3-7a?purpose=fullsize)
+
+1\. LEAN WORKFORCE STRATEGY
+
+Fokus pada efisiensi jumlah karyawan, pengurangan pemborosan, dan kontrol biaya.
+
+Risiko: kekurangan tenaga kerja, burnout, dan ketergantungan pada pekerja kunci.
+
+![HunteRH Executives - Recolocação Profissional](https://images.openai.com/static-rsc-4/qopuiF-GAoo7dOARDEBT_PasHAQ8m7fM_4YCCn43LPk8I6wYEV3_zIUvGawadiEVdMCDSHNRxTCu0EgLunec3xMAsCJGxLxS3FrzwRfMlDIT_pHpiF3C_O02LZgxMO0-KKxzfpJ51E7Tg1f-2RO4Rjc09PyZW6LqIhkwyutb3AsVoazqjJ-LfNxrgt19huwL?purpose=fullsize)
+
+2\. TALENT PREMIUM STRATEGY
+
+Memberikan kompensasi kompetitif dan merekrut pekerja berkualitas tinggi.
+
+Risiko: payroll dan biaya benefit meningkat.
+
+![IDI Institute](https://images.openai.com/static-rsc-4/ts8VWJuT26JvNtBrGNjtEYHVkPx5FZWOzwK1KpIRJCyjSRYytuvamZveyWpMHzoF_0j2IzNOf8ueQzPZkfOaljC_Txa61XzIPD-W_X49B2ML2z1sNwVdzjOKKnwnPCu4Z_pwrOZwTDtB4AfLvnvoeLqErEEFi0Aj9pOUAMogvCrOb5wGfhgI4-e4vEMGnRwY?purpose=fullsize)
+
+3\. TALENT DEVELOPMENT STRATEGY
+
+Mengembangkan karyawan internal melalui pelatihan, sertifikasi dan promosi.
+
+Risiko: investasi pelatihan dan waktu pengembangan.
+
+![Knowledge Hub | Industry Insights & Hardware Trends | Parko](https://images.openai.com/static-rsc-4/APjQ6P7y3Bi4TH0Eb66OB1EsRk-copZxaSNog87VIlvTW5XQnC23xxyFRnP5W7xHQKr1E9NWRG7w-3NncXlGN9TX7MdLZxiKiAeQjrbfIiHBX0uaOx5_JB_TF6uSmjzYkPi_JpY0B6dL9W728coojmt5dpxFWP4VOWbBmNxTYLpBivjlnz3jbGEtSqXh8bv_?purpose=fullsize)
+
+4\. AUTOMATION-FIRST STRATEGY
+
+Menggunakan robotika, AI, otomatisasi dan sistem digital untuk mengurangi kebutuhan kerja manual.
+
+Risiko: biaya investasi, pemeliharaan dan kebutuhan tenaga ahli teknologi.
+
+![](https://images.openai.com/static-rsc-4/tLkcoZ0zXGktpYFO1qOEhBGdw-x-12cRbsQO9PxunStKM3LRPLL6_DAIhUDTXBdWaK-JXyk5VB3ssOMPmT0q_FespSvZ6_UEGV-4rV0vpYraUO--xyuHB_XadniV_kTVlmvnXX7_9U3QIT_y8hU_KCdZwsckGGjwDyz3PAGG2RpBAJhJr6qMaMKJ8Gk0rvze?purpose=fullsize)
+
+5\. FLEXIBLE WORKFORCE STRATEGY
+
+Mengoptimalkan jadwal, shift, dan rotasi karyawan untuk menjaga ketersediaan tenaga kerja.
+
+Risiko: kompleksitas perencanaan dan koordinasi.
+
+![Corporate Wellness Programs in Seattle | Fitness for Tech & Desk Professionals](https://images.openai.com/static-rsc-4/0IUXCrlixYv0c6hUCcuDVa29GAkB6Z-NMMJPkj-07Cve68y9W7h5UQ8tl1yawhodHgevfkenzFqqUYRumCjk72AAD9_C1jbmYNUfAL5L_CVNlVyDSbO5ySwhCcqFl5Hqt2blEVQIDcy095Ys-RStt5W8Hbskt1iEsHW4QNm3o1ytpKFvcFJ0nBNr0zVjam9v?purpose=fullsize)
+
+6\. EMPLOYEE RETENTION STRATEGY
+
+Investasi pada kesejahteraan, budaya, benefit, dan loyalitas.
+
+Risiko: pengeluaran berulang yang lebih besar.
+
+![Sicherheitsbeauftragte im Betrieb – Rolle, Aufgaben und Bedeutung im Arbeitsschutz - KUECK Industries consulting | engineering | KUECK Industries Deutschland GmbH](https://images.openai.com/static-rsc-4/E0HFX7r3AmLfGxmC3Kro7P87JDAk-QQRq2dT3o0QaTRprx_0Y1TiEtW0hhdyJeALRrlqoAhmSftV0lJiYxrizreKXNf5uB6yttghSpfuwk67wNTwM8ses7p--w0exNFx3Ij9i451m9irdLnJHMXO8DS4CkN6dAyqUvvQyFqYodwn-HHJ09tzXwj4X19wJKRg?purpose=fullsize)
+
+7\. SAFETY-FIRST STRATEGY
+
+Prioritas keselamatan, pengendalian risiko, dan pemeliharaan kesehatan pekerja.
+
+Risiko: kebutuhan anggaran fasilitas dan pelatihan keselamatan.
+
+![2026 Online International Business Bachelor's Degree Programs With No SAT or ACT Requirements | Research.com](https://images.openai.com/static-rsc-4/18MRepAYXnOFt83tnJ4lMDUGoik5Kgd4qGahhm-1zbF1VxvCV0YakxAR-ShEO4V1src7NSL5oC0w23cbyHkCEBXkkUOyuR_rGBljuuJgEualrv27U6VNsxT1tT23WaW7TaCbCBB2ZakyAPSbUQXUGWKCm0BcEjZsByv-vgi51NGRlGm78Y0VhsnLzwwXASEj?purpose=fullsize)
+
+8\. GLOBAL TALENT STRATEGY
+
+Mengembangkan tenaga ahli lintas negara, pusat riset dan jaringan talenta internasional.
+
+Risiko: perizinan, biaya relokasi, pengakuan kualifikasi dan kompleksitas yurisdiksi.
+
+![HR Management System in India: The Next Generation of Workforce Intelligence](https://images.openai.com/static-rsc-4/I6IO2eAgNi7uyEbWjjdzqlHc74vLeKNixHyPBi157fjUWX_eI4yIVPjN-erWOVmPv5npEgWLx9YAuVrG3PpFRWhAl9jyYjSkNluNq9TnP9ak_4zu8MvO8S5YIxxkRRFRKPeY9kGBhcG0HxyyATdvqAPG8MezM3wdWcpX3tu94unwyseIFvBrpcToiCXXP0sf?purpose=fullsize)
+
+9\. HIGH-PERFORMANCE ORGANIZATION
+
+Menggabungkan kompetensi tinggi, sistem insentif, kepemimpinan, dan target produktivitas jangka panjang.
+
+Risiko: kompleksitas manajemen dan kebutuhan kualitas kepemimpinan.
+
+Strategi tidak harus saling eksklusif. Pemain dapat mengombinasikannya melalui kebijakan perusahaan, tetapi anggaran, kapasitas manajemen, dan trade-off harus tetap dihitung.
+
+### 13\. Rival Workforce Competitive Intelligence
+
+Ini bagian yang akan membuat gameplay jauh lebih menarik.
+
+Rival tidak hanya bersaing dalam uang dan jumlah bisnis. Mereka juga memperebutkan tenaga kerja berkualitas.
+
+Saya mengusulkan tiga arketipe AI:
+
+| Rival archetype           | Strategi utama                            |
+| ------------------------- | ----------------------------------------- |
+| Cost Leadership Rival     | Efisiensi payroll dan otomasi             |
+| Talent Magnet Rival       | Kompensasi tinggi dan pengembangan karier |
+| Innovation Employer Rival | R&D, sertifikasi dan talenta spesialis    |
+
+AI rival dapat melakukan:
+
+* Menaikkan kompensasi untuk posisi yang langka.
+
+* Membuka pusat pelatihan.
+
+* Merekrut lulusan berkualitas.
+
+* Membajak tenaga ahli dari kompetitor.
+
+* Meningkatkan kesejahteraan pekerja.
+
+* Membangun perusahaan recruitment.
+
+* Mengotomatisasi posisi yang mahal.
+
+* Mengembangkan talent pipeline sendiri.
+
+Pemain harus membangun Employer Brand agar karyawan tidak mudah berpindah ke perusahaan rival.
+
+Strategi kompetisi tenaga kerja harus berjalan secara dinamis, dengan mempertimbangkan kelangkaan skill, permintaan industri, kompensasi, reputasi dan kapasitas rekrutmen.
+
+### 14\. Progression, Unlock & Gamification
+
+Saya merekomendasikan pengembangan HR berdasarkan tingkat kematangan organisasi.
+
+| Tingkat | Nama          | Fitur utama                                             |
+| ------- | ------------- | ------------------------------------------------------- |
+| 1       | FOUNDATION    | Recruitment, employee roster, basic attendance          |
+| 2       | PROFESSIONAL  | Scheduling, payroll, leave management                   |
+| 3       | CORPORATE     | Performance, training, compensation strategies          |
+| 4       | INSTITUTIONAL | Labor relations, succession, compliance audits          |
+| 5       | GLOBAL        | Multinational workforce, international talent           |
+| 6       | AUTONOMOUS    | Predictive HR, AI workforce optimization                |
+| 7       | TRANSCENDENT  | Advanced automation and post-human workforce simulation |
+
+Tidak semua menu harus menunggu level tinggi. Hak pekerja dan kepatuhan dasar harus tersedia begitu perusahaan mulai mempekerjakan orang. Yang dikunci adalah fitur strategis lanjutan, bukan perlindungan dasar.
+
+### Achievement yang dapat dibuka
+
+* First 100 Employees.
+
+* Employer of Choice.
+
+* Zero Payroll Default.
+
+* Workforce Excellence.
+
+* Talent Development Champion.
+
+* Zero Preventable Workplace Incident.
+
+* Global Talent Network.
+
+* High Retention Organization.
+
+* Labor Compliance Excellence.
+
+* Autonomous Workforce Empire.
+
+Reward dapat berupa reputasi employer, peningkatan daya tarik kandidat, akses kebijakan, dan bonus produktivitas yang terukur.
+
+### 15\. Dashboard eksekutif yang perlu disediakan
+
+Saya ingin modul ini menampilkan kondisi perusahaan secara menyeluruh, bukan hanya daftar pegawai.
+
+WORKFORCE COMMAND CENTER
+
+Illustrative UI
+
+Total Employees
+
+### 12,480
+
+Workforce Coverage
+
+### 96.8%
+
+Employee Retention
+
+### 94.2%
+
+Labor Productivity Index
+
+### 108.5
+
+Workforce Composition
+
+Operations
+
+48%
+
+Manufacturing
+
+27%
+
+Administration
+
+12%
+
+Technology & R&D
+
+13%
+
+Executive Alerts
+
+Critical skill shortage
+
+Manufacturing · 170 positions
+
+Upcoming leave concentration
+
+Operations department · Next period
+
+Rising turnover risk
+
+Technology & R&D talent
+
+Angka dan alert merupakan contoh untuk rancangan dashboard, bukan hasil simulasi aktual.
+
+### 16\. Arsitektur teknis dan integrasi
+
+Untuk menjaga sistem tetap kompatibel dengan Beyond Vigintillion, saya merekomendasikan arsitektur ini:
+
+| Layer              | Komponen                                             |
+| ------------------ | ---------------------------------------------------- |
+| Navigation         | WORKFORCE MANAGEMENT melalui Navigation Registry     |
+| UI                 | Workforce Management View dan subviews               |
+| Domain Engine      | Workforce Management Engine                          |
+| Existing workforce | Role demand, recruitment dan assignment              |
+| Leave engine       | Entitlement, requests dan ledger                     |
+| Payroll engine     | Salary bands, gross wage, benefits, overtime         |
+| Scheduling engine  | Shift, coverage dan attendance                       |
+| Performance engine | Skill, KPI, training dan retention                   |
+| AI                 | Rival Talent Intelligence                            |
+| Persistence        | Tambahan kompatibel dalam GameState dan Save Manager |
+| Accounting         | Corporate Finance dan General Ledger                 |
+
+### Model data utama
+
+Saya merekomendasikan satu `WorkforceManagementState` tambahan dengan struktur konseptual:
+
+```typescript
+interface WorkforceManagementState {
+  policies: WorkforcePolicyState;
+  workforcePlanning: WorkforcePlanningState;
+  recruitment: RecruitmentState;
+  employees: EmployeeCohortState;
+  schedules: WorkScheduleState;
+  attendance: AttendanceState;
+  leave: LeaveManagementState;
+  compensation: CompensationState;
+  development: EmployeeDevelopmentState;
+  performance: PerformanceState;
+  wellbeing: EmployeeWellbeingState;
+  compliance: LaborComplianceState;
+  strategies: WorkforceStrategyState;
+  auditLog: WorkforceAuditEntry[];
+}
+```
+
+Ini merupakan rancangan kontrak data, bukan klaim bahwa interface tersebut sudah ditambahkan ke repository.
+
+Satu keputusan arsitektur sangat penting: jumlah pekerja dapat tumbuh luar biasa besar dalam Beyond Vigintillion. Karena itu, sistem harus menggunakan hybrid workforce model:
+
+* Employee cohorts berbasis perusahaan dan posisi untuk jumlah pekerja masif.
+
+* Named employee records untuk eksekutif, direktur, manajer dan spesialis penting.
+
+* `BigNum` untuk jumlah tenaga kerja dan nilai ekonomi berskala ekstrem.
+
+* Ledger terpisah untuk cuti, payroll dan perubahan status.
+
+Dengan demikian kita tidak perlu membuat jutaan atau bahkan objek pegawai satu per satu.
+
+Save Manager juga harus menambahkan migrasi yang aman untuk save lama. Tidak boleh menghapus atau menimpa data `workforce.assignments`, career maupun organization yang sudah ada.
+
+### 17\. Tahapan implementasi yang direkomendasikan
+
+Saya menyarankan enam fase agar hasilnya dapat diuji dan tidak mengganggu ekonomi yang sudah berjalan.
+
+| Fase | Pengembangan                                                      | Prioritas     |
+| ---- | ----------------------------------------------------------------- | ------------- |
+| 1    | Navigation, Workforce Dashboard, Employee & Department Management | Fondasi       |
+| 2    | Workforce Planning, Recruitment, Job Allocation, Contracts        | Tinggi        |
+| 3    | Work Schedule, Attendance, Shift & Leave Management               | Sangat tinggi |
+| 4    | Compensation, Payroll, Benefits & Legal Compliance                | Sangat tinggi |
+| 5    | Performance, Training, Wellbeing & Career Development             | Tinggi        |
+| 6    | AI Rival Workforce, Talent Intelligence & Strategy Simulation     | Lanjutan      |
+
+Pada setiap fase wajib ada pengujian regresi untuk:
+
+* Ekonomi bisnis dan staffing coverage.
+
+* Supply chain dan produksi.
+
+* Organization & Leadership.
+
+* TXT Career.
+
+* Payroll dan general ledger.
+
+* Offline progression.
+
+* Save/restore dan migrasi save lama.
+
+* Mobile navigation dan responsive UI.
+
+### 18\. Keputusan desain final
+
+Saya merekomendasikan lima prinsip tidak boleh ditawar.
+
+Pertama — Workforce is an economic asset. Pegawai harus mempunyai pengaruh nyata terhadap produksi, kapasitas, kualitas dan profitabilitas perusahaan.
+
+Kedua — Employees are strategic assets. Talenta, kompetensi, loyalitas, kepemimpinan dan budaya perusahaan menentukan daya saing jangka panjang.
+
+Ketiga — Employee rights are protected mechanics. Cuti, pembayaran, keselamatan, jam kerja dan kepatuhan bukan sekadar dekorasi UI. Pelanggaran memiliki konsekuensi ekonomi dan hukum dalam simulasi.
+
+Keempat — Workforce strategies must have trade-offs. Tidak ada strategi yang selalu paling unggul. Strategi harus berubah mengikuti sektor, tahap perkembangan, negara, kebutuhan bisnis dan perilaku rival.
+
+Kelima — One workforce system, one source of truth. Engine yang sudah ada tetap menjadi sumber kebutuhan dan alokasi pekerja. Modul baru memperluasnya dengan manajemen SDM, bukan membangun populasi tenaga kerja kedua.
+
+### Status pekerjaan
+
+Blueprint arsitektur selesai
+
+Saya telah menyelesaikan pemetaan fondasi repository, struktur menu, mekanik, formula simulasi, strategi pemain, strategi AI rival, rulebook ketenagakerjaan Indonesia, serta arsitektur integrasinya.
+
+Belum ada perubahan kode, commit, atau deployment untuk modul WORKFORCE MANAGEMENT pada tahap ini. Ini adalah spesifikasi pengembangan yang perlu dijadikan dasar implementasi enam fase di atas.
+
+Landasan hukum utama: [UU Nomor 27 Tahun 2026 tentang Pelindungan Ketenagakerjaan — JDIH BPK](https://peraturan.bpk.go.id/Details/359755/uu-no-27-tahun-2026-pelindungan-ketenagakerjaan?utm_source=chatgpt.com) dan [naskah lengkap JDIH Kementerian Ketenagakerjaan](https://jdih.kemnaker.go.id/peraturan/baca_digital/3126?utm_source=chatgpt.com).
+
+Rekomendasi saya: mulai implementasi Fase 1–3 secara terintegrasi, dengan Leave & Absence Management sebagai bagian wajib sejak awal, bukan fitur tambahan yang ditunda. Dengan fondasi tersebut, kita dapat membangun ekonomi tenaga kerja yang benar-benar memengaruhi gameplay Beyond Vigintillion.
+
+11
+
+11

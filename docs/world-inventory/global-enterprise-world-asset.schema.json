@@ -1,0 +1,1808 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/orman1028-cpu/Beyond-Vigintillion/blob/main/docs/world-inventory/global-enterprise-world-asset.schema.json",
+  "title": "Beyond Vigintillion — Global Enterprise & World Asset Master Inventory",
+  "description": "Canonical envelope and record schemas for the prebuilt deterministic world. This schema defines data contracts; it does not fabricate enterprise or physical-asset counts.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "inventorySnapshotId",
+    "snapshotDate",
+    "dataCoverageStatus",
+    "currencyPolicy",
+    "sectorRegistry",
+    "initialEconomicState",
+    "worldRules",
+    "sourceTaxonomy",
+    "records"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "inventorySnapshotId": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 128
+    },
+    "snapshotDate": {
+      "type": "string",
+      "format": "date"
+    },
+    "dataCoverageStatus": {
+      "enum": [
+        "schema_only",
+        "partial",
+        "complete"
+      ]
+    },
+    "currencyPolicy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "reportingCurrency",
+        "moneyEncoding",
+        "roundingPolicy"
+      ],
+      "properties": {
+        "reportingCurrency": {
+          "type": "string",
+          "pattern": "^[A-Z]{3}$"
+        },
+        "moneyEncoding": {
+          "const": "non_negative_decimal_string"
+        },
+        "roundingPolicy": {
+          "const": "round_only_at_display_or_settlement_boundary"
+        },
+        "acceptedSourceCurrencies": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Z]{3}$"
+          }
+        }
+      }
+    },
+    "sectorRegistry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sourcePath",
+        "sectorIds"
+      ],
+      "properties": {
+        "sourcePath": {
+          "const": "src/engine/types.ts"
+        },
+        "sectorIds": {
+          "const": [
+            "food",
+            "retail",
+            "manufacturing",
+            "logistics",
+            "realestate",
+            "finance",
+            "tech",
+            "energy",
+            "healthcare",
+            "aerospace",
+            "professional",
+            "services",
+            "utilities",
+            "education_media",
+            "frontier_biotech"
+          ]
+        }
+      }
+    },
+    "initialEconomicState": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "playerPersonalCash",
+        "aggregateCompanyCash",
+        "aggregateCompanyRecognizedRevenue",
+        "freeCompanyEndowment"
+      ],
+      "properties": {
+        "playerPersonalCash": {
+          "$ref": "#/$defs/zeroMoney"
+        },
+        "aggregateCompanyCash": {
+          "$ref": "#/$defs/zeroMoney"
+        },
+        "aggregateCompanyRecognizedRevenue": {
+          "$ref": "#/$defs/zeroMoney"
+        },
+        "freeCompanyEndowment": {
+          "$ref": "#/$defs/zeroMoney"
+        }
+      }
+    },
+    "worldRules": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "worldAssetsPreexistPlayerEntry",
+        "unlockDoesNotCreateAsset",
+        "ownershipTransferDoesNotDuplicateAsset",
+        "countsAreDerivedFromRecords",
+        "companyOpeningCashIsZero",
+        "companyOpeningRevenueIsZero",
+        "cashSettlementMustBeLedgerBacked"
+      ],
+      "properties": {
+        "worldAssetsPreexistPlayerEntry": {
+          "const": true
+        },
+        "unlockDoesNotCreateAsset": {
+          "const": true
+        },
+        "ownershipTransferDoesNotDuplicateAsset": {
+          "const": true
+        },
+        "countsAreDerivedFromRecords": {
+          "const": true
+        },
+        "companyOpeningCashIsZero": {
+          "const": true
+        },
+        "companyOpeningRevenueIsZero": {
+          "const": true
+        },
+        "cashSettlementMustBeLedgerBacked": {
+          "const": true
+        }
+      }
+    },
+    "sourceTaxonomy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "classification",
+        "version",
+        "referenceFile",
+        "primarySectorPolicy"
+      ],
+      "properties": {
+        "classification": {
+          "const": "KBLI"
+        },
+        "version": {
+          "const": "2025"
+        },
+        "referenceFile": {
+          "const": "docs/reference-data/global_sector_master_inventory_kbli_2025.csv"
+        },
+        "primarySectorPolicy": {
+          "const": "exactly_one_existing_game_sector_per_activity"
+        }
+      }
+    },
+    "records": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "enterprises",
+        "businessUnits",
+        "operatingSites",
+        "facilities",
+        "buildings",
+        "buildingFloors",
+        "assetTypes",
+        "assetInstances",
+        "assetComponentBoms",
+        "capacities",
+        "costHistory",
+        "valuationHistory",
+        "operatingCostModels",
+        "ownershipHistory"
+      ],
+      "properties": {
+        "enterprises": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/enterprise"
+          }
+        },
+        "businessUnits": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/businessUnit"
+          }
+        },
+        "operatingSites": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/operatingSite"
+          }
+        },
+        "facilities": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/facility"
+          }
+        },
+        "buildings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/building"
+          }
+        },
+        "buildingFloors": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/buildingFloor"
+          }
+        },
+        "assetTypes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/assetType"
+          }
+        },
+        "assetInstances": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/assetInstance"
+          }
+        },
+        "assetComponentBoms": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/assetComponentBom"
+          }
+        },
+        "capacities": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/capacity"
+          }
+        },
+        "costHistory": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/costHistory"
+          }
+        },
+        "valuationHistory": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/valuationHistory"
+          }
+        },
+        "operatingCostModels": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/operatingCostModel"
+          }
+        },
+        "ownershipHistory": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ownershipHistory"
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "sectorId": {
+      "enum": [
+        "food",
+        "retail",
+        "manufacturing",
+        "logistics",
+        "realestate",
+        "finance",
+        "tech",
+        "energy",
+        "healthcare",
+        "aerospace",
+        "professional",
+        "services",
+        "utilities",
+        "education_media",
+        "frontier_biotech"
+      ]
+    },
+    "nonNegativeDecimal": {
+      "type": "string",
+      "pattern": "^(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?$",
+      "description": "Canonical non-negative decimal string. Never store money or high-precision quantities as JavaScript floating-point numbers."
+    },
+    "zeroMoney": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "amountDecimal",
+        "currencyCode"
+      ],
+      "properties": {
+        "amountDecimal": {
+          "const": "0"
+        },
+        "currencyCode": {
+          "type": "string",
+          "pattern": "^[A-Z]{3}$"
+        }
+      }
+    },
+    "money": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "amountDecimal",
+        "currencyCode"
+      ],
+      "properties": {
+        "amountDecimal": {
+          "type": "string",
+          "pattern": "^(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?$",
+          "description": "Canonical non-negative decimal string. Never store money or high-precision quantities as JavaScript floating-point numbers."
+        },
+        "currencyCode": {
+          "type": "string",
+          "pattern": "^[A-Z]{3}$"
+        },
+        "amountBasis": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        }
+      }
+    },
+    "measurement": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "valueDecimal",
+        "unitCode"
+      ],
+      "properties": {
+        "valueDecimal": {
+          "type": "string",
+          "pattern": "^(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?$",
+          "description": "Canonical non-negative decimal string. Never store money or high-precision quantities as JavaScript floating-point numbers."
+        },
+        "unitCode": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "measurementBasis": {
+          "type": "string",
+          "maxLength": 160
+        }
+      }
+    },
+    "sourceReference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sourceType",
+        "sourceName",
+        "observedAt"
+      ],
+      "properties": {
+        "sourceType": {
+          "enum": [
+            "official_record",
+            "survey",
+            "appraisal",
+            "contract",
+            "manufacturer_spec",
+            "engineering_model",
+            "gameplay_rule",
+            "external_dataset",
+            "internal_model"
+          ]
+        },
+        "sourceName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "uri": {
+          "type": "string",
+          "format": "uri"
+        },
+        "documentReference": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "locator": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "observedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 2000
+        }
+      }
+    },
+    "evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "sources"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "verified",
+            "modeled",
+            "estimated",
+            "unassessed"
+          ]
+        },
+        "sources": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/sourceReference"
+          }
+        },
+        "confidence": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "reviewedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "reviewerNote": {
+          "type": "string",
+          "maxLength": 2000
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "verified",
+                  "modeled",
+                  "estimated"
+                ]
+              }
+            },
+            "required": [
+              "status"
+            ]
+          },
+          "then": {
+            "properties": {
+              "sources": {
+                "minItems": 1
+              }
+            }
+          }
+        }
+      ]
+    },
+    "location": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "countryCode"
+      ],
+      "properties": {
+        "countryCode": {
+          "type": "string",
+          "pattern": "^[A-Z]{2}$"
+        },
+        "administrativeArea1": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "administrativeArea2": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "city": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "addressLine": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "postalCode": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "latitude": {
+          "type": "number",
+          "minimum": -90,
+          "maximum": 90
+        },
+        "longitude": {
+          "type": "number",
+          "minimum": -180,
+          "maximum": 180
+        },
+        "geocodeSource": {
+          "type": "string",
+          "maxLength": 200
+        }
+      },
+      "dependentRequired": {
+        "latitude": [
+          "longitude"
+        ],
+        "longitude": [
+          "latitude"
+        ]
+      }
+    },
+    "activityReference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "activityCode5",
+        "classification",
+        "primarySectorId"
+      ],
+      "properties": {
+        "activityCode5": {
+          "type": "string",
+          "pattern": "^[0-9]{5}$"
+        },
+        "classification": {
+          "const": "KBLI_2025"
+        },
+        "primarySectorId": {
+          "$ref": "#/$defs/sectorId"
+        },
+        "secondarySectorIds": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/sectorId"
+          }
+        },
+        "mappingEvidence": {
+          "enum": [
+            "verified",
+            "modeled",
+            "estimated",
+            "unassessed"
+          ]
+        }
+      }
+    },
+    "subjectReference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "subjectType",
+        "subjectId"
+      ],
+      "properties": {
+        "subjectType": {
+          "enum": [
+            "enterprise",
+            "business_unit",
+            "operating_site",
+            "facility",
+            "building",
+            "asset_instance"
+          ]
+        },
+        "subjectId": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 128
+        }
+      }
+    },
+    "enterprise": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 128,
+          "pattern": "^[A-Z0-9][A-Z0-9._:-]{2,127}$"
+        },
+        "recordedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "effectiveFrom": {
+          "type": "string",
+          "format": "date"
+        },
+        "evidence": {
+          "$ref": "#/$defs/evidence"
+        },
+        "legalName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "tradingName": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "enterpriseType": {
+          "enum": [
+            "private_company",
+            "public_company",
+            "state_owned",
+            "cooperative",
+            "nonprofit",
+            "public_institution",
+            "other"
+          ]
+        },
+        "legalForm": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "jurisdictionCode": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "headquartersLocation": {
+          "$ref": "#/$defs/location"
+        },
+        "parentEnterpriseId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 128
+        },
+        "entityStatus": {
+          "enum": [
+            "operating",
+            "dormant",
+            "in_receivership",
+            "dissolved"
+          ]
+        },
+        "foundingDate": {
+          "type": "string",
+          "format": "date"
+        },
+        "playerAcquirable": {
+          "type": "boolean"
+        },
+        "ownershipClass": {
+          "enum": [
+            "publicly_traded",
+            "privately_held",
+            "state_owned",
+            "cooperative",
+            "nonprofit",
+            "public_institution",
+            "other"
+          ]
+        },
+        "foundingYear": {
+          "type": "integer",
+          "minimum": 1600,
+          "maximum": 2200,
+          "description": "Year-only precision when an exact founding date is not available."
+        },
+        "sourceSeedId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "ticker": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 32
+        },
+        "exchangeId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 32
+        },
+        "marketListingId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 128
+        }
+      },
+      "required": [
+        "id",
+        "recordedAt",
+        "effectiveFrom",
+        "evidence",
+        "legalName",
+        "enterpriseType",
+        "jurisdictionCode",
+        "entityStatus",
+        "playerAcquirable",
+        "ownershipClass"
+      ]
+    },
+    "businessUnit": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 128,
+          "pattern": "^[A-Z0-9][A-Z0-9._:-]{2,127}$"
+        },
+        "recordedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "effectiveFrom": {
+          "type": "string",
+          "format": "date"
+        },
+        "evidence": {
+          "$ref": "#/$defs/evidence"
+        },
+        "enterpriseId": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 128
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "primarySectorId": {
+          "$ref": "#/$defs/sectorId"
+        },
+        "activityReferences": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/activityReference"
+          }
+        },
+        "businessArchetypeId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "operatingStatus": {
+          "enum": [
+            "active",
+            "inactive",
+            "suspended"
+          ]
+        },
+        "playerAccessState": {
+          "enum": [
+            "locked",
+            "available",
+            "restricted",
+            "not_acquirable"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "recordedAt",
+        "effectiveFrom",
+        "evidence",
+        "enterpriseId",
+        "name",
+        "primarySectorId",
+        "activityReferences",
+        "operatingStatus",
+        "playerAccessState"
+      ]
+    },
+    "operatingSite": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 128,
+          "pattern": "^[A-Z0-9][A-Z0-9._:-]{2,127}$"
+        },
+        "recordedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "effectiveFrom": {
+          "type": "string",
+          "format": "date"
+        },
+        "evidence": {
+          "$ref": "#/$defs/evidence"
+        },
+        "enterpriseId": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 128
+        },
+        "siteName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "siteType": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "location": {
+          "$ref": "#/$defs/location"
+        },
+        "operationalStatus": {
+          "enum": [
+            "active",
+            "inactive",
+            "under_maintenance",
+            "closed"
+          ]
+        },
+        "primaryBusinessUnitId": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 128
+        },
+        "locationPrecision": {
+          "enum": [
+            "city_country",
+            "street_address",
+            "parcel",
+            "geospatial"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "recordedAt",
+        "effectiveFrom",
+        "evidence",
+        "enterpriseId",
+        "siteName",
+        "siteType",
+        "location",
+        "operationalStatus",
+        "primaryBusinessUnitId",
+        "locationPrecision"
+      ]
+    },
+    "facility": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 128,
+          "pattern": "^[A-Z0-9][A-Z0-9._:-]{2,127}$"
+        },
+        "recordedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "effectiveFrom": {
+          "type": "string",
+          "format": "date"
+        },
+        "evidence": {
+          "$ref": "#/$defs/evidence"
+        },
+        "operatingSiteId": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 128
+        },
+        "facilityName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "facilityType": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "primarySectorId": {
+          "$ref": "#/$defs/sectorId"
+        },
+        "grossFloorArea": {
+          "$ref": "#/$defs/measurement"
+        },
+        "landArea": {
+          "$ref": "#/$defs/measurement"
+        },
+        "operationalStatus": {
+          "enum": [
+            "active",
+            "inactive",
+            "under_maintenance",
+            "closed"
+          ]
+        },
+        "playerAccessState": {
+          "enum": [
+            "locked",
+            "available",
+            "restricted",
+            "not_acquirable"
+          ]
+        },
+        "businessUnitId": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 128
+        },
+        "facilityArchetype": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "activityCode5": {
+          "type": "string",
+          "pattern": "^[0-9]{5}$"
+        },
+        "buildingCount": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "id",
+        "recordedAt",
+        "effectiveFrom",
+        "evidence",
+        "operatingSiteId",
+        "facilityName",
+        "facilityType",
+        "primarySectorId",
+        "operationalStatus",
+        "playerAccessState",
+        "businessUnitId",
+        "facilityArchetype",
+        "activityCode5",
+        "buildingCount"
+      ]
+    },
+    "building": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 128,
+          "pattern": "^[A-Z0-9][A-Z0-9._:-]{2,127}$"
+        },
+        "recordedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "effectiveFrom": {
+          "type": "string",
+          "format": "date"
+        },
+        "evidence": {
+          "$ref": "#/$defs/evidence"
+        },
+        "facilityId": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 128
+        },
+        "buildingName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "buildingUse": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          }
+        },
+        "floorCountAboveGround": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "floorCountBelowGround": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "grossFloorArea": {
+          "$ref": "#/$defs/measurement"
+        },
+        "footprintArea": {
+          "$ref": "#/$defs/measurement"
+        },
+        "constructionYear": {
+          "type": "integer",
+          "minimum": 1600,
+          "maximum": 2200
+        },
+        "condition": {
+          "enum": [
+            "new",
+            "good",
+            "fair",
+            "poor",
+            "critical",
+            "unknown"
+          ]
+        },
+        "structuralSystem": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "playerAccessState": {
+          "enum": [
+            "locked",
+            "available",
+            "restricted",
+            "not_acquirable"
+          ]
+        },
+        "businessUnitId": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 128
+        },
+        "buildingArchetype": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "activityCode5": {
+          "type": "string",
+          "pattern": "^[0-9]{5}$"
+        },
+        "floorCountBasis": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        }
+      },
+      "required": [
+        "id",
+        "recordedAt",
+        "effectiveFrom",
+        "evidence",
+        "facilityId",
+        "buildingName",
+        "buildingUse",
+        "floorCountAboveGround",
+        "floorCountBelowGround",
+        "grossFloorArea",
+        "condition",
+        "playerAccessState",
+        "businessUnitId",
+        "buildingArchetype",
+        "activityCode5",
+        "floorCountBasis"
+      ]
+    },
+    "buildingFloor": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 128,
+          "pattern": "^[A-Z0-9][A-Z0-9._:-]{2,127}$"
+        },
+        "recordedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "effectiveFrom": {
+          "type": "string",
+          "format": "date"
+        },
+        "evidence": {
+          "$ref": "#/$defs/evidence"
+        },
+        "buildingId": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 128
+        },
+        "floorNumber": {
+          "type": "integer",
+          "description": "Positive integers are above-ground levels; negative integers are basement levels. Every physical floor is represented exactly once."
+        },
+        "floorLabel": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "floorUse": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "floorArea": {
+          "$ref": "#/$defs/measurement"
+        },
+        "occupancyCapacity": {
+          "$ref": "#/$defs/measurement"
+        },
+        "floorCondition": {
+          "enum": [
+            "new",
+            "good",
+            "fair",
+            "poor",
+            "critical",
+            "unknown"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "recordedAt",
+        "effectiveFrom",
+        "evidence",
+        "buildingId",
+        "floorNumber",
+        "floorUse",
+        "floorArea"
+      ]
+    },
+    "assetType": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 128,
+          "pattern": "^[A-Z0-9][A-Z0-9._:-]{2,127}$"
+        },
+        "recordedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "effectiveFrom": {
+          "type": "string",
+          "format": "date"
+        },
+        "evidence": {
+          "$ref": "#/$defs/evidence"
+        },
+        "assetTypeCode": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 128
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "category": {
+          "enum": [
+            "production_machine",
+            "industrial_equipment",
+            "building_system",
+            "vehicle",
+            "digital_infrastructure",
+            "energy_system",
+            "utility_system",
+            "medical_equipment",
+            "laboratory_equipment",
+            "furniture",
+            "other"
+          ]
+        },
+        "manufacturer": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "model": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "baseUnitCode": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "requiresIndividualTracking": {
+          "type": "boolean"
+        },
+        "referenceSpecification": {
+          "type": "string",
+          "maxLength": 2000
+        }
+      },
+      "required": [
+        "id",
+        "recordedAt",
+        "effectiveFrom",
+        "evidence",
+        "assetTypeCode",
+        "name",
+        "category",
+        "baseUnitCode",
+        "requiresIndividualTracking"
+      ]
+    },
+    "assetInstance": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 128,
+          "pattern": "^[A-Z0-9][A-Z0-9._:-]{2,127}$"
+        },
+        "recordedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "effectiveFrom": {
+          "type": "string",
+          "format": "date"
+        },
+        "evidence": {
+          "$ref": "#/$defs/evidence"
+        },
+        "assetTypeId": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 128
+        },
+        "assetTag": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "serialNumber": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "hostFacilityId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "hostBuildingId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "hostBuildingFloorId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "commissionedDate": {
+          "type": "string",
+          "format": "date"
+        },
+        "decommissionedDate": {
+          "type": "string",
+          "format": "date"
+        },
+        "condition": {
+          "enum": [
+            "new",
+            "good",
+            "fair",
+            "poor",
+            "critical",
+            "unknown"
+          ]
+        },
+        "operationalStatus": {
+          "enum": [
+            "operational",
+            "idle",
+            "under_maintenance",
+            "out_of_service",
+            "retired"
+          ]
+        },
+        "playerAccessState": {
+          "enum": [
+            "locked",
+            "available",
+            "restricted",
+            "not_acquirable"
+          ]
+        },
+        "acquisitionOrigin": {
+          "enum": [
+            "prebuilt_world_stock",
+            "player_acquisition",
+            "player_construction",
+            "asset_transfer",
+            "asset_replacement"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "recordedAt",
+        "effectiveFrom",
+        "evidence",
+        "assetTypeId",
+        "assetTag",
+        "condition",
+        "operationalStatus",
+        "playerAccessState",
+        "acquisitionOrigin"
+      ]
+    },
+    "assetComponentBom": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 128,
+          "pattern": "^[A-Z0-9][A-Z0-9._:-]{2,127}$"
+        },
+        "recordedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "effectiveFrom": {
+          "type": "string",
+          "format": "date"
+        },
+        "evidence": {
+          "$ref": "#/$defs/evidence"
+        },
+        "parentAssetInstanceId": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 128
+        },
+        "componentTypeId": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 128
+        },
+        "installedComponentAssetInstanceId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 128
+        },
+        "quantityDecimal": {
+          "type": "string",
+          "pattern": "^(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?$",
+          "description": "Canonical non-negative decimal string. Never store money or high-precision quantities as JavaScript floating-point numbers."
+        },
+        "unitCode": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "validFrom": {
+          "type": "string",
+          "format": "date"
+        },
+        "validTo": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date"
+        }
+      },
+      "required": [
+        "id",
+        "recordedAt",
+        "effectiveFrom",
+        "evidence",
+        "parentAssetInstanceId",
+        "componentTypeId",
+        "quantityDecimal",
+        "unitCode",
+        "validFrom"
+      ]
+    },
+    "capacity": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 128,
+          "pattern": "^[A-Z0-9][A-Z0-9._:-]{2,127}$"
+        },
+        "recordedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "effectiveFrom": {
+          "type": "string",
+          "format": "date"
+        },
+        "evidence": {
+          "$ref": "#/$defs/evidence"
+        },
+        "subject": {
+          "$ref": "#/$defs/subjectReference"
+        },
+        "capacityKind": {
+          "enum": [
+            "installed",
+            "rated",
+            "effective",
+            "actual_output"
+          ]
+        },
+        "metricCode": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "quantity": {
+          "$ref": "#/$defs/measurement"
+        },
+        "measuredAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "utilizationRatio": {
+          "type": "number",
+          "minimum": 0
+        },
+        "capacityBasis": {
+          "type": "string",
+          "maxLength": 500
+        }
+      },
+      "required": [
+        "id",
+        "recordedAt",
+        "effectiveFrom",
+        "evidence",
+        "subject",
+        "capacityKind",
+        "metricCode",
+        "quantity",
+        "measuredAt"
+      ]
+    },
+    "costHistory": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 128,
+          "pattern": "^[A-Z0-9][A-Z0-9._:-]{2,127}$"
+        },
+        "recordedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "effectiveFrom": {
+          "type": "string",
+          "format": "date"
+        },
+        "evidence": {
+          "$ref": "#/$defs/evidence"
+        },
+        "subject": {
+          "$ref": "#/$defs/subjectReference"
+        },
+        "costType": {
+          "enum": [
+            "construction",
+            "purchase",
+            "installation",
+            "commissioning",
+            "capital_improvement",
+            "historical_acquisition",
+            "disposal"
+          ]
+        },
+        "amount": {
+          "$ref": "#/$defs/money"
+        },
+        "incurredDate": {
+          "type": "string",
+          "format": "date"
+        },
+        "costScope": {
+          "enum": [
+            "land",
+            "building",
+            "facility",
+            "asset",
+            "project",
+            "enterprise"
+          ]
+        },
+        "capitalized": {
+          "type": "boolean"
+        },
+        "costDescription": {
+          "type": "string",
+          "maxLength": 1000
+        }
+      },
+      "required": [
+        "id",
+        "recordedAt",
+        "effectiveFrom",
+        "evidence",
+        "subject",
+        "costType",
+        "amount",
+        "incurredDate",
+        "costScope",
+        "capitalized"
+      ]
+    },
+    "valuationHistory": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 128,
+          "pattern": "^[A-Z0-9][A-Z0-9._:-]{2,127}$"
+        },
+        "recordedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "effectiveFrom": {
+          "type": "string",
+          "format": "date"
+        },
+        "evidence": {
+          "$ref": "#/$defs/evidence"
+        },
+        "subject": {
+          "$ref": "#/$defs/subjectReference"
+        },
+        "valuationBasis": {
+          "enum": [
+            "net_book_value",
+            "replacement_cost",
+            "market_value",
+            "fair_value",
+            "liquidation_value",
+            "assessed_value"
+          ]
+        },
+        "amount": {
+          "$ref": "#/$defs/money"
+        },
+        "valuedOn": {
+          "type": "string",
+          "format": "date"
+        },
+        "valuationMethod": {
+          "enum": [
+            "market_comparable",
+            "income_approach",
+            "cost_approach",
+            "discounted_cash_flow",
+            "official_assessment",
+            "contractual",
+            "modeled",
+            "other"
+          ]
+        },
+        "valuationScope": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "appraiserOrModel": {
+          "type": "string",
+          "maxLength": 300
+        }
+      },
+      "required": [
+        "id",
+        "recordedAt",
+        "effectiveFrom",
+        "evidence",
+        "subject",
+        "valuationBasis",
+        "amount",
+        "valuedOn",
+        "valuationMethod"
+      ]
+    },
+    "operatingCostModel": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 128,
+          "pattern": "^[A-Z0-9][A-Z0-9._:-]{2,127}$"
+        },
+        "recordedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "effectiveFrom": {
+          "type": "string",
+          "format": "date"
+        },
+        "evidence": {
+          "$ref": "#/$defs/evidence"
+        },
+        "subject": {
+          "$ref": "#/$defs/subjectReference"
+        },
+        "costCategory": {
+          "enum": [
+            "labor",
+            "raw_materials",
+            "consumables",
+            "energy",
+            "water",
+            "logistics",
+            "maintenance",
+            "insurance",
+            "rent",
+            "compliance",
+            "taxes",
+            "security",
+            "digital_services",
+            "other"
+          ]
+        },
+        "amountPerPeriod": {
+          "$ref": "#/$defs/money"
+        },
+        "period": {
+          "enum": [
+            "hour",
+            "day",
+            "week",
+            "month",
+            "quarter",
+            "year",
+            "per_unit",
+            "per_cycle"
+          ]
+        },
+        "costDriver": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "effectiveTo": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date"
+        }
+      },
+      "required": [
+        "id",
+        "recordedAt",
+        "effectiveFrom",
+        "evidence",
+        "subject",
+        "costCategory",
+        "amountPerPeriod",
+        "period"
+      ]
+    },
+    "ownershipHistory": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 128,
+          "pattern": "^[A-Z0-9][A-Z0-9._:-]{2,127}$"
+        },
+        "recordedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "effectiveFrom": {
+          "type": "string",
+          "format": "date"
+        },
+        "evidence": {
+          "$ref": "#/$defs/evidence"
+        },
+        "subject": {
+          "$ref": "#/$defs/subjectReference"
+        },
+        "ownerEntityType": {
+          "enum": [
+            "enterprise",
+            "person",
+            "player",
+            "government",
+            "public_institution",
+            "external_entity"
+          ]
+        },
+        "ownerEntityId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "interestType": {
+          "enum": [
+            "legal_title",
+            "beneficial_ownership",
+            "operator",
+            "lessee",
+            "lessor",
+            "lienholder",
+            "custodian"
+          ]
+        },
+        "ownershipPercentage": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "validFrom": {
+          "type": "string",
+          "format": "date"
+        },
+        "validTo": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date"
+        },
+        "transferConsideration": {
+          "$ref": "#/$defs/money"
+        },
+        "encumbranceReference": {
+          "type": "string",
+          "maxLength": 500
+        }
+      },
+      "required": [
+        "id",
+        "recordedAt",
+        "effectiveFrom",
+        "evidence",
+        "subject",
+        "ownerEntityType",
+        "ownerEntityId",
+        "interestType",
+        "validFrom"
+      ]
+    }
+  }
+}

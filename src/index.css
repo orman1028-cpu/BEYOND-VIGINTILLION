@@ -1,0 +1,256 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-display: "Cinzel", Georgia, serif;
+  --font-sans: "Manrope", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-amoled: #000000;
+  --color-obsidian: #101114;
+  --color-obsidian-surface: #101114;
+  --color-graphite: #1C1C1E;
+  --color-obsidian-elevated: #27272A;
+  --color-gold: #D4AF37;
+  --color-gold-bright: #E8C875;
+  --color-gold-muted: #A88932;
+  --color-gold-border: #735D24;
+  --color-champagne: #E8C875;
+}
+
+:root {
+  color-scheme: dark;
+
+  /* Layer 0–3: Canonical Surface Architecture */
+  --bg-canvas: #000000;
+  --bg-surface: #101114;
+  --bg-inset: #1C1C1E;
+  --bg-elevated: #27272A;
+  --bg-overlay: rgba(0, 0, 0, 0.72);
+
+  /* Canonical Structural Borders */
+  --border-subtle: #292929;
+  --border-default: #3F3F46;
+  --border-gold: #735D24;
+
+  /* Canonical Typography */
+  --text-primary: #FFFFFF;
+  --text-secondary: #A1A1AA;
+  --text-muted: #71717A;
+  --text-disabled: #52525B;
+
+  /* Layer 4: Canonical Gold Identity */
+  --accent-gold: #D4AF37;
+  --accent-champagne: #E8C875;
+  --accent-gold-muted: #A88932;
+  --text-active-card-description: #4A1726;
+
+  /* Skeleton & Shimmer Fidelity Engine tokens */
+  --skeleton-base: rgba(255, 255, 255, 0.065);
+  --skeleton-border: #292929;
+  --skeleton-highlight: rgba(212, 175, 55, 0.16);
+  --skeleton-glass-base: rgba(28, 28, 30, 0.72);
+  --skeleton-glass-border: #735D24;
+  --skeleton-radius: 4px;
+  --skeleton-duration: 1.6s;
+  --skeleton-delay: 80ms;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  overflow-x: hidden;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Core Wealth Button tactile feedback animations — compositor-only */
+@keyframes float-up-fade {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 4px);
+  }
+  20% {
+    opacity: 1;
+    transform: translate(-50%, -12px);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -44px);
+  }
+}
+
+.animate-float-up {
+  animation: float-up-fade 520ms ease-out forwards;
+}
+
+@keyframes core-ripple {
+  0% {
+    opacity: 0.45;
+    transform: scale(0.96);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.12);
+  }
+}
+
+.animate-core-ripple {
+  animation: core-ripple 240ms ease-out forwards;
+}
+
+@keyframes bv-fx-callout {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 4px);
+  }
+  20% {
+    opacity: 1;
+    transform: translate(-50%, -8px);
+  }
+  75% {
+    opacity: 1;
+    transform: translate(-50%, -22px);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -32px);
+  }
+}
+
+.animate-fx-callout {
+  animation: bv-fx-callout 760ms ease-out forwards;
+}
+
+@keyframes bv-fx-celebration {
+  0% {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fx-celebration {
+  animation: bv-fx-celebration 220ms ease-out forwards;
+}
+
+@keyframes bv-fx-combo {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 4px);
+  }
+  100% {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
+.animate-fx-combo {
+  animation: bv-fx-combo 180ms ease-out forwards;
+}
+
+/* Loading skeleton shimmer — compositor-only transform sweep with design tokens & paint containment */
+@keyframes bv-skeleton-sweep {
+  from {
+    transform: translate3d(-100%, 0, 0);
+  }
+  to {
+    transform: translate3d(100%, 0, 0);
+  }
+}
+
+.skeleton-shimmer {
+  position: relative;
+  overflow: hidden;
+  contain: layout paint;
+  border-radius: var(--skeleton-radius);
+  background-color: var(--skeleton-base);
+  border: 1px solid var(--skeleton-border);
+}
+
+.skeleton-shimmer--glass {
+  background-color: var(--skeleton-glass-base);
+  border-color: var(--skeleton-glass-border);
+}
+
+.skeleton-shimmer::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  will-change: transform;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    var(--skeleton-highlight) 50%,
+    transparent 100%
+  );
+  transform: translate3d(-100%, 0, 0);
+  animation: bv-skeleton-sweep var(--skeleton-duration) cubic-bezier(0.4, 0, 0.2, 1) var(--skeleton-delay) infinite;
+  pointer-events: none;
+}
+
+html.theme-high-contrast .skeleton-shimmer {
+  background-color: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.3);
+}
+
+html.theme-high-contrast .skeleton-shimmer::after {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(232, 200, 117, 0.28) 50%,
+    transparent 100%
+  );
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-float-up,
+  .animate-core-ripple,
+  .animate-fx-callout,
+  .animate-fx-celebration,
+  .animate-fx-combo {
+    animation: none !important;
+  }
+
+  .animate-core-ripple {
+    opacity: 0 !important;
+  }
+
+  .skeleton-shimmer::after {
+    animation: none !important;
+    opacity: 0 !important;
+  }
+}
+
+/* Clean custom scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(212, 175, 55, 0.22);
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(212, 175, 55, 0.4);
+}
+
+/* Shared status-driven active card description typography (never driven by :hover/:active/click) */
+.bv-active-card[data-active-status="active"] .bv-active-card__description {
+  color: var(--text-active-card-description);
+}

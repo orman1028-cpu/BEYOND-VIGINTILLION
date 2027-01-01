@@ -1,0 +1,595 @@
+import { useMemo, useState } from 'react';
+import {
+  BrainCircuit,
+  Crown,
+  Factory,
+  Layers,
+  Medal,
+  ShieldCheck,
+  Sparkles,
+  Swords,
+  Target,
+  TrendingUp,
+  Trophy,
+  Users,
+  Wallet,
+  Zap,
+} from 'lucide-react';
+import type { EconomicSummary, GameState } from '../engine/types';
+import {
+  buildLeaderboardEntries,
+  getPlayerEmpireScore,
+  getRivalEmpireScore,
+  getRivalCompetitiveIntelligence,
+  RIVAL_PROFILES,
+  type LeaderboardCategory,
+  type LocalRivalLeagueState,
+} from '../engine/rivalLeague';
+import { formatDuration, formatMoney } from '../utils/format';
+import { RivalRadarChart } from './visuals/RivalRadarChart';
+import { VISUAL_ASSETS } from './visuals/visualAssets';
+import { createInitialBankingState } from '../engine/finance/banking';
+import { createInitialBpeState } from '../engine/finance/bpeState';
+import { computePfmSnapshot } from '../engine/finance/pfm';
+
+interface LeaderboardViewProps {
+  state: GameState;
+  economy: EconomicSummary;
+  league: LocalRivalLeagueState;
+}
+
+type IntelTab = 'radar' | 'activity';
+type MobileTab = 'standings' | 'radar' | 'activity';
+
+const CATEGORIES: ReadonlyArray<{
+  id: LeaderboardCategory;
+  label: string;
+  shortLabel: string;
+  icon: typeof Trophy;
+  description: string;
+}> = [
+  { id: 'overall', label: 'Overall Company', shortLabel: 'Overall', icon: Trophy, description: 'Combined strength of each empire across all eight dimensions.' },
+  { id: 'wealth', label: 'Wealth', shortLabel: 'Wealth', icon: Wallet, description: 'Net equity and financial assets.' },
+  { id: 'profitability', label: 'Profitability', shortLabel: 'Profit', icon: TrendingUp, description: 'Sustainable earnings and operating margin.' },
+  { id: 'industrial', label: 'Industrial Power', shortLabel: 'Industry', icon: Factory, description: 'Operating units, sectors, branches, and workforce coverage.' },
+  { id: 'scale', label: 'Company Scale', shortLabel: 'Scale', icon: Layers, description: 'Capital base, population footprint, and total enterprise units.' },
+  { id: 'population', label: 'Population', shortLabel: 'Pop', icon: Users, description: 'Population capacity and active workforce.' },
+  { id: 'innovation', label: 'Innovation', shortLabel: 'R&D', icon: BrainCircuit, description: 'Completed R&D technologies, research labs, and lifetime RP.' },
+  { id: 'prestige', label: 'Prestige & Legacy', shortLabel: 'Prestige', icon: Sparkles, description: 'Ascension cycles, legacy power, and long-term progression.' },
+  { id: 'mastery', label: 'Achievement Mastery', shortLabel: 'Mastery', icon: Medal, description: 'Comparable progress in sector breadth, completed R&D, and ascension milestones.' },
+];
+
+const COMPONENTS = [
+  { key: 'financial' as const, label: 'Financial' },
+  { key: 'profitability' as const, label: 'Profitability' },
+  { key: 'operations' as const, label: 'Operations' },
+  { key: 'scale' as const, label: 'Scale' },
+  { key: 'population' as const, label: 'Population' },
+  { key: 'innovation' as const, label: 'Innovation' },
+  { key: 'prestige' as const, label: 'Prestige' },
+  { key: 'mastery' as const, label: 'Mastery' },
+];
+
+const formatScore = (score: number): string =>
+  score.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
+const rankTone = (rank: number): string => {
+  if (rank === 1) return 'text-[#E8C875] border-[#D4AF37]/55 bg-[#D4AF37]/12';
+  if (rank === 2) return 'text-[#FFFFFF] border-[#A1A1AA]/35 bg-[#1C1C1E]';
+  if (rank === 3) return 'text-[#A88932] border-[#735D24]/60 bg-[#D4AF37]/[0.08]';
+  return 'text-[var(--text-secondary)] border-[var(--border-subtle)] bg-white/[0.025]';
+};
+
+export function LeaderboardView({ state, economy, league }: LeaderboardViewProps) {
+  const [category, setCategory] = useState<LeaderboardCategory>('overall');
+  const [intelTab, setIntelTab] = useState<IntelTab>('radar');
+  const [mobileTab, setMobileTab] = useState<MobileTab>('standings');
+
+  const entries = useMemo(
+    () => buildLeaderboardEntries(state, economy, league, category),
+    [state, economy, league, category]
+  );
+  const components = useMemo(() => getPlayerEmpireScore(state, economy), [state, economy]);
+  const player = entries.find((entry) => entry.kind === 'player');
+  const playerMasteryMetrics = useMemo(() => ({
+    sectors: economy.activeSectorCount,
+    companies: economy.totalUnitsOwned,
+    serviceFacilities: Object.values(state.essentialServices.facilities).reduce((sum, facility) => sum + Math.max(0, facility.facilities), 0),
+    researchCompleted: state.research.completedResearch.length,
+    prestigeCount: state.prestigeCount,
+  }), [economy.activeSectorCount, economy.totalUnitsOwned, state.essentialServices.facilities, state.research.completedResearch.length, state.prestigeCount]);
+  const hasCompany = economy.totalBusinessesOwned > 0;
+  const pfmDiscipline = useMemo(() => {
+    const bpe = state.bpe ?? createInitialBpeState();
+    return computePfmSnapshot({
+      pfm: bpe.pfm,
+      personalFinance: state.personalFinance,
+      banking: state.banking ?? createInitialBankingState(),
+      fxState: bpe.fx,
+    });
+  }, [state.bpe, state.personalFinance, state.banking]);
+  const strongestRival = entries.find((entry) => entry.kind === 'ai');
+  const strongestRivalState = useMemo(
+    () => (strongestRival ? league.rivals.find((r) => r.id === strongestRival.id) : undefined),
+    [strongestRival, league.rivals]
+  );
+  const strongestRivalScores = useMemo(
+    () => (strongestRivalState ? getRivalEmpireScore(strongestRivalState) : undefined),
+    [strongestRivalState]
+  );
+  const selectedCategory = CATEGORIES.find((item) => item.id === category) ?? CATEGORIES[0];
+  const podium = entries.slice(0, 3);
+  const totalAiActions = useMemo(
+    () => league.rivals.reduce((sum, rival) => sum + rival.totalActions, 0),
+    [league.rivals]
+  );
+  const latestActions = useMemo(
+    () =>
+      [...league.rivals]
+        .filter((rival) => rival.recentActivity.length > 0)
+        .sort(
+          (a, b) =>
+            (b.lastActionSimSeconds ?? 0) - (a.lastActionSimSeconds ?? 0) ||
+            b.totalActions - a.totalActions
+        )
+        .map((rival) => ({
+          rival,
+          activity: rival.recentActivity[0],
+        }))
+        .slice(0, 5),
+    [league.rivals]
+  );
+
+  return (
+    <div className="mx-auto max-w-7xl space-y-2.5 pb-2">
+      {/* Compact Hero Header */}
+      <section className="relative overflow-hidden rounded-[10px] border border-[#D4AF37]/30 bg-[#101114]/85 px-3.5 py-2.5 sm:px-4 sm:py-3 shadow-[0_14px_38px_-26px_rgba(0,0,0,0.92)]">
+        <img
+          src={VISUAL_ASSETS.achievementMonument}
+          alt=""
+          aria-hidden="true"
+          loading="eager"
+          decoding="async"
+          referrerPolicy="no-referrer"
+          className="pointer-events-none absolute inset-0 h-full w-full object-cover object-[50%_40%] opacity-48"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0"
+          style={{
+            background:
+              'linear-gradient(90deg, rgba(0,0,0,0.94) 0%, rgba(16,17,20,0.74) 56%, rgba(16,17,20,0.34) 100%)',
+          }}
+        />
+        <div className="relative flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2 text-[9.5px] uppercase tracking-[0.14em] text-[var(--text-muted)]">
+              <span className="inline-flex items-center gap-1 rounded border border-[#D4AF37]/35 bg-[#D4AF37]/10 px-2 py-0.5 font-semibold text-[var(--accent-gold-bright)]">
+                <ShieldCheck className="h-3 w-3" aria-hidden="true" />
+                Local Simulation
+              </span>
+              <span className="truncate">9 competing companies · including TWENTY 8</span>
+            </div>
+            <div className="mt-1 flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
+              <h1
+                className="text-lg sm:text-2xl font-semibold tracking-[0.06em] text-[var(--accent-champagne)] leading-tight"
+                style={{ fontFamily: 'var(--font-display)' }}
+              >
+                GLOBAL COMPANY RANKING
+              </h1>
+              <p className="hidden md:inline text-[11px] text-[var(--text-secondary)]">
+                Autonomous rivals allocating capital, debt, operations, and R&amp;D.
+              </p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-1.5 sm:flex sm:items-center shrink-0">
+            <div className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-2.5 py-1.5">
+              <div className="text-[8.5px] uppercase tracking-wider text-[var(--text-muted)]">Sim time</div>
+              <div className="font-mono text-xs sm:text-sm font-semibold tabular-nums text-[var(--text-primary)]">
+                {Math.floor(league.simulatedSeconds / 3600).toLocaleString('en-US')}h
+              </div>
+            </div>
+            <div className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-2.5 py-1.5">
+              <div className="text-[8.5px] uppercase tracking-wider text-[var(--text-muted)]">AI actions</div>
+              <div className="font-mono text-xs sm:text-sm font-semibold tabular-nums text-[var(--text-primary)]">
+                {totalAiActions.toLocaleString('en-US')}
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 4-Card KPI + Personal Financial Discipline Strip (deduplicated) */}
+      <section className="grid grid-cols-2 gap-2 lg:grid-cols-4">
+        <div className="min-w-0 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2">
+          <div className="flex items-center justify-between gap-1 text-[9.5px] uppercase tracking-wider text-[var(--text-muted)]">
+            <span className="truncate">{hasCompany ? 'Your position' : 'Status'}</span>
+            <Target className="h-3.5 w-3.5 shrink-0 text-[var(--accent-gold)]" aria-hidden="true" />
+          </div>
+          <div className="mt-0.5 flex items-baseline gap-1.5">
+            <span className="font-mono text-lg sm:text-xl font-semibold tabular-nums text-[var(--accent-champagne)]">
+              {player ? `#${player.rank}` : '—'}
+            </span>
+            <span className="truncate text-[10px] text-[var(--text-muted)]">
+              {player ? `of ${entries.length}` : 'Employee'}
+            </span>
+          </div>
+        </div>
+
+        <div className="min-w-0 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2">
+          <div className="flex items-center justify-between gap-1 text-[9.5px] uppercase tracking-wider text-[var(--text-muted)]">
+            <span className="truncate">{category === 'overall' ? 'Empire rating' : `${selectedCategory.shortLabel} rating`}</span>
+            <Zap className="h-3.5 w-3.5 shrink-0 text-[var(--accent-gold)]" aria-hidden="true" />
+          </div>
+          <div className="mt-0.5 flex items-baseline justify-between gap-1.5">
+            <span className="font-mono text-lg sm:text-xl font-semibold tabular-nums text-[var(--accent-gold-bright)]">
+              {player ? formatScore(player.score) : '—'}
+            </span>
+            <span className="hidden sm:inline truncate text-[9.5px] text-[var(--text-muted)]">
+              {player ? (category === 'overall' ? '0–1,000' : `EPR ${formatScore(components.total)}`) : 'Own 1+ biz'}
+            </span>
+          </div>
+        </div>
+
+        <div className="min-w-0 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2">
+          <div className="flex items-center justify-between gap-1 text-[9.5px] uppercase tracking-wider text-[var(--text-muted)]">
+            <span className="truncate">{hasCompany ? 'Top rival' : 'Employer'}</span>
+            <Crown className="h-3.5 w-3.5 shrink-0 text-[var(--accent-gold)]" aria-hidden="true" />
+          </div>
+          <div className="mt-0.5 flex items-baseline justify-between gap-1.5">
+            <span className="truncate text-sm sm:text-base font-semibold text-[var(--text-primary)]">
+              {strongestRival?.name ?? 'No rival'}
+            </span>
+            {strongestRival && (
+              <span className="shrink-0 font-mono text-[10px] tabular-nums text-[var(--text-muted)]">
+                {formatScore(strongestRival.score)}
+              </span>
+            )}
+          </div>
+        </div>
+
+        <div className="min-w-0 rounded-lg border border-[var(--border-gold)] bg-[var(--accent-gold)]/[0.05] px-3 py-2">
+          <div className="flex items-center justify-between gap-1 text-[9.5px] uppercase tracking-wider text-[var(--accent-gold)]">
+            <span className="truncate">PFM Discipline</span>
+            <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-[var(--accent-gold)]" aria-hidden="true" />
+          </div>
+          <div className="mt-0.5 flex items-baseline justify-between gap-1.5">
+            <span className="font-mono text-sm sm:text-base font-semibold text-[var(--text-primary)]">
+              {pfmDiscipline.leaderboardDisciplineScore}/100
+              <span className="ml-1 text-[10px] font-normal text-[var(--text-secondary)]">({pfmDiscipline.level})</span>
+            </span>
+            <span className="hidden xl:inline truncate text-[9.5px] text-[var(--text-muted)]">
+              Stab {pfmDiscipline.leaderboardStabilityScore}
+            </span>
+          </div>
+        </div>
+      </section>
+
+      {/* Competition Category Selector (wraps cleanly on mobile 3x3, inline on desktop) */}
+      <section className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-2">
+        <div className="grid grid-cols-3 gap-1 sm:flex sm:flex-wrap sm:items-center sm:gap-1" role="group" aria-label="Competition categories">
+          {CATEGORIES.map((item) => {
+            const Icon = item.icon;
+            const active = category === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setCategory(item.id)}
+                aria-pressed={active}
+                title={item.label}
+                className={
+                  'inline-flex min-w-0 items-center justify-center sm:justify-start gap-1.5 rounded-md border px-2 py-1 text-[10.5px] sm:text-[11px] font-medium transition-colors cursor-pointer whitespace-nowrap ' +
+                  (active
+                    ? 'border-[#D4AF37]/55 bg-[#D4AF37]/12 text-[var(--accent-champagne)]'
+                    : 'border-white/[0.07] bg-[var(--bg-inset)] text-[var(--text-secondary)] hover:border-white/20 hover:text-[var(--text-primary)]')
+                }
+              >
+                <Icon className={'h-3 w-3 shrink-0 ' + (active ? 'text-[var(--accent-gold)]' : 'text-[var(--text-muted)]')} aria-hidden="true" />
+                <span className="truncate">{item.shortLabel}</span>
+              </button>
+            );
+          })}
+        </div>
+        <div className="mt-1.5 flex items-center justify-between gap-2 text-[10px] text-[var(--text-muted)]">
+          <span className="truncate">{selectedCategory.label} — {selectedCategory.description}</span>
+          <span className="hidden sm:inline shrink-0 text-[9.5px] uppercase tracking-wider">Top 3 &amp; standings live</span>
+        </div>
+      </section>
+
+      {/* Mobile Pane Switcher (< lg) */}
+      <div className="grid grid-cols-3 gap-1 lg:hidden" role="tablist" aria-label="Ranking workspace view">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={mobileTab === 'standings'}
+          onClick={() => setMobileTab('standings')}
+          className={'min-h-8 rounded-md border px-2 text-[10.5px] font-medium cursor-pointer truncate ' + (
+            mobileTab === 'standings'
+              ? 'border-[#D4AF37]/60 bg-[#D4AF37]/15 text-[var(--accent-champagne)]'
+              : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)]'
+          )}
+        >
+          Standings ({entries.length})
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={mobileTab === 'radar'}
+          onClick={() => setMobileTab('radar')}
+          className={'min-h-8 rounded-md border px-2 text-[10.5px] font-medium cursor-pointer truncate ' + (
+            mobileTab === 'radar'
+              ? 'border-[#D4AF37]/60 bg-[#D4AF37]/15 text-[var(--accent-champagne)]'
+              : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)]'
+          )}
+        >
+          {player ? 'Radar & Score' : 'Profile Status'}
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={mobileTab === 'activity'}
+          onClick={() => setMobileTab('activity')}
+          className={'min-h-8 rounded-md border px-2 text-[10.5px] font-medium cursor-pointer truncate ' + (
+            mobileTab === 'activity'
+              ? 'border-[#D4AF37]/60 bg-[#D4AF37]/15 text-[var(--accent-champagne)]'
+              : 'border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)]'
+          )}
+        >
+          Rival Feed ({latestActions.length})
+        </button>
+      </div>
+
+      {/* Main Master-Detail Split: Top 3 + Standings (left) | Power Radar / Rival Activity (right) */}
+      <div className="grid grid-cols-1 gap-2.5 lg:grid-cols-12 items-start">
+        {/* Left Column: Compact Top 3 Podium + Bounded Scroll Standings */}
+        <section className={'min-w-0 lg:col-span-7 flex-col gap-2 ' + (mobileTab !== 'standings' ? 'hidden lg:flex' : 'flex')}>
+          {/* Compact Top 3 Podium Strip */}
+          <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-3">
+            {podium.map((entry) => {
+              const first = entry.rank === 1;
+              const Icon = first ? Crown : Medal;
+              const rivalProfile = RIVAL_PROFILES.find((profile) => profile.id === entry.id);
+              return (
+                <article
+                  key={entry.id}
+                  className={
+                    'min-w-0 rounded-lg border px-3 py-2 ' +
+                    (entry.kind === 'player'
+                      ? 'border-[#D4AF37]/50 bg-[#D4AF37]/10'
+                      : first
+                        ? 'border-[#D4AF37]/35 bg-[var(--bg-surface)]'
+                        : 'border-white/[0.08] bg-[var(--bg-surface)]')
+                  }
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex min-w-0 items-center gap-1.5">
+                      <span className={'inline-flex h-5 w-5 shrink-0 items-center justify-center rounded border ' + rankTone(entry.rank)}>
+                        <Icon className="h-3 w-3" aria-hidden="true" />
+                      </span>
+                      <span className="truncate text-xs font-semibold text-[var(--text-primary)]">{entry.name}</span>
+                    </div>
+                    <span className="shrink-0 font-mono text-[10px] font-semibold tabular-nums text-[var(--accent-gold-bright)]">
+                      {formatScore(entry.score)}
+                    </span>
+                  </div>
+                  <div className="mt-1 flex items-center justify-between gap-2 text-[9.5px] text-[var(--text-muted)]">
+                    <span className="truncate">{entry.subtitle}</span>
+                    <span className="shrink-0 uppercase tracking-wider">
+                      {entry.kind === 'player' ? 'You' : rivalProfile?.isEmployer ? 'Employer' : `#${entry.rank}`}
+                    </span>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+
+          {/* Company Standings (Bounded Scroll Container) */}
+          <div className="overflow-hidden rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)]">
+            <div className="flex items-center justify-between gap-2 border-b border-[var(--border-subtle)] px-3 py-2">
+              <div className="min-w-0">
+                <h2 className="text-xs font-semibold uppercase tracking-[0.12em] text-[var(--text-primary)]">Company standings</h2>
+                <p className="truncate text-[9.5px] text-[var(--text-muted)]">Sorted by {selectedCategory.label.toLowerCase()} rating.</p>
+              </div>
+              <span className="shrink-0 rounded border border-[var(--border-subtle)] px-1.5 py-0.5 text-[9px] uppercase tracking-wider text-[var(--text-muted)]">
+                Local · {entries.length}
+              </span>
+            </div>
+            <div className="max-h-[420px] sm:max-h-[440px] lg:max-h-[388px] overflow-y-auto divide-y divide-white/[0.06]">
+              {entries.map((entry) => {
+                const rivalProfile = RIVAL_PROFILES.find((profile) => profile.id === entry.id);
+                const isPlayer = entry.kind === 'player';
+                const intelligence = entry.rival && rivalProfile
+                  ? getRivalCompetitiveIntelligence(entry.rival, rivalProfile, playerMasteryMetrics)
+                  : null;
+                return (
+                  <article
+                    key={entry.id}
+                    className={'flex flex-col gap-1.5 px-3 py-2 sm:flex-row sm:items-center sm:justify-between ' + (isPlayer ? 'bg-[#D4AF37]/[0.06]' : 'hover:bg-white/[0.02]')}
+                  >
+                    <div className="flex min-w-0 flex-1 items-center gap-2.5">
+                      <div className={'flex h-7 w-7 shrink-0 items-center justify-center rounded border font-mono text-[11px] tabular-nums ' + rankTone(entry.rank)}>
+                        {entry.rank === 1 ? <Crown className="h-3.5 w-3.5" aria-hidden="true" /> : '#' + entry.rank}
+                      </div>
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="truncate text-xs font-semibold text-[var(--text-primary)]">{entry.name}</span>
+                          {isPlayer ? (
+                            <span className="rounded border border-[#D4AF37]/35 px-1 py-0.2 text-[8.5px] uppercase text-[var(--accent-gold-bright)]">You</span>
+                          ) : (
+                            <span className="rounded border border-[var(--border-subtle)] px-1 py-0.2 text-[8.5px] uppercase text-[var(--text-muted)]">
+                              {rivalProfile?.isEmployer ? 'Employer' : rivalProfile?.difficulty ?? 'AI'}
+                            </span>
+                          )}
+                        </div>
+                        <div className="truncate text-[9.5px] text-[var(--text-muted)]">
+                          {intelligence
+                            ? `${intelligence.specialization} · ${intelligence.targetLabel} (${Math.round(intelligence.progressPct)}%)${intelligence.playerAhead ? ' · Ahead' : ''}`
+                            : rivalProfile?.title ?? entry.subtitle}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-3 gap-2 sm:w-[250px] shrink-0 text-right">
+                      <div>
+                        <div className="text-[8px] uppercase tracking-wider text-[var(--text-muted)]">Rating</div>
+                        <div className="font-mono text-xs font-semibold tabular-nums text-[var(--accent-gold-bright)]">{formatScore(entry.score)}</div>
+                      </div>
+                      <div>
+                        <div className="text-[8px] uppercase tracking-wider text-[var(--text-muted)]">Equity</div>
+                        <div className={'truncate font-mono text-[11px] tabular-nums ' + (entry.wealth.m < 0 ? 'text-[#A1A1AA]' : 'text-[var(--text-secondary)]')}>
+                          {formatMoney(entry.wealth, state.settings)}
+                        </div>
+                      </div>
+                      <div>
+                        <div className="text-[8px] uppercase tracking-wider text-[var(--text-muted)]">Income/s</div>
+                        <div className={'truncate font-mono text-[11px] tabular-nums ' + (entry.netIncomePerSecond.m < 0 ? 'text-[#A1A1AA]' : 'text-[var(--text-secondary)]')}>
+                          {formatMoney(entry.netIncomePerSecond, state.settings)}
+                        </div>
+                      </div>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+
+        {/* Right Column: Contextual Radar & Breakdown vs Rival Activity */}
+        <aside className={'min-w-0 lg:col-span-5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3 space-y-2.5 lg:max-h-[526px] lg:overflow-y-auto ' + (mobileTab === 'standings' ? 'hidden lg:block' : 'block')}>
+          <div className="hidden lg:grid grid-cols-2 gap-1 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-1" role="tablist" aria-label="Intelligence sub-tabs">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={intelTab === 'radar'}
+              onClick={() => setIntelTab('radar')}
+              className={'min-h-7 rounded px-2 text-[11px] font-medium transition-colors cursor-pointer ' + (
+                intelTab === 'radar'
+                  ? 'bg-[#D4AF37]/15 text-[var(--accent-champagne)] border border-[#D4AF37]/45'
+                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+              )}
+            >
+              {player ? 'Power Radar & Score' : 'Profile Status'}
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={intelTab === 'activity'}
+              onClick={() => setIntelTab('activity')}
+              className={'min-h-7 rounded px-2 text-[11px] font-medium transition-colors cursor-pointer ' + (
+                intelTab === 'activity'
+                  ? 'bg-[#D4AF37]/15 text-[var(--accent-champagne)] border border-[#D4AF37]/45'
+                  : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+              )}
+            >
+              Rival Activity ({latestActions.length})
+            </button>
+          </div>
+
+          {/* Radar & 8-Dimension Breakdown (or Employee notice) */}
+          <div className={(mobileTab === 'radar' ? 'block ' : 'hidden ') + (intelTab === 'radar' ? 'lg:block' : 'lg:hidden') + ' space-y-2.5'}>
+            {player ? (
+              <>
+                <RivalRadarChart
+                  compact
+                  playerScores={components}
+                  rivalScores={strongestRivalScores}
+                  rivalName={strongestRival?.name}
+                />
+                <div className="border-t border-white/[0.06] pt-2">
+                  <div className="mb-1.5 flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-wider text-[var(--text-primary)]">
+                      <ShieldCheck className="h-3.5 w-3.5 text-[var(--accent-gold)]" aria-hidden="true" />
+                      Rating Breakdown
+                    </span>
+                    <span className="font-mono text-[10px] text-[var(--text-muted)]">EPR {formatScore(components.total)} / 1,000</span>
+                  </div>
+                  <div className="grid grid-cols-2 gap-x-3 gap-y-1.5">
+                    {COMPONENTS.map((component) => {
+                      const value = components[component.key];
+                      const pct = Math.min(100, Math.max(0, value / 10));
+                      return (
+                        <div key={component.key} className="min-w-0">
+                          <div className="mb-0.5 flex items-center justify-between gap-1 text-[9.5px]">
+                            <span className="truncate text-[var(--text-secondary)]">{component.label}</span>
+                            <span className="shrink-0 font-mono tabular-nums text-[var(--text-secondary)]">{formatScore(value)}</span>
+                          </div>
+                          <div className="h-1 overflow-hidden rounded-full bg-white/[0.07]">
+                            <div className="h-full bg-[#D4AF37]" style={{ width: `${pct.toFixed(1)}%` }} />
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              </>
+            ) : (
+              <div className="rounded-md border border-[#D4AF37]/20 bg-[var(--bg-inset)] p-3 space-y-1.5">
+                <div className="flex items-center gap-2">
+                  <Users className="h-4 w-4 text-[var(--accent-gold)]" aria-hidden="true" />
+                  <h2 className="text-xs font-semibold text-[var(--text-primary)]">Company ranking is not active for employees</h2>
+                </div>
+                <p className="text-[11px] leading-relaxed text-[var(--text-muted)]">
+                  You are currently recorded as an employee at TWENTY 8. Your name will enter the company leaderboard after you acquire your first business. Employee progress remains in the Personal Profile and TXT Career modules.
+                </p>
+              </div>
+            )}
+          </div>
+
+          {/* Rival Intelligence Activity */}
+          <div className={(mobileTab === 'activity' ? 'block ' : 'hidden ') + (intelTab === 'activity' ? 'lg:block' : 'lg:hidden') + ' space-y-2'}>
+            <div className="flex items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[var(--text-primary)]">
+                <Swords className="h-3.5 w-3.5 text-[var(--accent-gold)]" aria-hidden="true" />
+                Rival intelligence activity
+              </span>
+              <span className="text-[9.5px] text-[var(--text-muted)]">Latest decisions</span>
+            </div>
+            <div className="max-h-[380px] overflow-y-auto space-y-1.5 pr-1">
+              {latestActions.map(({ rival, activity }) => {
+                const profile = RIVAL_PROFILES.find((item) => item.id === rival.id);
+                const simSec = rival.lastActionSimSeconds ?? 0;
+                const intelligence = profile
+                  ? getRivalCompetitiveIntelligence(rival, profile, playerMasteryMetrics)
+                  : null;
+                return (
+                  <article key={rival.id} className="flex gap-2 rounded-md border border-white/[0.06] bg-[var(--bg-inset)] p-2">
+                    <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded border border-[#D4AF37]/20 bg-[#D4AF37]/[0.06]">
+                      <Zap className="h-3 w-3 text-[var(--accent-gold)]" aria-hidden="true" />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="truncate text-[11px] font-medium text-[var(--text-primary)]">{profile?.name ?? rival.id}</span>
+                        <span className="shrink-0 font-mono text-[9.5px] tabular-nums text-[var(--text-muted)]">
+                          {simSec > 0 ? `T+${formatDuration(Math.round(simSec))}` : 'Initial'}
+                        </span>
+                      </div>
+                      <p className="mt-0.5 text-[10px] leading-snug text-[var(--text-muted)] line-clamp-2">{activity}</p>
+                      {intelligence && (
+                        <div className="mt-1 flex items-center justify-between gap-2 border-t border-white/[0.05] pt-1 text-[9px]">
+                          <span className="truncate text-[#E8C875]">{intelligence.specialization} · {intelligence.targetLabel}</span>
+                          <span className="shrink-0 font-mono text-[var(--text-muted)]">{Math.round(intelligence.progressPct)}%</span>
+                        </div>
+                      )}
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+            <div className="flex items-start gap-2 rounded-md border border-white/[0.07] bg-[var(--bg-inset)] px-2.5 py-2">
+              <Sparkles className="mt-0.5 h-3 w-3 shrink-0 text-[var(--accent-gold)]" aria-hidden="true" />
+              <p className="text-[9.5px] leading-snug text-[var(--text-muted)]">
+                Every rival follows a seeded strategic specialization funded by its own simulated balance sheet.
+              </p>
+            </div>
+          </div>
+        </aside>
+      </div>
+
+      <p className="text-center text-[9.5px] text-[var(--text-muted)]">
+        Local Rival League · Rival progress is stored locally in this browser.
+      </p>
+    </div>
+  );
+}

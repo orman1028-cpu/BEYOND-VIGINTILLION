@@ -1,0 +1,153 @@
+name: GitHub Pages Deployment
+
+on:
+  push:
+    branches:
+      - main
+      - feat/premium-living-ui-refinement
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: github-pages-deploy-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-deploy:
+    if: github.ref == 'refs/heads/main' || github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
+    name: Build, verify, and publish production Pages
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout application source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install dependencies
+        run: |
+          if [ -f package-lock.json ]; then
+            npm ci
+          else
+            npm install --no-package-lock
+          fi
+
+      - name: Select isolated GitHub Pages target
+        id: pages-target
+        shell: bash
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          BRANCH="${HEAD_REF:-$REF_NAME}"
+          if [ "$BRANCH" = "main" ]; then
+            echo "directory=Beyond-Vigintillion" >> "$GITHUB_OUTPUT"
+            echo "base_path=/Beyond-Vigintillion/" >> "$GITHUB_OUTPUT"
+            echo "label=production" >> "$GITHUB_OUTPUT"
+          else
+            echo "directory=Beyond-Vigintillion-preview" >> "$GITHUB_OUTPUT"
+            echo "base_path=/Beyond-Vigintillion-preview/" >> "$GITHUB_OUTPUT"
+            echo "label=preview" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build for organization GitHub Pages subpath
+        run: npm run build
+        env:
+          GITHUB_PAGES: 'true'
+          GITHUB_PAGES_BASE_PATH: ${{ steps.pages-target.outputs.base_path }}
+
+      - name: Verify PWA manifest and offline shell
+        run: npm run verify:pwa
+
+      - name: Install Playwright for branch preview capture
+        if: github.event_name == 'push' && github.ref == 'refs/heads/feat/premium-living-ui-refinement'
+        run: |
+          npm install --no-save --no-package-lock playwright
+          npx playwright install --with-deps chromium
+
+      - name: Prepare branch preview server
+        if: github.event_name == 'push' && github.ref == 'refs/heads/feat/premium-living-ui-refinement'
+        env:
+          PAGES_BASE_PATH: ${{ steps.pages-target.outputs.base_path }}
+        run: |
+          set -euo pipefail
+          PREVIEW_ROOT=/tmp/bv-pages-preview
+          PREVIEW_PATH="${PAGES_BASE_PATH%/}"
+          mkdir -p "$PREVIEW_ROOT$PREVIEW_PATH"
+          cp -a dist/. "$PREVIEW_ROOT$PREVIEW_PATH/"
+          npm run preview -- --host 127.0.0.1 --port 4173 --strictPort --outDir "$PREVIEW_ROOT" > /tmp/bv-pages-preview.log 2>&1 &
+          for attempt in $(seq 1 60); do
+            if curl --fail --silent "http://127.0.0.1:4173$PREVIEW_PATH/" > /dev/null; then
+              exit 0
+            fi
+            sleep 1
+          done
+          cat /tmp/bv-pages-preview.log
+          exit 1
+
+      - name: Capture Phase 4 route screenshots and gallery
+        if: github.event_name == 'push' && github.ref == 'refs/heads/feat/premium-living-ui-refinement'
+        env:
+          PAGES_BASE_PATH: ${{ steps.pages-target.outputs.base_path }}
+          PHASE4_VISUAL_DIR: dist/visual-audit
+        run: |
+          PREVIEW_PATH="${PAGES_BASE_PATH%/}"
+          BASE_URL="http://127.0.0.1:4173$PREVIEW_PATH" node --import tsx scripts/phase4-visual-audit.mjs
+          mkdir -p "/tmp/bv-pages-preview$PREVIEW_PATH/visual-audit"
+          cp -a dist/visual-audit/. "/tmp/bv-pages-preview$PREVIEW_PATH/visual-audit/"
+
+      - name: Detect Pages deployment credential
+        id: pages-auth
+        shell: bash
+        env:
+          PAGES_DEPLOY_TOKEN: ${{ secrets.PAGES_DEPLOY_TOKEN }}
+        run: |
+          if [ -n "$PAGES_DEPLOY_TOKEN" ]; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "available=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Checkout organization Pages repository
+        if: github.event_name != 'pull_request' && steps.pages-auth.outputs.available == 'true'
+        uses: actions/checkout@v4
+        with:
+          repository: Beyond-Vigintillion/beyond-vigintillion.github.io
+          ref: main
+          path: pages-site
+          token: ${{ secrets.PAGES_DEPLOY_TOKEN }}
+          persist-credentials: true
+
+      - name: Publish app to isolated Pages directory
+        if: github.event_name != 'pull_request' && steps.pages-auth.outputs.available == 'true'
+        shell: bash
+        env:
+          PAGES_DIR: ${{ steps.pages-target.outputs.directory }}
+          PAGES_LABEL: ${{ steps.pages-target.outputs.label }}
+        run: |
+          set -euo pipefail
+          mkdir -p "pages-site/$PAGES_DIR"
+          rsync -a --delete dist/ "pages-site/$PAGES_DIR/"
+          git -C pages-site config user.name "github-actions[bot]"
+          git -C pages-site config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git -C pages-site add -- "$PAGES_DIR"
+          if git -C pages-site diff --cached --quiet; then
+            echo "No Pages content changes to publish."
+          else
+            git -C pages-site commit -m "deploy(app): publish Beyond Vigintillion $PAGES_LABEL ${GITHUB_SHA::12}"
+            git -C pages-site push origin HEAD:main
+          fi
+
+      - name: Report missing Pages deployment credential
+        if: github.event_name != 'pull_request' && steps.pages-auth.outputs.available != 'true'
+        run: |
+          echo "::notice::Build passed, but publication was skipped. Add a fine-grained token as repository secret PAGES_DEPLOY_TOKEN with Contents: Read and write access to Beyond-Vigintillion/beyond-vigintillion.github.io."

@@ -1,0 +1,440 @@
+{
+  "schemaVersion": 1,
+  "inventorySnapshotId": "BV-WORLD-INVENTORY-PHASE4-2026-12-31",
+  "snapshotDate": "2026-12-31",
+  "dataCoverageStatus": "partial",
+  "sourceSnapshot": "docs/world-inventory/global-enterprise-world-asset-inventory-manifest.json",
+  "sourceSnapshotId": "BV-WORLD-INVENTORY-PHASE3-2026-12-31",
+  "sourceKbliFile": "docs/reference-data/global_sector_master_inventory_kbli_2025.csv",
+  "sourceKbliBlobSha": "9ea8152afc4aec9522e68d52cb3345923611af8a",
+  "population": {
+    "enterprises": 500,
+    "businessUnits": 500,
+    "primaryOperatingSites": 500,
+    "facilities": 1000,
+    "buildings": 1000,
+    "physicalFloors": 11115,
+    "modeledGrossFloorAreaM2": "58947378",
+    "distinctActivityCodes": 301,
+    "assetTypes": 122,
+    "physicalAssetArchetypesInKbli": 115,
+    "physicalAssetArchetypesIncluded": 102,
+    "physicalAssetArchetypesUsedInPhase4": 91,
+    "componentOnlyAssetTypes": 20,
+    "assetInstances": 8440,
+    "facilitiesWithAssetInstances": 1000,
+    "assetComponentBomLines": 29376
+  },
+  "registryFiles": [
+    {
+      "path": "docs/world-inventory/global_operating_sites.csv",
+      "rowCount": 500,
+      "format": "UTF-8 CSV",
+      "evidenceStatus": "modeled"
+    },
+    {
+      "path": "docs/world-inventory/global_facilities.csv",
+      "rowCount": 1000,
+      "format": "UTF-8 CSV",
+      "evidenceStatus": "modeled"
+    },
+    {
+      "path": "docs/world-inventory/global_buildings.csv",
+      "rowCount": 1000,
+      "format": "UTF-8 CSV",
+      "evidenceStatus": "modeled"
+    },
+    {
+      "path": "docs/world-inventory/global_building_floors_part_01.csv",
+      "rowCount": 2779,
+      "format": "UTF-8 CSV",
+      "evidenceStatus": "modeled"
+    },
+    {
+      "path": "docs/world-inventory/global_building_floors_part_02.csv",
+      "rowCount": 2779,
+      "format": "UTF-8 CSV",
+      "evidenceStatus": "modeled"
+    },
+    {
+      "path": "docs/world-inventory/global_building_floors_part_03.csv",
+      "rowCount": 2779,
+      "format": "UTF-8 CSV",
+      "evidenceStatus": "modeled"
+    },
+    {
+      "path": "docs/world-inventory/global_building_floors_part_04.csv",
+      "rowCount": 2778,
+      "format": "UTF-8 CSV",
+      "evidenceStatus": "modeled"
+    },
+    {
+      "path": "docs/world-inventory/global_asset_types.csv",
+      "rowCount": 122,
+      "format": "UTF-8 CSV",
+      "evidenceStatus": "modeled",
+      "registry": "assetTypes"
+    },
+    {
+      "path": "docs/world-inventory/global_asset_instances_part_01.csv",
+      "rowCount": 1320,
+      "format": "UTF-8 CSV",
+      "evidenceStatus": "modeled",
+      "registry": "assetInstances"
+    },
+    {
+      "path": "docs/world-inventory/global_asset_instances_part_02.csv",
+      "rowCount": 1341,
+      "format": "UTF-8 CSV",
+      "evidenceStatus": "modeled",
+      "registry": "assetInstances"
+    },
+    {
+      "path": "docs/world-inventory/global_asset_instances_part_03.csv",
+      "rowCount": 1343,
+      "format": "UTF-8 CSV",
+      "evidenceStatus": "modeled",
+      "registry": "assetInstances"
+    },
+    {
+      "path": "docs/world-inventory/global_asset_instances_part_04.csv",
+      "rowCount": 1340,
+      "format": "UTF-8 CSV",
+      "evidenceStatus": "modeled",
+      "registry": "assetInstances"
+    },
+    {
+      "path": "docs/world-inventory/global_asset_instances_part_05.csv",
+      "rowCount": 1343,
+      "format": "UTF-8 CSV",
+      "evidenceStatus": "modeled",
+      "registry": "assetInstances"
+    },
+    {
+      "path": "docs/world-inventory/global_asset_instances_part_06.csv",
+      "rowCount": 1343,
+      "format": "UTF-8 CSV",
+      "evidenceStatus": "modeled",
+      "registry": "assetInstances"
+    },
+    {
+      "path": "docs/world-inventory/global_asset_instances_part_07.csv",
+      "rowCount": 410,
+      "format": "UTF-8 CSV",
+      "evidenceStatus": "modeled",
+      "registry": "assetInstances"
+    },
+    {
+      "path": "docs/world-inventory/global_asset_component_boms_part_01.csv",
+      "rowCount": 1099,
+      "format": "UTF-8 CSV",
+      "evidenceStatus": "modeled",
+      "registry": "assetComponentBoms"
+    },
+    {
+      "path": "docs/world-inventory/global_asset_component_boms_part_02.csv",
+      "rowCount": 1088,
+      "format": "UTF-8 CSV",
+      "evidenceStatus": "modeled",
+      "registry": "assetComponentBoms"
+    },
+    {
+      "path": "docs/world-inventory/global_asset_component_boms_part_03.csv",
+      "rowCount": 1105,
+      "format": "UTF-8 CSV",
+      "evidenceStatus": "modeled",
+      "registry": "assetComponentBoms"
+    },
+    {
+      "path": "docs/world-inventory/global_asset_component_boms_part_04.csv",
+      "rowCount": 1110,
+      "format": "UTF-8 CSV",
+      "evidenceStatus": "modeled",
+      "registry": "assetComponentBoms"
+    },
+    {
+      "path": "docs/world-inventory/global_asset_component_boms_part_05.csv",
+      "rowCount": 1108,
+      "format": "UTF-8 CSV",
+      "evidenceStatus": "modeled",
+      "registry": "assetComponentBoms"
+    },
+    {
+      "path": "docs/world-inventory/global_asset_component_boms_part_06.csv",
+      "rowCount": 1110,
+      "format": "UTF-8 CSV",
+      "evidenceStatus": "modeled",
+      "registry": "assetComponentBoms"
+    },
+    {
+      "path": "docs/world-inventory/global_asset_component_boms_part_07.csv",
+      "rowCount": 1105,
+      "format": "UTF-8 CSV",
+      "evidenceStatus": "modeled",
+      "registry": "assetComponentBoms"
+    },
+    {
+      "path": "docs/world-inventory/global_asset_component_boms_part_08.csv",
+      "rowCount": 1113,
+      "format": "UTF-8 CSV",
+      "evidenceStatus": "modeled",
+      "registry": "assetComponentBoms"
+    },
+    {
+      "path": "docs/world-inventory/global_asset_component_boms_part_09.csv",
+      "rowCount": 1107,
+      "format": "UTF-8 CSV",
+      "evidenceStatus": "modeled",
+      "registry": "assetComponentBoms"
+    },
+    {
+      "path": "docs/world-inventory/global_asset_component_boms_part_10.csv",
+      "rowCount": 1103,
+      "format": "UTF-8 CSV",
+      "evidenceStatus": "modeled",
+      "registry": "assetComponentBoms"
+    },
+    {
+      "path": "docs/world-inventory/global_asset_component_boms_part_11.csv",
+      "rowCount": 1114,
+      "format": "UTF-8 CSV",
+      "evidenceStatus": "modeled",
+      "registry": "assetComponentBoms"
+    },
+    {
+      "path": "docs/world-inventory/global_asset_component_boms_part_12.csv",
+      "rowCount": 1104,
+      "format": "UTF-8 CSV",
+      "evidenceStatus": "modeled",
+      "registry": "assetComponentBoms"
+    },
+    {
+      "path": "docs/world-inventory/global_asset_component_boms_part_13.csv",
+      "rowCount": 1109,
+      "format": "UTF-8 CSV",
+      "evidenceStatus": "modeled",
+      "registry": "assetComponentBoms"
+    },
+    {
+      "path": "docs/world-inventory/global_asset_component_boms_part_14.csv",
+      "rowCount": 1111,
+      "format": "UTF-8 CSV",
+      "evidenceStatus": "modeled",
+      "registry": "assetComponentBoms"
+    },
+    {
+      "path": "docs/world-inventory/global_asset_component_boms_part_15.csv",
+      "rowCount": 1108,
+      "format": "UTF-8 CSV",
+      "evidenceStatus": "modeled",
+      "registry": "assetComponentBoms"
+    },
+    {
+      "path": "docs/world-inventory/global_asset_component_boms_part_16.csv",
+      "rowCount": 1106,
+      "format": "UTF-8 CSV",
+      "evidenceStatus": "modeled",
+      "registry": "assetComponentBoms"
+    },
+    {
+      "path": "docs/world-inventory/global_asset_component_boms_part_17.csv",
+      "rowCount": 1108,
+      "format": "UTF-8 CSV",
+      "evidenceStatus": "modeled",
+      "registry": "assetComponentBoms"
+    },
+    {
+      "path": "docs/world-inventory/global_asset_component_boms_part_18.csv",
+      "rowCount": 1109,
+      "format": "UTF-8 CSV",
+      "evidenceStatus": "modeled",
+      "registry": "assetComponentBoms"
+    },
+    {
+      "path": "docs/world-inventory/global_asset_component_boms_part_19.csv",
+      "rowCount": 1107,
+      "format": "UTF-8 CSV",
+      "evidenceStatus": "modeled",
+      "registry": "assetComponentBoms"
+    },
+    {
+      "path": "docs/world-inventory/global_asset_component_boms_part_20.csv",
+      "rowCount": 1112,
+      "format": "UTF-8 CSV",
+      "evidenceStatus": "modeled",
+      "registry": "assetComponentBoms"
+    },
+    {
+      "path": "docs/world-inventory/global_asset_component_boms_part_21.csv",
+      "rowCount": 1106,
+      "format": "UTF-8 CSV",
+      "evidenceStatus": "modeled",
+      "registry": "assetComponentBoms"
+    },
+    {
+      "path": "docs/world-inventory/global_asset_component_boms_part_22.csv",
+      "rowCount": 1112,
+      "format": "UTF-8 CSV",
+      "evidenceStatus": "modeled",
+      "registry": "assetComponentBoms"
+    },
+    {
+      "path": "docs/world-inventory/global_asset_component_boms_part_23.csv",
+      "rowCount": 1109,
+      "format": "UTF-8 CSV",
+      "evidenceStatus": "modeled",
+      "registry": "assetComponentBoms"
+    },
+    {
+      "path": "docs/world-inventory/global_asset_component_boms_part_24.csv",
+      "rowCount": 1108,
+      "format": "UTF-8 CSV",
+      "evidenceStatus": "modeled",
+      "registry": "assetComponentBoms"
+    },
+    {
+      "path": "docs/world-inventory/global_asset_component_boms_part_25.csv",
+      "rowCount": 1108,
+      "format": "UTF-8 CSV",
+      "evidenceStatus": "modeled",
+      "registry": "assetComponentBoms"
+    },
+    {
+      "path": "docs/world-inventory/global_asset_component_boms_part_26.csv",
+      "rowCount": 1110,
+      "format": "UTF-8 CSV",
+      "evidenceStatus": "modeled",
+      "registry": "assetComponentBoms"
+    },
+    {
+      "path": "docs/world-inventory/global_asset_component_boms_part_27.csv",
+      "rowCount": 587,
+      "format": "UTF-8 CSV",
+      "evidenceStatus": "modeled",
+      "registry": "assetComponentBoms"
+    }
+  ],
+  "modelPolicies": {
+    "site": "One primary headquarters/operations site per enterprise, city/country only.",
+    "facilities": "Select up to two facility archetypes per unit from the pinned KBLI activity row.",
+    "building": "One individual building per modeled facility; building archetype selected from linked KBLI candidates.",
+    "floors": "One row per above-ground floor, deterministic archetype-specific floor-count model.",
+    "grossFloorArea": "Modeled floor plate × modeled above-ground floor count.",
+    "landArea": "Modeled 2.0 × building footprint; not a survey.",
+    "financialData": "No installed capacity, commissioning date, historical cost, replacement cost, market valuation, depreciation, annual OPEX, cash, revenue, legal title or player/company asset ownership is inferred.",
+    "assetTypes": "Catalog physical archetype labels from the pinned KBLI 2025 physical_asset_archetypes field plus 20 modeled non-serialized engineering component types. Manufacturer and model are intentionally unspecified.",
+    "assetInstances": "For every Phase 3 facility, use its linked five-digit KBLI activity's physical archetypes. Generate deterministic individual units per facility/archetype; attach each instance to the facility and Phase 3 building. All evidence is modeled, origin is prebuilt_world_stock, status operational only when the facility baseline is active, player access locked and condition unknown.",
+    "componentBoms": "Attach category-specific engineering BOM templates to eligible asset instances. BOM rows reference component asset types and decimal-string quantities; installedComponentAssetInstanceId is null so components are not double-counted as separate instances.",
+    "nonPhysicalExclusions": {
+      "buildings": "Already represented by the separate buildings registry.",
+      "institutional facilities": "Already represented in the facility registry.",
+      "inventory": "Operating stock and consumables, not fixed physical assets.",
+      "household inventory": "Operating stock and consumables, not fixed physical assets.",
+      "capital instruments": "Financial instruments, not physical assets.",
+      "financial portfolios": "Financial holdings, not physical assets.",
+      "land titles": "Legal property rights, not physical assets.",
+      "leasehold interests": "Contractual property rights, not physical assets.",
+      "content rights": "Intangible rights, not physical assets.",
+      "production software": "Intangible software, not physical assets.",
+      "professional software": "Intangible software, not physical assets.",
+      "software ip": "Intellectual property, not physical assets.",
+      "technical ip": "Intellectual property, not physical assets."
+    }
+  },
+  "initialEconomicState": {
+    "playerPersonalCash": {
+      "amountDecimal": "0",
+      "currencyCode": "USD"
+    },
+    "aggregateCompanyCash": {
+      "amountDecimal": "0",
+      "currencyCode": "USD"
+    },
+    "aggregateCompanyRecognizedRevenue": {
+      "amountDecimal": "0",
+      "currencyCode": "USD"
+    },
+    "freeCompanyEndowment": {
+      "amountDecimal": "0",
+      "currencyCode": "USD"
+    }
+  },
+  "deferredRegistries": [
+    "capacities",
+    "costHistory",
+    "valuationHistory",
+    "operatingCostModels",
+    "ownershipHistory"
+  ],
+  "validation": {
+    "result": "PASS",
+    "validatedAt": "2026-12-31T00:00:00+08:00",
+    "checks": [
+      "All 1000 Phase 3 facilities map to one pinned KBLI 2025 activity and at least one included physical asset archetype.",
+      "All 8440 asset instances reference an existing asset type, Phase 3 facility and Phase 3 building.",
+      "All asset type, instance and BOM identifiers are unique and all generated records are explicitly modeled.",
+      "All 29376 BOM rows reference an existing parent instance and component-only asset type; quantities use canonical non-negative decimal strings.",
+      "BOM component quantities remain type-level and are not separately serialized as asset instances.",
+      "All player access remains locked; no asset ownership or financial value is recorded.",
+      "Player personal cash, aggregate company cash, aggregate company recognized revenue and free company endowment remain exactly zero."
+    ],
+    "uniqueAssetTypeIds": 122,
+    "uniqueAssetInstanceIds": 8440,
+    "uniqueBomIds": 29376,
+    "facilitiesWithoutAssetInstances": 0
+  },
+  "scopeExclusions": [
+    {
+      "archetype": "buildings",
+      "reason": "Already represented by the separate buildings registry."
+    },
+    {
+      "archetype": "institutional facilities",
+      "reason": "Already represented in the facility registry."
+    },
+    {
+      "archetype": "inventory",
+      "reason": "Operating stock and consumables, not fixed physical assets."
+    },
+    {
+      "archetype": "household inventory",
+      "reason": "Operating stock and consumables, not fixed physical assets."
+    },
+    {
+      "archetype": "capital instruments",
+      "reason": "Financial instruments, not physical assets."
+    },
+    {
+      "archetype": "financial portfolios",
+      "reason": "Financial holdings, not physical assets."
+    },
+    {
+      "archetype": "land titles",
+      "reason": "Legal property rights, not physical assets."
+    },
+    {
+      "archetype": "leasehold interests",
+      "reason": "Contractual property rights, not physical assets."
+    },
+    {
+      "archetype": "content rights",
+      "reason": "Intangible rights, not physical assets."
+    },
+    {
+      "archetype": "production software",
+      "reason": "Intangible software, not physical assets."
+    },
+    {
+      "archetype": "professional software",
+      "reason": "Intangible software, not physical assets."
+    },
+    {
+      "archetype": "software ip",
+      "reason": "Intellectual property, not physical assets."
+    },
+    {
+      "archetype": "technical ip",
+      "reason": "Intellectual property, not physical assets."
+    }
+  ]
+}

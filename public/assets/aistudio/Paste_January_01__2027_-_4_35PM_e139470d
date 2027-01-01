@@ -1,0 +1,1035 @@
+MASTER INSTRUCTION
+
+BEYOND VIGINTILLION
+
+TWENTY 8 CORPORATE WORKFORCE — POLICY-TO-ENGINE IMPLEMENTATION DIRECTIVE
+
+Project: Beyond Vigintillion
+Organization: TWENTY 8 (TXT)
+Reference Document: TWENTY_8_Corporate_Workforce_and_Multiple_Income_Blueprint_v1.0.md
+Execution Role: Principal Systems Architect, Enterprise HRIS Engineer, Economic Simulation Engineer, Causal Engine Architect, Financial Systems Engineer.
+Execution Mode: Deep Analysis → Architecture Mapping → Business Logic Engineering → Engine Integration → Implementation → Certification.
+
+---
+
+1. PRIMARY MANDATE
+
+You are instructed to study the uploaded document:
+
+"TWENTY_8_Corporate_Workforce_and_Multiple_Income_Blueprint_v1.0.md"
+
+This document contains the Corporate Workforce & Multiple Income Policy Blueprint for TWENTY 8 within Beyond Vigintillion.
+
+Your task is to translate its policies, requirements, constraints, workflows, and economic principles into executable software logic.
+
+Do not treat this assignment as a documentation-only task.
+
+Do not merely summarize the uploaded file.
+
+You must transform the documented business policies into actual system behavior through:
+
+1. Domain models.
+2. Business rules.
+3. State machines.
+4. Calculation engines.
+5. Causal relationship engines.
+6. Workforce simulation logic.
+7. Payroll and compensation engines.
+8. Multiple-income engines.
+9. Business ownership engines.
+10. Corporate accounting integrations.
+11. Event-driven orchestration.
+12. Validation and authorization rules.
+13. Deterministic economic transitions.
+14. End-to-end test scenarios.
+
+The final objective is to make TWENTY 8 operate as a functioning simulated corporation rather than a collection of disconnected UI modules.
+
+2. DOCUMENT STUDY REQUIREMENTS
+
+Read the entire uploaded Markdown document, including:
+
+- Executive Summary.
+- All 14 main chapters.
+- All tables.
+- All appendices A–E.
+- Legal and regulatory references.
+- Employment lifecycle.
+- Compensation and payroll architecture.
+- Workforce management.
+- Multiple income policy.
+- Business ownership.
+- Restaurant accounting.
+- Resignation and offboarding.
+- Corporate governance.
+- Database and system architecture.
+- End-to-end testing requirements.
+- Implementation roadmap.
+- Additional editorial analysis.
+
+Do not skip tables, footnotes, appendices, or technical details.
+
+Create a requirement extraction matrix.
+
+For each requirement, identify:
+
+Field| Description
+Requirement ID| Unique identifier
+Source Location| Chapter, subsection, or appendix
+Policy| Original documented rule
+Domain| HR, payroll, accounting, business, etc.
+Trigger| Event that activates the rule
+Preconditions| Conditions that must be satisfied
+Business Logic| Executable decision or calculation
+State Transition| Resulting state change
+Financial Effect| Ledger or cash impact
+Dependencies| Other modules or engines
+Validation| How correctness is tested
+Implementation Status| Existing, missing, partial, or defective
+
+No requirement may disappear during translation from documentation into code.
+
+3. POLICY INTERPRETATION AND AUTHORITY
+
+Distinguish three categories of information.
+
+A. Canonical Economic Rules
+
+These are already established principles of Beyond Vigintillion and must be preserved.
+
+B. TWENTY 8 Policy Blueprint
+
+These are documented requirements and proposed operational policies for the simulated corporation.
+
+C. Configurable Parameters
+
+These include salary amounts, salary bands, bonus rates, shift configurations, leave accrual rates, promotion thresholds, and other values that still require configuration or owner ratification.
+
+Do not silently convert proposed parameters into immutable rules.
+
+Do not invent undocumented salary amounts, promotion thresholds, or financial values.
+
+Create a configuration layer for values that may change without requiring changes to the entire application.
+
+Legal references in the document are jurisdiction-specific. Do not apply Indonesian employment rules indiscriminately to simulated workplaces in other countries.
+
+4. EXISTING SYSTEM AUDIT — BEFORE IMPLEMENTATION
+
+Before modifying any code, inspect the complete existing Beyond Vigintillion architecture.
+
+Audit:
+
+- Junior Employee Profile.
+- TWENTY 8 Career.
+- Employment Management.
+- Workforce Management.
+- Attendance.
+- Scheduling and Shifts.
+- Leave & Absence.
+- Overtime.
+- Payroll.
+- Performance Management.
+- Career Progression.
+- Achievement System.
+- AI Rival System.
+- Player Economic Profile.
+- Personal Savings.
+- Business Ownership.
+- Restaurant Operations.
+- Corporate Revenue & Economics Engine.
+- Corporate Accounting.
+- Financial Ledger.
+- Executive Profile.
+- Company Creation.
+- Leaderboard.
+- Offline Storage and Synchronization.
+
+Determine what already works, what is incomplete, what is disconnected, and what is duplicated.
+
+Inspect frontend, backend, Supabase schema, RLS, RPCs, database functions, migrations, hooks, services, event handlers, and financial transaction pathways.
+
+Do not create parallel implementations of existing functionality.
+
+Do not rebuild a working engine simply because a different architecture appears more convenient.
+
+Reuse existing authoritative services and canonical records.
+
+Produce an architecture dependency map before implementation.
+
+5. CORE ENGINE ARCHITECTURE
+
+Translate the policy document into the following integrated engine architecture.
+
+These are logical responsibilities. They do not automatically require separate services, microservices, databases, or tables. Reuse the existing architecture wherever possible.
+
+ENGINE 01 — Employment Lifecycle Engine
+
+Responsible for the complete employment relationship.
+
+Implement:
+
+- Recruitment.
+- Job Offer.
+- Employment Letter.
+- Offer Acceptance.
+- Preboarding.
+- Onboarding.
+- Active Employment.
+- Contract Changes.
+- Career Movement.
+- Resignation.
+- Contract Expiration.
+- Termination.
+- Offboarding.
+
+Maintain an authoritative employment state machine.
+
+Example states:
+
+"CANDIDATE → OFFERED → ACCEPTED → PREHIRE → ACTIVE → NOTICE_PERIOD → OFFBOARDING → RESIGNED"
+
+Additional branches must handle offer withdrawal, rejection, early release, contract expiry, and applicable termination procedures.
+
+Important:
+
+Accepting an employment offer must not automatically mean that employment has already started.
+
+The effective employment start date must control employee activation, work schedules, entitlements, and payroll eligibility.
+
+ENGINE 02 — Junior Employee Profile Engine
+
+Implement a dynamic employee identity and career profile.
+
+The profile must derive its information from authoritative employment and career records.
+
+Manage:
+
+- Employee Identity.
+- Employee ID.
+- Employment Status.
+- Department.
+- Position.
+- Career Level.
+- Contract.
+- Work Schedule.
+- Compensation.
+- Attendance.
+- Leave Balance.
+- Overtime History.
+- Performance.
+- Training.
+- Achievements.
+- Promotion History.
+- Payroll History.
+
+Maintain strict separation between:
+
+1. Junior Employee Profile.
+2. Player Economic Profile.
+3. Executive Profile.
+
+An employee must not automatically become an executive simply by obtaining a senior job title.
+
+ENGINE 03 — Workforce Scheduling Engine
+
+Calculate and manage workforce availability.
+
+Implement:
+
+- Working Hours.
+- Fixed Schedule.
+- Flexible Schedule.
+- Hybrid Schedule.
+- Fixed Shift.
+- Rotating Shift.
+- Night Shift.
+- Weekend Shift.
+- Rest Period.
+- Break Scheduling.
+- Shift Assignment.
+- Workforce Coverage.
+- Shift Handover.
+
+Use the documented 40-hour weekly work pattern as the proposed baseline, subject to configurable job family and jurisdiction rules.
+
+Prevent overlapping shifts and invalid work schedules.
+
+The engine must understand that operating hours of a business are not necessarily identical to an individual employee's working hours.
+
+ENGINE 04 — Attendance & Time Engine
+
+Process work-time records.
+
+Implement:
+
+- Clock In.
+- Clock Out.
+- Break Start.
+- Break End.
+- Late Arrival.
+- Early Departure.
+- Missing Attendance.
+- Attendance Exceptions.
+- Time Correction.
+- Manager Approval.
+
+Attendance is an input to reliability, payroll, and scheduling calculations.
+
+It must not become the sole determinant of professional performance.
+
+Every correction must be traceable.
+
+ENGINE 05 — Leave & Absence Engine
+
+Implement entitlement and absence management.
+
+Support:
+
+- Annual Leave.
+- Sick Leave.
+- Emergency Leave.
+- Personal Leave.
+- Maternity Leave.
+- Paternity Leave.
+- Bereavement Leave.
+- Unpaid Leave.
+- Other Configured Leave.
+
+Implement:
+
+- Accrual.
+- Eligibility.
+- Balance.
+- Request.
+- Approval.
+- Rejection.
+- Cancellation.
+- Leave Ledger.
+- Payroll Interaction.
+
+Do not reduce leave balances before the relevant approval or authoritative transaction.
+
+Prevent negative balances unless the applicable policy explicitly permits them.
+
+ENGINE 06 — Overtime Calculation Engine
+
+Calculate authorized overtime.
+
+Inputs:
+
+- Employee Contract.
+- Applicable Jurisdiction.
+- Working Schedule.
+- Approved Time Records.
+- Overtime Approval.
+- Applicable Rate Configuration.
+
+Outputs:
+
+- Eligible Overtime Hours.
+- Overtime Compensation.
+- Payroll Items.
+- Corporate Labor Expense.
+
+Keep overtime independent from Performance Points and ordinary gameplay achievements.
+
+ENGINE 07 — Total Compensation & Payroll Engine
+
+Implement the complete compensation lifecycle.
+
+Components may include:
+
+- Base Salary.
+- Fixed Allowances.
+- Variable Allowances.
+- Shift Allowance.
+- Night Shift Allowance.
+- Overtime Pay.
+- Performance Bonus.
+- Annual Bonus.
+- Equity Awards.
+- Employee Benefits.
+- Statutory Deductions.
+- Authorized Deductions.
+
+Implement the payroll pipeline:
+
+"PERIOD_SETUP → TIME_VALIDATION → CALCULATION → REVIEW → APPROVAL → PAYMENT → PAYSLIP → LEDGER_POSTING → RECONCILIATION"
+
+Distinguish:
+
+- Gross Compensation.
+- Net Pay.
+- Cash Disbursement.
+- Payroll Liability.
+- Employer Labor Expense.
+- Non-cash Equity Compensation.
+
+Use idempotency to prevent duplicate payments.
+
+A payroll calculation must not automatically create money.
+
+A payment must be supported by a valid funding source, approval, and ledger transaction.
+
+ENGINE 08 — Performance & Competency Engine
+
+Evaluate employees based on:
+
+- Output.
+- Delivery.
+- Quality.
+- Reliability.
+- Safety.
+- Collaboration.
+- Competency.
+- Conduct.
+- Learning Progress.
+- Leadership.
+
+Attendance can contribute to reliability, but cannot replace actual work-performance evidence.
+
+Support weekly coaching, quarterly reviews, and annual compensation/career reviews as configurable policy cycles.
+
+Performance Points are non-monetary indicators.
+
+Never treat Performance Points as USD or monetary assets.
+
+ENGINE 09 — Career Progression Engine
+
+Evaluate eligibility for promotion.
+
+Use:
+
+- Current Career Level.
+- Competency Requirements.
+- Performance History.
+- Experience.
+- Leadership Evidence.
+- Training.
+- Department Structure.
+- Available Position.
+- Organizational Needs.
+
+Support promotion, lateral movement, position changes, and compensation adjustments.
+
+A promotion must produce an auditable, effective-dated career event.
+
+Do not award automatic promotion solely because of elapsed time or accumulated money.
+
+ENGINE 10 — Multiple Income Sources Engine
+
+Support concurrent economic activities.
+
+Possible income sources:
+
+- Employment Salary.
+- Restaurant Owner Distribution.
+- Rental Income.
+- Investment Income.
+- Freelance Income.
+- Creator Income.
+- Other Valid Economic Activities.
+
+Every source must preserve:
+
+- Source Identity.
+- Beneficial Owner.
+- Economic Entity.
+- Income Classification.
+- Transaction Origin.
+- Accounting Period.
+- Ledger Reference.
+- Tax/Obligation Classification where applicable.
+
+Consolidate economic information at Player Economic Profile level without combining the underlying ledgers.
+
+ENGINE 11 — Business Ownership & Conflict Engine
+
+Allow an active employee to own an independent business.
+
+Employee status and business ownership status must coexist.
+
+Implement:
+
+- Ownership Registration.
+- Ownership Percentage.
+- Beneficial Ownership.
+- Business Disclosure.
+- Management Control.
+- Conflict Assessment.
+- Conflict Mitigation.
+- Vendor Relationship Review.
+- Business Activity Review.
+
+Model conflict levels using the documented Green, Amber, and Red classifications.
+
+Do not prohibit ordinary non-competing business ownership by default.
+
+Do not allow unauthorized use of employer data, resources, confidential information, or procurement authority for private gain.
+
+ENGINE 12 — Restaurant Operations & Accounting Engine
+
+Integrate restaurant ownership with the economic system.
+
+Model the full restaurant operating cycle:
+
+"CUSTOMER_SALE → RESTAURANT_REVENUE → COGS → LABOR_EXPENSE → OPERATING_EXPENSE → TAX_AND_OBLIGATION → NET_RESULT → RETAINED_EARNINGS / OWNER_DISTRIBUTION"
+
+Support:
+
+- Owner-Operated.
+- Manager-Operated.
+- Autonomous Business.
+
+The selected mode must affect management costs, staffing requirements, operational decisions, and business performance.
+
+The same revenue must never be recorded twice.
+
+Revenue, profit, retained earnings, and owner distributions are distinct accounting concepts.
+
+ENGINE 13 — Resignation & Offboarding Engine
+
+Implement:
+
+- Resignation Request.
+- Resignation Reason.
+- Submission Date.
+- Notice Requirement.
+- Requested Exit Date.
+- Early Release Request.
+- HR Decision.
+- Handover.
+- Asset Clearance.
+- Final Payroll.
+- Contract Settlement.
+- Access Revocation.
+- Historical Record Preservation.
+
+Support separate treatment for:
+
+- Offer Withdrawal Before Start.
+- Resignation After Start.
+- Notice Period.
+- Agreed Early Release.
+- Contract Expiry.
+- Applicable Termination.
+
+A resignation does not terminate business ownership.
+
+A resigned player must retain Personal Savings, restaurant ownership, investments, assets, and legitimate income streams.
+
+6. CAUSAL ENGINE — CAUSE AND EFFECT ORCHESTRATION
+
+Build or integrate these responsibilities into the existing Causal Engine.
+
+The engine must model causal relationships between employee actions, corporate decisions, business operations, economic events, and financial results.
+
+It must not simply trigger arbitrary rewards.
+
+Every causal transition must have:
+
+1. Source Event.
+2. Preconditions.
+3. Validated Input.
+4. Business Rule.
+5. State Transition.
+6. Financial Consequence, if applicable.
+7. Audit Record.
+8. Downstream Events.
+
+Example:
+
+"EMPLOYEE_CLOCK_IN"
+→ Validate Employment Status
+→ Validate Assigned Shift
+→ Record Attendance
+→ Update Reliability Metrics
+→ Update Workforce Records
+
+Notice that this flow does not automatically create money.
+
+Another example:
+
+"PAYROLL_APPROVED"
+→ Validate Payroll Batch
+→ Validate Corporate Funding
+→ Create Payment Instruction
+→ Execute Authorized Financial Transaction
+→ Debit Corporate Cash
+→ Credit Player Personal Savings
+→ Record Payroll Expense
+→ Reconcile Ledger
+→ Mark Payroll Paid
+
+A rejected or unfunded payroll must not produce a successful payment state.
+
+A further example:
+
+"RESTAURANT_PURCHASE_COMPLETED"
+→ Validate Purchase Funding
+→ Record Ownership
+→ Activate Restaurant Entity
+→ Initialize Operating Configuration
+→ Activate Corporate Revenue & Economics Engine
+→ Start Restaurant Operational Cycle
+
+Business activation must not depend on whether the player resigns from TWENTY 8.
+
+6.1 Causal Graph
+
+Map important dependencies using a causal graph.
+
+Examples:
+
+Employment Status
+→ Work Eligibility
+→ Schedule Eligibility
+→ Attendance Eligibility
+→ Payroll Eligibility.
+
+Work Records
+→ Performance Evidence
+→ Evaluation
+→ Promotion Eligibility.
+
+Restaurant Ownership
+→ Restaurant Operations
+→ Revenue
+→ Operating Expenses
+→ Net Result
+→ Retained Earnings
+→ Owner Distribution.
+
+Resignation
+→ Employment Termination Process
+→ Final Payroll
+→ Access Closure.
+
+Resignation must not cause:
+
+Restaurant Ownership Deletion
+Personal Savings Reset
+Investment Liquidation
+Business Shutdown
+Historical Ledger Deletion.
+
+These must be explicit negative causal constraints.
+
+6.2 Event Classification
+
+Distinguish:
+
+- Domain Events.
+- Commands.
+- Queries.
+- Financial Events.
+- Derived Events.
+- Notifications.
+- Audit Events.
+
+Never confuse an intention with a completed transaction.
+
+For example:
+
+"RESIGNATION_REQUESTED" is not "EMPLOYMENT_TERMINATED".
+
+"PAYROLL_CALCULATED" is not "PAYROLL_PAID".
+
+"RESTAURANT_PROFIT_CALCULATED" is not "OWNER_DISTRIBUTION_PAID".
+
+"PROMOTION_ELIGIBILITY_REACHED" is not "PROMOTION_APPROVED".
+
+Every final transition needs the proper validation and authority.
+
+7. DETERMINISTIC CALCULATION ENGINE
+
+All calculations must be reproducible.
+
+Use:
+
+"S(t+1) = F(S(t), A(t), R_v)"
+
+Where:
+
+- S(t): Current authoritative state.
+- A(t): Validated action or event.
+- R_v: Versioned business rules.
+- S(t+1): Resulting state.
+
+All calculations must use:
+
+- Explicit inputs.
+- Versioned rules.
+- Deterministic outputs.
+- Defined rounding.
+- Valid accounting treatment.
+- Idempotency.
+- Auditability.
+
+No arbitrary random rewards.
+
+No arbitrary financial adjustments.
+
+No hidden money creation.
+
+Where randomness is needed for non-financial simulation, it must be explicitly scoped, reproducible, and isolated from authoritative financial calculations.
+
+8. FINANCIAL AND MONETARY INTEGRITY
+
+Preserve all established canonical principles of Beyond Vigintillion.
+
+- Canonical Money Unit: whole USD 1.00.
+- No fractional ledger units.
+- Every monetary transaction has a legitimate origin.
+- Personal Savings is separate from Corporate Revenue.
+- Corporate Cash is separate from Player Cash.
+- Restaurant Revenue is separate from Restaurant Profit.
+- Restaurant Profit is separate from Owner Distribution.
+- Payroll is a corporate expense and payment obligation.
+- Bonus is not a monetary issuance mechanism.
+- Performance Points are not currency.
+- Financial transactions require authorization and reconciliation.
+
+Preserve the established distinction between:
+
+- "BMA_CAPEX_GENESIS"
+- "BMA_OPERATING_ISSUANCE"
+- Restricted Corporate Cap
+- Monetary Issuance Ledger.
+
+Do not modify monetary policy or genesis funding architecture as part of this assignment.
+
+No workforce, payroll, achievement, or restaurant feature may bypass the canonical monetary architecture.
+
+9. CROSS-ENGINE INTEGRATION
+
+Integrate all relevant engines using existing application architecture.
+
+Required integrations:
+
+Source Engine| Target Engine| Expected Effect
+Employment Lifecycle| Employee Profile| Update employment identity
+Workforce Scheduling| Attendance| Validate work schedule
+Attendance| Payroll| Supply approved time data
+Attendance| Performance| Supply reliability evidence
+Leave| Workforce Scheduling| Adjust availability
+Overtime| Payroll| Add approved compensation
+Payroll| Corporate Accounting| Record labor expense and liability
+Payroll Payment| Personal Savings| Credit actual payment
+Performance| Career Progression| Determine promotion eligibility
+Business Ownership| Player Economic Profile| Register ownership
+Restaurant Operations| Corporate Accounting| Record business transactions
+Owner Distribution| Personal Savings| Credit actual owner distribution
+Resignation| Employment Lifecycle| Initiate separation
+Resignation| Restaurant Operations| Preserve independent business operation
+All Relevant Engines| Causal Engine| Process valid downstream events
+
+Preserve existing TWENTY 8 and Beyond Vigintillion ownership rules.
+
+Do not activate Executive Profile merely because the player becomes an employee or manager.
+
+10. DATABASE & SUPABASE IMPLEMENTATION
+
+Use the existing Supabase architecture as the authoritative backend.
+
+Do not migrate to Neon.
+
+Do not create parallel accounts, databases, or payment ledgers.
+
+Audit the current schema before deciding whether new entities or tables are necessary.
+
+Implement only the missing structures.
+
+Requirements:
+
+- Referential integrity.
+- Foreign keys.
+- Unique constraints.
+- Check constraints.
+- RLS.
+- Transaction safety.
+- Idempotency.
+- Audit logs.
+- Indexed query paths.
+- Safe migrations.
+- Backward compatibility.
+
+Financial state changes must be validated server-side.
+
+Never rely on frontend state as the authoritative source of financial truth.
+
+11. OFFLINE-FIRST REQUIREMENTS
+
+Preserve the global offline-first architecture.
+
+When offline:
+
+- Employee Profile remains accessible from local data.
+- Career data remains readable.
+- Schedules remain accessible.
+- Attendance actions can enter the local outbox.
+- Leave requests can be saved as pending.
+- UI remains coherent.
+- Pending synchronization is clearly indicated.
+
+When online:
+
+- Synchronize through existing mechanisms.
+- Use idempotency keys.
+- Avoid duplicate records.
+- Resolve conflicts according to authoritative server rules.
+- Preserve Supabase as the authority for shared and finalized transactions.
+
+Never show unconfirmed local payroll or business distributions as completed monetary transactions.
+
+12. REQUIRED TEST CASES
+
+Build tests for the following causal and business scenarios.
+
+CASE A — New Employee
+
+Offer Accepted
+→ Prehire
+→ Effective Start Date
+→ Active Employee
+→ Junior Employee Profile Activated.
+
+CASE B — Employee Works Normal Shift
+
+Schedule
+→ Clock In
+→ Break
+→ Work Tasks
+→ Clock Out
+→ Attendance Validation
+→ Performance Evidence.
+
+CASE C — Employee Receives Salary
+
+Approved Work Records
+→ Payroll Calculation
+→ Payroll Approval
+→ Funding Validation
+→ Payment
+→ Personal Savings Credit
+→ Ledger Reconciliation.
+
+CASE D — Employee Owns Restaurant
+
+Active Employment
+→ Restaurant Purchase
+→ Ownership Registration
+→ Restaurant Operations
+→ Revenue
+→ Costs
+→ Profit
+→ Owner Distribution.
+
+Employment must remain active.
+
+CASE E — Employee Operates Multiple Income Sources
+
+Employment Salary
+
++ Restaurant Owner Distribution
++ Investment Income
+  → Consolidated Economic Profile.
+
+Underlying ledgers must remain separate.
+
+CASE F — Employee Requests Immediate Resignation
+
+Active Employment
+→ Resignation Request
+→ Notice Assessment
+→ Early Release Request
+→ Decision
+→ Offboarding
+→ Final Settlement
+→ Resigned.
+
+CASE G — Employee Resigns But Retains Business
+
+Resignation Completed
+→ Employment Inactive
+→ Restaurant Ownership Active
+→ Restaurant Operations Continue
+→ Revenue Continues
+→ Personal Economic Profile Preserved.
+
+CASE H — Payroll Funding Failure
+
+Payroll Calculated
+→ Payment Approval
+→ Insufficient Authorized Funding
+→ Payment Rejected or Deferred
+→ Payroll Liability Remains
+→ No Personal Savings Credit.
+
+CASE I — Duplicate Event
+
+Submit identical payment or payroll event more than once.
+
+Expected:
+
+- Idempotent processing.
+- One valid financial result.
+- No duplicate debit.
+- No duplicate credit.
+
+CASE J — Offline Synchronization
+
+Record attendance offline.
+Reconnect.
+Synchronize.
+Repeat request.
+
+Expected:
+
+- One authoritative attendance record.
+- No duplicate transaction.
+- Audit trail preserved.
+
+13. IMPLEMENTATION DELIVERABLES
+
+Produce these outputs as actual engineering artifacts:
+
+1. Complete Requirement Traceability Matrix.
+2. Existing Architecture Audit.
+3. Gap Analysis.
+4. Domain and Entity Model.
+5. State Machine Definitions.
+6. Causal Dependency Graph.
+7. Engine Responsibility Map.
+8. Business Rule Catalog.
+9. Calculation Specifications.
+10. Database Migration Plan.
+11. Integration Specifications.
+12. Implementation Changes.
+13. Unit and Integration Tests.
+14. End-to-End Tests.
+15. Financial Integrity Report.
+16. Offline Synchronization Report.
+17. Deployment and Production Verification Report.
+
+Every requirement must be mapped to one or more implementation artifacts and tests.
+
+Do not mark a requirement complete merely because a UI element exists.
+
+14. IMPLEMENTATION ORDER
+
+Work in controlled phases:
+
+PHASE 0 — Complete Document & Repository Audit
+
+Read the full document and inspect the existing application.
+
+PHASE 1 — Requirement Traceability & Architecture Mapping
+
+Translate every requirement into domain rules, events, state transitions, and dependencies.
+
+PHASE 2 — Core Employment & Employee Profile
+
+Implement lifecycle and employee profile integrity.
+
+PHASE 3 — Workforce & Compensation
+
+Implement schedules, attendance, leave, overtime, payroll, and performance.
+
+PHASE 4 — Business Ownership & Multiple Income
+
+Implement parallel employment and business ownership, restaurant accounting, and owner distributions.
+
+PHASE 5 — Causal Engine & Economic Integration
+
+Connect all events and state transitions without financial duplication.
+
+PHASE 6 — Resignation & Business Continuity
+
+Implement separation and ensure business independence.
+
+PHASE 7 — Testing, Security & Offline Certification
+
+Validate the entire ecosystem.
+
+PHASE 8 — Production Release
+
+Follow the established Beyond Vigintillion deployment protocol.
+
+Do not implement an entire subsystem without first resolving its dependencies and data ownership.
+
+15. STRICT PROHIBITIONS
+
+Do not:
+
+1. Replace the existing economic architecture.
+2. Create duplicate HR systems.
+3. Create parallel financial ledgers.
+4. Introduce unauthorized monetary issuance.
+5. Treat performance points as money.
+6. Mix corporate and personal cash.
+7. Count restaurant turnover as personal income.
+8. Duplicate salary payments.
+9. Automatically terminate employment when a restaurant is purchased.
+10. Automatically terminate restaurant ownership when employment ends.
+11. Activate Executive Profile prematurely.
+12. Delete historical employment or financial data.
+13. Trust unverified local financial records.
+14. Introduce nondeterministic financial calculations.
+15. Build UI-only implementations for critical engine responsibilities.
+16. Introduce new infrastructure without a demonstrated requirement.
+17. Use Neon.
+18. Create an alternate deployment path.
+19. Use GitHub Actions Free as a mandatory release gate.
+20. Claim Production success without actual Vercel verification.
+
+16. RELEASE PROTOCOL
+
+After implementation:
+
+1. Run TypeScript typecheck.
+2. Run all available tests.
+3. Run integration and E2E tests.
+4. Run production build.
+5. Fix actual code-related failures.
+6. Commit changes.
+7. Push to the repository.
+8. Merge directly into main following the existing repository process.
+9. Allow Vercel Git Integration to build Production.
+10. Verify Production status is READY.
+11. Match the deployment commit SHA with the commit in main.
+12. Open the production URL.
+13. Test the implemented functions on Production.
+14. Report actual deployment evidence.
+
+Do not claim successful deployment before verification.
+
+If any stage fails, report the specific failure and its evidence.
+
+17. FINAL ENGINEERING OBJECTIVE
+
+Transform TWENTY 8 from a basic career feature into a complete, connected, deterministic corporate employment and economic simulation.
+
+The player must be able to:
+
+- Join TWENTY 8 as a junior employee.
+- Sign and activate an employment contract.
+- Work scheduled shifts.
+- Receive legitimate salary payments.
+- Take leave and receive authorized overtime compensation.
+- Develop competencies.
+- Earn promotions.
+- Own and operate a restaurant while remaining employed.
+- Receive income from multiple independent sources.
+- Operate businesses through managers or autonomous systems.
+- Resign through a controlled employment lifecycle.
+- Retain private assets and businesses after resignation.
+- Transition into entrepreneurship without breaking the economic simulation.
+
+All these actions must produce coherent, traceable, and deterministic consequences across the entire Beyond Vigintillion ecosystem.
+
+The ultimate requirement is not merely to implement HR features. It is to create a coherent causal economic system in which employment, businesses, ownership, labor, revenue, expenses, compensation, and personal wealth interact through valid and auditable rules.
+
+Start with full document analysis and repository audit. Continue through implementation, testing, and the established Production release process.
+
+END OF MASTER INSTRUCTION

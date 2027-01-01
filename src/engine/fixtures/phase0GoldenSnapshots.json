@@ -1,0 +1,2042 @@
+{
+  "baselineDate": "2026-12-29",
+  "pinnedTimestampMs": 1735430400000,
+  "saveSchemaVersion": 29,
+  "sectorCount": 15,
+  "businessCount": 92,
+  "supplyChainCount": 8,
+  "portfolios": {
+    "single_business": {
+      "portfolioId": "single_business",
+      "schemaVersion": 29,
+      "cash": "1000000",
+      "totalAssets": "17.25",
+      "totalWealth": "1000017.25",
+      "totalValuation": "17.25",
+      "revenuePerSec": "0",
+      "expensesPerSec": "0.997849462366",
+      "netIncomePerSec": "-0.997849462366",
+      "totalPayrollPerSec": "0.0978494623656",
+      "totalCogsPerSec": "0",
+      "supplyChainRevenuePerSec": "0",
+      "activeSectorCount": 1,
+      "totalBusinessesOwned": 1,
+      "totalUnitsOwned": 1,
+      "workforceRequired": "13",
+      "workforceAssigned": "5",
+      "workforceCoveragePct": 38.4615,
+      "sectors": {
+        "food": {
+          "unlocked": true,
+          "industryLevel": 1,
+          "ownedCompanies": 1,
+          "totalUnits": 1,
+          "revenuePerSec": "0",
+          "expensesPerSec": "0.9",
+          "assetValue": "17.25",
+          "valuation": "17.25"
+        },
+        "retail": {
+          "unlocked": false,
+          "industryLevel": 0,
+          "ownedCompanies": 0,
+          "totalUnits": 0,
+          "revenuePerSec": "0",
+          "expensesPerSec": "0",
+          "assetValue": "0",
+          "valuation": "0"
+        },
+        "services": {
+          "unlocked": false,
+          "industryLevel": 0,
+          "ownedCompanies": 0,
+          "totalUnits": 0,
+          "revenuePerSec": "0",
+          "expensesPerSec": "0",
+          "assetValue": "0",
+          "valuation": "0"
+        },
+        "professional": {
+          "unlocked": false,
+          "industryLevel": 0,
+          "ownedCompanies": 0,
+          "totalUnits": 0,
+          "revenuePerSec": "0",
+          "expensesPerSec": "0",
+          "assetValue": "0",
+          "valuation": "0"
+        },
+        "manufacturing": {
+          "unlocked": false,
+          "industryLevel": 0,
+          "ownedCompanies": 0,
+          "totalUnits": 0,
+          "revenuePerSec": "0",
+          "expensesPerSec": "0",
+          "assetValue": "0",
+          "valuation": "0"
+        },
+        "education_media": {
+          "unlocked": false,
+          "industryLevel": 0,
+          "ownedCompanies": 0,
+          "totalUnits": 0,
+          "revenuePerSec": "0",
+          "expensesPerSec": "0",
+          "assetValue": "0",
+          "valuation": "0"
+        },
+        "realestate": {
+          "unlocked": false,
+          "industryLevel": 0,
+          "ownedCompanies": 0,
+          "totalUnits": 0,
+          "revenuePerSec": "0",
+          "expensesPerSec": "0",
+          "assetValue": "0",
+          "valuation": "0"
+        },
+        "logistics": {
+          "unlocked": false,
+          "industryLevel": 0,
+          "ownedCompanies": 0,
+          "totalUnits": 0,
+          "revenuePerSec": "0",
+          "expensesPerSec": "0",
+          "assetValue": "0",
+          "valuation": "0"
+        },
+        "finance": {
+          "unlocked": false,
+          "industryLevel": 0,
+          "ownedCompanies": 0,
+          "totalUnits": 0,
+          "revenuePerSec": "0",
+          "expensesPerSec": "0",
+          "assetValue": "0",
+          "valuation": "0"
+        },
+        "energy": {
+          "unlocked": false,
+          "industryLevel": 0,
+          "ownedCompanies": 0,
+          "totalUnits": 0,
+          "revenuePerSec": "0",
+          "expensesPerSec": "0",
+          "assetValue": "0",
+          "valuation": "0"
+        },
+        "utilities": {
+          "unlocked": false,
+          "industryLevel": 0,
+          "ownedCompanies": 0,
+          "totalUnits": 0,
+          "revenuePerSec": "0",
+          "expensesPerSec": "0",
+          "assetValue": "0",
+          "valuation": "0"
+        },
+        "tech": {
+          "unlocked": false,
+          "industryLevel": 0,
+          "ownedCompanies": 0,
+          "totalUnits": 0,
+          "revenuePerSec": "0",
+          "expensesPerSec": "0",
+          "assetValue": "0",
+          "valuation": "0"
+        },
+        "healthcare": {
+          "unlocked": false,
+          "industryLevel": 0,
+          "ownedCompanies": 0,
+          "totalUnits": 0,
+          "revenuePerSec": "0",
+          "expensesPerSec": "0",
+          "assetValue": "0",
+          "valuation": "0"
+        },
+        "aerospace": {
+          "unlocked": false,
+          "industryLevel": 0,
+          "ownedCompanies": 0,
+          "totalUnits": 0,
+          "revenuePerSec": "0",
+          "expensesPerSec": "0",
+          "assetValue": "0",
+          "valuation": "0"
+        },
+        "frontier_biotech": {
+          "unlocked": false,
+          "industryLevel": 0,
+          "ownedCompanies": 0,
+          "totalUnits": 0,
+          "revenuePerSec": "0",
+          "expensesPerSec": "0",
+          "assetValue": "0",
+          "valuation": "0"
+        }
+      },
+      "supplyChains": {
+        "food_staples": {
+          "active": true,
+          "warehouseInventory": "0",
+          "retailInventory": "0",
+          "revenuePerSec": "0",
+          "cogsPerSec": "0",
+          "grossProfitPerSec": "0",
+          "inventoryValue": "0",
+          "bottleneck": "empty_inventory"
+        },
+        "hardware_retail": {
+          "active": false,
+          "warehouseInventory": "0",
+          "retailInventory": "0",
+          "revenuePerSec": "0",
+          "cogsPerSec": "0",
+          "grossProfitPerSec": "0",
+          "inventoryValue": "0",
+          "bottleneck": "inactive"
+        },
+        "energy_compute": {
+          "active": false,
+          "warehouseInventory": "0",
+          "retailInventory": "0",
+          "revenuePerSec": "0",
+          "cogsPerSec": "0",
+          "grossProfitPerSec": "0",
+          "inventoryValue": "0",
+          "bottleneck": "inactive"
+        },
+        "healthcare_pharma": {
+          "active": false,
+          "warehouseInventory": "0",
+          "retailInventory": "0",
+          "revenuePerSec": "0",
+          "cogsPerSec": "0",
+          "grossProfitPerSec": "0",
+          "inventoryValue": "0",
+          "bottleneck": "inactive"
+        },
+        "orbital_aerospace": {
+          "active": false,
+          "warehouseInventory": "0",
+          "retailInventory": "0",
+          "revenuePerSec": "0",
+          "cogsPerSec": "0",
+          "grossProfitPerSec": "0",
+          "inventoryValue": "0",
+          "bottleneck": "inactive"
+        },
+        "advisory_talent": {
+          "active": false,
+          "warehouseInventory": "0",
+          "retailInventory": "0",
+          "revenuePerSec": "0",
+          "cogsPerSec": "0",
+          "grossProfitPerSec": "0",
+          "inventoryValue": "0",
+          "bottleneck": "inactive"
+        },
+        "circular_water_waste": {
+          "active": false,
+          "warehouseInventory": "0",
+          "retailInventory": "0",
+          "revenuePerSec": "0",
+          "cogsPerSec": "0",
+          "grossProfitPerSec": "0",
+          "inventoryValue": "0",
+          "bottleneck": "inactive"
+        },
+        "knowledge_media": {
+          "active": false,
+          "warehouseInventory": "0",
+          "retailInventory": "0",
+          "revenuePerSec": "0",
+          "cogsPerSec": "0",
+          "grossProfitPerSec": "0",
+          "inventoryValue": "0",
+          "bottleneck": "inactive"
+        }
+      }
+    },
+    "multi_sector": {
+      "portfolioId": "multi_sector",
+      "schemaVersion": 29,
+      "cash": "250000000",
+      "totalAssets": "5665000252800",
+      "totalWealth": "5665250252800",
+      "totalValuation": "10307661202900",
+      "revenuePerSec": "302400013601",
+      "expensesPerSec": "65642405676.8",
+      "netIncomePerSec": "236757607925",
+      "totalPayrollPerSec": "21168000883.8",
+      "totalCogsPerSec": "305.92",
+      "supplyChainRevenuePerSec": "1039.36",
+      "activeSectorCount": 6,
+      "totalBusinessesOwned": 6,
+      "totalUnitsOwned": 10,
+      "workforceRequired": "132",
+      "workforceAssigned": "3",
+      "workforceCoveragePct": 62.1212,
+      "sectors": {
+        "food": {
+          "unlocked": true,
+          "industryLevel": 2,
+          "ownedCompanies": 1,
+          "totalUnits": 3,
+          "revenuePerSec": "0",
+          "expensesPerSec": "3.58668",
+          "assetValue": "119.900625",
+          "valuation": "119.900625"
+        },
+        "retail": {
+          "unlocked": true,
+          "industryLevel": 2,
+          "ownedCompanies": 1,
+          "totalUnits": 2,
+          "revenuePerSec": "1134",
+          "expensesPerSec": "276.129",
+          "assetValue": "16181.25",
+          "valuation": "31622.928"
+        },
+        "services": {
+          "unlocked": true,
+          "industryLevel": 1,
+          "ownedCompanies": 1,
+          "totalUnits": 2,
+          "revenuePerSec": "8512",
+          "expensesPerSec": "3328.8",
+          "assetValue": "59340",
+          "valuation": "152637.6"
+        },
+        "professional": {
+          "unlocked": true,
+          "industryLevel": 2,
+          "ownedCompanies": 1,
+          "totalUnits": 1,
+          "revenuePerSec": "0",
+          "expensesPerSec": "189.69552",
+          "assetValue": "12360",
+          "valuation": "12360"
+        },
+        "manufacturing": {
+          "unlocked": true,
+          "industryLevel": 2,
+          "ownedCompanies": 1,
+          "totalUnits": 1,
+          "revenuePerSec": "2916",
+          "expensesPerSec": "619.65",
+          "assetValue": "164800",
+          "valuation": "206134.3"
+        },
+        "education_media": {
+          "unlocked": true,
+          "industryLevel": 0,
+          "ownedCompanies": 0,
+          "totalUnits": 0,
+          "revenuePerSec": "0",
+          "expensesPerSec": "0",
+          "assetValue": "0",
+          "valuation": "0"
+        },
+        "realestate": {
+          "unlocked": false,
+          "industryLevel": 0,
+          "ownedCompanies": 0,
+          "totalUnits": 0,
+          "revenuePerSec": "0",
+          "expensesPerSec": "0",
+          "assetValue": "0",
+          "valuation": "0"
+        },
+        "logistics": {
+          "unlocked": false,
+          "industryLevel": 0,
+          "ownedCompanies": 0,
+          "totalUnits": 0,
+          "revenuePerSec": "0",
+          "expensesPerSec": "0",
+          "assetValue": "0",
+          "valuation": "0"
+        },
+        "finance": {
+          "unlocked": false,
+          "industryLevel": 0,
+          "ownedCompanies": 0,
+          "totalUnits": 0,
+          "revenuePerSec": "0",
+          "expensesPerSec": "0",
+          "assetValue": "0",
+          "valuation": "0"
+        },
+        "energy": {
+          "unlocked": false,
+          "industryLevel": 0,
+          "ownedCompanies": 0,
+          "totalUnits": 0,
+          "revenuePerSec": "0",
+          "expensesPerSec": "0",
+          "assetValue": "0",
+          "valuation": "0"
+        },
+        "utilities": {
+          "unlocked": false,
+          "industryLevel": 0,
+          "ownedCompanies": 0,
+          "totalUnits": 0,
+          "revenuePerSec": "0",
+          "expensesPerSec": "0",
+          "assetValue": "0",
+          "valuation": "0"
+        },
+        "tech": {
+          "unlocked": true,
+          "industryLevel": 2,
+          "ownedCompanies": 1,
+          "totalUnits": 1,
+          "revenuePerSec": "302400000000",
+          "expensesPerSec": "44474400000",
+          "assetValue": "5665000000000",
+          "valuation": "10307660800000"
+        },
+        "healthcare": {
+          "unlocked": false,
+          "industryLevel": 0,
+          "ownedCompanies": 0,
+          "totalUnits": 0,
+          "revenuePerSec": "0",
+          "expensesPerSec": "0",
+          "assetValue": "0",
+          "valuation": "0"
+        },
+        "aerospace": {
+          "unlocked": false,
+          "industryLevel": 0,
+          "ownedCompanies": 0,
+          "totalUnits": 0,
+          "revenuePerSec": "0",
+          "expensesPerSec": "0",
+          "assetValue": "0",
+          "valuation": "0"
+        },
+        "frontier_biotech": {
+          "unlocked": false,
+          "industryLevel": 0,
+          "ownedCompanies": 0,
+          "totalUnits": 0,
+          "revenuePerSec": "0",
+          "expensesPerSec": "0",
+          "assetValue": "0",
+          "valuation": "0"
+        }
+      },
+      "supplyChains": {
+        "food_staples": {
+          "active": true,
+          "warehouseInventory": "0",
+          "retailInventory": "0",
+          "revenuePerSec": "111.36",
+          "cogsPerSec": "37.12",
+          "grossProfitPerSec": "74.24",
+          "inventoryValue": "0",
+          "bottleneck": "logistics_limited"
+        },
+        "hardware_retail": {
+          "active": false,
+          "warehouseInventory": "0",
+          "retailInventory": "0",
+          "revenuePerSec": "0",
+          "cogsPerSec": "0",
+          "grossProfitPerSec": "0",
+          "inventoryValue": "0",
+          "bottleneck": "inactive"
+        },
+        "energy_compute": {
+          "active": true,
+          "warehouseInventory": "0",
+          "retailInventory": "0",
+          "revenuePerSec": "0",
+          "cogsPerSec": "0",
+          "grossProfitPerSec": "0",
+          "inventoryValue": "0",
+          "bottleneck": "empty_inventory"
+        },
+        "healthcare_pharma": {
+          "active": false,
+          "warehouseInventory": "0",
+          "retailInventory": "0",
+          "revenuePerSec": "0",
+          "cogsPerSec": "0",
+          "grossProfitPerSec": "0",
+          "inventoryValue": "0",
+          "bottleneck": "inactive"
+        },
+        "orbital_aerospace": {
+          "active": false,
+          "warehouseInventory": "0",
+          "retailInventory": "0",
+          "revenuePerSec": "0",
+          "cogsPerSec": "0",
+          "grossProfitPerSec": "0",
+          "inventoryValue": "0",
+          "bottleneck": "inactive"
+        },
+        "advisory_talent": {
+          "active": true,
+          "warehouseInventory": "0",
+          "retailInventory": "0",
+          "revenuePerSec": "928",
+          "cogsPerSec": "268.8",
+          "grossProfitPerSec": "659.2",
+          "inventoryValue": "0",
+          "bottleneck": "production_limited"
+        },
+        "circular_water_waste": {
+          "active": false,
+          "warehouseInventory": "0",
+          "retailInventory": "0",
+          "revenuePerSec": "0",
+          "cogsPerSec": "0",
+          "grossProfitPerSec": "0",
+          "inventoryValue": "0",
+          "bottleneck": "inactive"
+        },
+        "knowledge_media": {
+          "active": true,
+          "warehouseInventory": "0",
+          "retailInventory": "0",
+          "revenuePerSec": "0",
+          "cogsPerSec": "0",
+          "grossProfitPerSec": "0",
+          "inventoryValue": "0",
+          "bottleneck": "empty_inventory"
+        }
+      }
+    },
+    "food_chain": {
+      "portfolioId": "food_chain",
+      "schemaVersion": 29,
+      "cash": "500000000",
+      "totalAssets": "2530133296.9",
+      "totalWealth": "3030133296.9",
+      "totalValuation": "4937329559.89",
+      "revenuePerSec": "168603605.839",
+      "expensesPerSec": "46675280.3052",
+      "netIncomePerSec": "121928325.534",
+      "totalPayrollPerSec": "11802621.669",
+      "totalCogsPerSec": "123.035724225",
+      "supplyChainRevenuePerSec": "655.188",
+      "activeSectorCount": 4,
+      "totalBusinessesOwned": 9,
+      "totalUnitsOwned": 18,
+      "workforceRequired": "264",
+      "workforceAssigned": "12",
+      "workforceCoveragePct": 93.1818,
+      "sectors": {
+        "food": {
+          "unlocked": true,
+          "industryLevel": 6,
+          "ownedCompanies": 3,
+          "totalUnits": 7,
+          "revenuePerSec": "3394.65114",
+          "expensesPerSec": "1000.01550456",
+          "assetValue": "53314.400625",
+          "valuation": "96417.8420629"
+        },
+        "retail": {
+          "unlocked": true,
+          "industryLevel": 2,
+          "ownedCompanies": 1,
+          "totalUnits": 2,
+          "revenuePerSec": "16524",
+          "expensesPerSec": "3199.824",
+          "assetValue": "194175",
+          "valuation": "434010.168"
+        },
+        "services": {
+          "unlocked": true,
+          "industryLevel": 0,
+          "ownedCompanies": 0,
+          "totalUnits": 0,
+          "revenuePerSec": "0",
+          "expensesPerSec": "0",
+          "assetValue": "0",
+          "valuation": "0"
+        },
+        "professional": {
+          "unlocked": true,
+          "industryLevel": 0,
+          "ownedCompanies": 0,
+          "totalUnits": 0,
+          "revenuePerSec": "0",
+          "expensesPerSec": "0",
+          "assetValue": "0",
+          "valuation": "0"
+        },
+        "manufacturing": {
+          "unlocked": true,
+          "industryLevel": 4,
+          "ownedCompanies": 2,
+          "totalUnits": 4,
+          "revenuePerSec": "5832",
+          "expensesPerSec": "4215.726",
+          "assetValue": "498382.5",
+          "valuation": "582669.48"
+        },
+        "education_media": {
+          "unlocked": false,
+          "industryLevel": 0,
+          "ownedCompanies": 0,
+          "totalUnits": 0,
+          "revenuePerSec": "0",
+          "expensesPerSec": "0",
+          "assetValue": "0",
+          "valuation": "0"
+        },
+        "realestate": {
+          "unlocked": false,
+          "industryLevel": 0,
+          "ownedCompanies": 0,
+          "totalUnits": 0,
+          "revenuePerSec": "0",
+          "expensesPerSec": "0",
+          "assetValue": "0",
+          "valuation": "0"
+        },
+        "logistics": {
+          "unlocked": true,
+          "industryLevel": 6,
+          "ownedCompanies": 3,
+          "totalUnits": 5,
+          "revenuePerSec": "168577200",
+          "expensesPerSec": "34864063.2",
+          "assetValue": "2529380000",
+          "valuation": "4936216462.4"
+        },
+        "finance": {
+          "unlocked": false,
+          "industryLevel": 0,
+          "ownedCompanies": 0,
+          "totalUnits": 0,
+          "revenuePerSec": "0",
+          "expensesPerSec": "0",
+          "assetValue": "0",
+          "valuation": "0"
+        },
+        "energy": {
+          "unlocked": true,
+          "industryLevel": 0,
+          "ownedCompanies": 0,
+          "totalUnits": 0,
+          "revenuePerSec": "0",
+          "expensesPerSec": "0",
+          "assetValue": "0",
+          "valuation": "0"
+        },
+        "utilities": {
+          "unlocked": false,
+          "industryLevel": 0,
+          "ownedCompanies": 0,
+          "totalUnits": 0,
+          "revenuePerSec": "0",
+          "expensesPerSec": "0",
+          "assetValue": "0",
+          "valuation": "0"
+        },
+        "tech": {
+          "unlocked": false,
+          "industryLevel": 0,
+          "ownedCompanies": 0,
+          "totalUnits": 0,
+          "revenuePerSec": "0",
+          "expensesPerSec": "0",
+          "assetValue": "0",
+          "valuation": "0"
+        },
+        "healthcare": {
+          "unlocked": false,
+          "industryLevel": 0,
+          "ownedCompanies": 0,
+          "totalUnits": 0,
+          "revenuePerSec": "0",
+          "expensesPerSec": "0",
+          "assetValue": "0",
+          "valuation": "0"
+        },
+        "aerospace": {
+          "unlocked": false,
+          "industryLevel": 0,
+          "ownedCompanies": 0,
+          "totalUnits": 0,
+          "revenuePerSec": "0",
+          "expensesPerSec": "0",
+          "assetValue": "0",
+          "valuation": "0"
+        },
+        "frontier_biotech": {
+          "unlocked": false,
+          "industryLevel": 0,
+          "ownedCompanies": 0,
+          "totalUnits": 0,
+          "revenuePerSec": "0",
+          "expensesPerSec": "0",
+          "assetValue": "0",
+          "valuation": "0"
+        }
+      },
+      "supplyChains": {
+        "food_staples": {
+          "active": true,
+          "warehouseInventory": "1200",
+          "retailInventory": "450",
+          "revenuePerSec": "655.188",
+          "cogsPerSec": "123.035724225",
+          "grossProfitPerSec": "532.152275775",
+          "inventoryValue": "7425",
+          "bottleneck": "balanced"
+        },
+        "hardware_retail": {
+          "active": false,
+          "warehouseInventory": "0",
+          "retailInventory": "0",
+          "revenuePerSec": "0",
+          "cogsPerSec": "0",
+          "grossProfitPerSec": "0",
+          "inventoryValue": "0",
+          "bottleneck": "inactive"
+        },
+        "energy_compute": {
+          "active": false,
+          "warehouseInventory": "0",
+          "retailInventory": "0",
+          "revenuePerSec": "0",
+          "cogsPerSec": "0",
+          "grossProfitPerSec": "0",
+          "inventoryValue": "0",
+          "bottleneck": "inactive"
+        },
+        "healthcare_pharma": {
+          "active": false,
+          "warehouseInventory": "0",
+          "retailInventory": "0",
+          "revenuePerSec": "0",
+          "cogsPerSec": "0",
+          "grossProfitPerSec": "0",
+          "inventoryValue": "0",
+          "bottleneck": "inactive"
+        },
+        "orbital_aerospace": {
+          "active": false,
+          "warehouseInventory": "0",
+          "retailInventory": "0",
+          "revenuePerSec": "0",
+          "cogsPerSec": "0",
+          "grossProfitPerSec": "0",
+          "inventoryValue": "0",
+          "bottleneck": "inactive"
+        },
+        "advisory_talent": {
+          "active": false,
+          "warehouseInventory": "0",
+          "retailInventory": "0",
+          "revenuePerSec": "0",
+          "cogsPerSec": "0",
+          "grossProfitPerSec": "0",
+          "inventoryValue": "0",
+          "bottleneck": "inactive"
+        },
+        "circular_water_waste": {
+          "active": true,
+          "warehouseInventory": "0",
+          "retailInventory": "0",
+          "revenuePerSec": "0",
+          "cogsPerSec": "0",
+          "grossProfitPerSec": "0",
+          "inventoryValue": "0",
+          "bottleneck": "empty_inventory"
+        },
+        "knowledge_media": {
+          "active": false,
+          "warehouseInventory": "0",
+          "retailInventory": "0",
+          "revenuePerSec": "0",
+          "cogsPerSec": "0",
+          "grossProfitPerSec": "0",
+          "inventoryValue": "0",
+          "bottleneck": "inactive"
+        }
+      }
+    },
+    "finance": {
+      "portfolioId": "finance",
+      "schemaVersion": 29,
+      "cash": "5000000000",
+      "totalAssets": "740221960770000",
+      "totalWealth": "740226960770000",
+      "totalValuation": "2.88215472642e15",
+      "revenuePerSec": "34626709305000",
+      "expensesPerSec": "7946077323800",
+      "netIncomePerSec": "26680631981200",
+      "totalPayrollPerSec": "2423869651350",
+      "totalCogsPerSec": "0",
+      "supplyChainRevenuePerSec": "0",
+      "activeSectorCount": 1,
+      "totalBusinessesOwned": 8,
+      "totalUnitsOwned": 8,
+      "workforceRequired": "112",
+      "workforceAssigned": "0",
+      "workforceCoveragePct": 100,
+      "sectors": {
+        "food": {
+          "unlocked": true,
+          "industryLevel": 0,
+          "ownedCompanies": 0,
+          "totalUnits": 0,
+          "revenuePerSec": "0",
+          "expensesPerSec": "0",
+          "assetValue": "0",
+          "valuation": "0"
+        },
+        "retail": {
+          "unlocked": false,
+          "industryLevel": 0,
+          "ownedCompanies": 0,
+          "totalUnits": 0,
+          "revenuePerSec": "0",
+          "expensesPerSec": "0",
+          "assetValue": "0",
+          "valuation": "0"
+        },
+        "services": {
+          "unlocked": false,
+          "industryLevel": 0,
+          "ownedCompanies": 0,
+          "totalUnits": 0,
+          "revenuePerSec": "0",
+          "expensesPerSec": "0",
+          "assetValue": "0",
+          "valuation": "0"
+        },
+        "professional": {
+          "unlocked": false,
+          "industryLevel": 0,
+          "ownedCompanies": 0,
+          "totalUnits": 0,
+          "revenuePerSec": "0",
+          "expensesPerSec": "0",
+          "assetValue": "0",
+          "valuation": "0"
+        },
+        "manufacturing": {
+          "unlocked": false,
+          "industryLevel": 0,
+          "ownedCompanies": 0,
+          "totalUnits": 0,
+          "revenuePerSec": "0",
+          "expensesPerSec": "0",
+          "assetValue": "0",
+          "valuation": "0"
+        },
+        "education_media": {
+          "unlocked": false,
+          "industryLevel": 0,
+          "ownedCompanies": 0,
+          "totalUnits": 0,
+          "revenuePerSec": "0",
+          "expensesPerSec": "0",
+          "assetValue": "0",
+          "valuation": "0"
+        },
+        "realestate": {
+          "unlocked": false,
+          "industryLevel": 0,
+          "ownedCompanies": 0,
+          "totalUnits": 0,
+          "revenuePerSec": "0",
+          "expensesPerSec": "0",
+          "assetValue": "0",
+          "valuation": "0"
+        },
+        "logistics": {
+          "unlocked": false,
+          "industryLevel": 0,
+          "ownedCompanies": 0,
+          "totalUnits": 0,
+          "revenuePerSec": "0",
+          "expensesPerSec": "0",
+          "assetValue": "0",
+          "valuation": "0"
+        },
+        "finance": {
+          "unlocked": true,
+          "industryLevel": 16,
+          "ownedCompanies": 8,
+          "totalUnits": 8,
+          "revenuePerSec": "34626709305000",
+          "expensesPerSec": "5522207670950",
+          "assetValue": "740221920770000",
+          "valuation": "2.88215472642e15"
+        },
+        "energy": {
+          "unlocked": false,
+          "industryLevel": 0,
+          "ownedCompanies": 0,
+          "totalUnits": 0,
+          "revenuePerSec": "0",
+          "expensesPerSec": "0",
+          "assetValue": "0",
+          "valuation": "0"
+        },
+        "utilities": {
+          "unlocked": false,
+          "industryLevel": 0,
+          "ownedCompanies": 0,
+          "totalUnits": 0,
+          "revenuePerSec": "0",
+          "expensesPerSec": "0",
+          "assetValue": "0",
+          "valuation": "0"
+        },
+        "tech": {
+          "unlocked": false,
+          "industryLevel": 0,
+          "ownedCompanies": 0,
+          "totalUnits": 0,
+          "revenuePerSec": "0",
+          "expensesPerSec": "0",
+          "assetValue": "0",
+          "valuation": "0"
+        },
+        "healthcare": {
+          "unlocked": false,
+          "industryLevel": 0,
+          "ownedCompanies": 0,
+          "totalUnits": 0,
+          "revenuePerSec": "0",
+          "expensesPerSec": "0",
+          "assetValue": "0",
+          "valuation": "0"
+        },
+        "aerospace": {
+          "unlocked": false,
+          "industryLevel": 0,
+          "ownedCompanies": 0,
+          "totalUnits": 0,
+          "revenuePerSec": "0",
+          "expensesPerSec": "0",
+          "assetValue": "0",
+          "valuation": "0"
+        },
+        "frontier_biotech": {
+          "unlocked": false,
+          "industryLevel": 0,
+          "ownedCompanies": 0,
+          "totalUnits": 0,
+          "revenuePerSec": "0",
+          "expensesPerSec": "0",
+          "assetValue": "0",
+          "valuation": "0"
+        }
+      },
+      "supplyChains": {
+        "food_staples": {
+          "active": false,
+          "warehouseInventory": "0",
+          "retailInventory": "0",
+          "revenuePerSec": "0",
+          "cogsPerSec": "0",
+          "grossProfitPerSec": "0",
+          "inventoryValue": "0",
+          "bottleneck": "inactive"
+        },
+        "hardware_retail": {
+          "active": false,
+          "warehouseInventory": "0",
+          "retailInventory": "0",
+          "revenuePerSec": "0",
+          "cogsPerSec": "0",
+          "grossProfitPerSec": "0",
+          "inventoryValue": "0",
+          "bottleneck": "inactive"
+        },
+        "energy_compute": {
+          "active": false,
+          "warehouseInventory": "0",
+          "retailInventory": "0",
+          "revenuePerSec": "0",
+          "cogsPerSec": "0",
+          "grossProfitPerSec": "0",
+          "inventoryValue": "0",
+          "bottleneck": "inactive"
+        },
+        "healthcare_pharma": {
+          "active": false,
+          "warehouseInventory": "0",
+          "retailInventory": "0",
+          "revenuePerSec": "0",
+          "cogsPerSec": "0",
+          "grossProfitPerSec": "0",
+          "inventoryValue": "0",
+          "bottleneck": "inactive"
+        },
+        "orbital_aerospace": {
+          "active": false,
+          "warehouseInventory": "0",
+          "retailInventory": "0",
+          "revenuePerSec": "0",
+          "cogsPerSec": "0",
+          "grossProfitPerSec": "0",
+          "inventoryValue": "0",
+          "bottleneck": "inactive"
+        },
+        "advisory_talent": {
+          "active": true,
+          "warehouseInventory": "0",
+          "retailInventory": "0",
+          "revenuePerSec": "0",
+          "cogsPerSec": "0",
+          "grossProfitPerSec": "0",
+          "inventoryValue": "0",
+          "bottleneck": "empty_inventory"
+        },
+        "circular_water_waste": {
+          "active": false,
+          "warehouseInventory": "0",
+          "retailInventory": "0",
+          "revenuePerSec": "0",
+          "cogsPerSec": "0",
+          "grossProfitPerSec": "0",
+          "inventoryValue": "0",
+          "bottleneck": "inactive"
+        },
+        "knowledge_media": {
+          "active": false,
+          "warehouseInventory": "0",
+          "retailInventory": "0",
+          "revenuePerSec": "0",
+          "cogsPerSec": "0",
+          "grossProfitPerSec": "0",
+          "inventoryValue": "0",
+          "bottleneck": "inactive"
+        }
+      }
+    },
+    "healthcare": {
+      "portfolioId": "healthcare",
+      "schemaVersion": 29,
+      "cash": "2000000000",
+      "totalAssets": "3.30568865812e22",
+      "totalWealth": "3.30568865812e22",
+      "totalValuation": "3.30568865812e22",
+      "revenuePerSec": "0",
+      "expensesPerSec": "5.13709396207e20",
+      "netIncomePerSec": "-5.13709396207e20",
+      "totalPayrollPerSec": "8.46459763418e19",
+      "totalCogsPerSec": "0",
+      "supplyChainRevenuePerSec": "0",
+      "activeSectorCount": 2,
+      "totalBusinessesOwned": 6,
+      "totalUnitsOwned": 12,
+      "workforceRequired": "162",
+      "workforceAssigned": "2",
+      "workforceCoveragePct": 67.9012,
+      "sectors": {
+        "food": {
+          "unlocked": true,
+          "industryLevel": 0,
+          "ownedCompanies": 0,
+          "totalUnits": 0,
+          "revenuePerSec": "0",
+          "expensesPerSec": "0",
+          "assetValue": "0",
+          "valuation": "0"
+        },
+        "retail": {
+          "unlocked": false,
+          "industryLevel": 0,
+          "ownedCompanies": 0,
+          "totalUnits": 0,
+          "revenuePerSec": "0",
+          "expensesPerSec": "0",
+          "assetValue": "0",
+          "valuation": "0"
+        },
+        "services": {
+          "unlocked": false,
+          "industryLevel": 0,
+          "ownedCompanies": 0,
+          "totalUnits": 0,
+          "revenuePerSec": "0",
+          "expensesPerSec": "0",
+          "assetValue": "0",
+          "valuation": "0"
+        },
+        "professional": {
+          "unlocked": false,
+          "industryLevel": 0,
+          "ownedCompanies": 0,
+          "totalUnits": 0,
+          "revenuePerSec": "0",
+          "expensesPerSec": "0",
+          "assetValue": "0",
+          "valuation": "0"
+        },
+        "manufacturing": {
+          "unlocked": false,
+          "industryLevel": 0,
+          "ownedCompanies": 0,
+          "totalUnits": 0,
+          "revenuePerSec": "0",
+          "expensesPerSec": "0",
+          "assetValue": "0",
+          "valuation": "0"
+        },
+        "education_media": {
+          "unlocked": false,
+          "industryLevel": 0,
+          "ownedCompanies": 0,
+          "totalUnits": 0,
+          "revenuePerSec": "0",
+          "expensesPerSec": "0",
+          "assetValue": "0",
+          "valuation": "0"
+        },
+        "realestate": {
+          "unlocked": false,
+          "industryLevel": 0,
+          "ownedCompanies": 0,
+          "totalUnits": 0,
+          "revenuePerSec": "0",
+          "expensesPerSec": "0",
+          "assetValue": "0",
+          "valuation": "0"
+        },
+        "logistics": {
+          "unlocked": false,
+          "industryLevel": 0,
+          "ownedCompanies": 0,
+          "totalUnits": 0,
+          "revenuePerSec": "0",
+          "expensesPerSec": "0",
+          "assetValue": "0",
+          "valuation": "0"
+        },
+        "finance": {
+          "unlocked": false,
+          "industryLevel": 0,
+          "ownedCompanies": 0,
+          "totalUnits": 0,
+          "revenuePerSec": "0",
+          "expensesPerSec": "0",
+          "assetValue": "0",
+          "valuation": "0"
+        },
+        "energy": {
+          "unlocked": false,
+          "industryLevel": 0,
+          "ownedCompanies": 0,
+          "totalUnits": 0,
+          "revenuePerSec": "0",
+          "expensesPerSec": "0",
+          "assetValue": "0",
+          "valuation": "0"
+        },
+        "utilities": {
+          "unlocked": false,
+          "industryLevel": 0,
+          "ownedCompanies": 0,
+          "totalUnits": 0,
+          "revenuePerSec": "0",
+          "expensesPerSec": "0",
+          "assetValue": "0",
+          "valuation": "0"
+        },
+        "tech": {
+          "unlocked": false,
+          "industryLevel": 0,
+          "ownedCompanies": 0,
+          "totalUnits": 0,
+          "revenuePerSec": "0",
+          "expensesPerSec": "0",
+          "assetValue": "0",
+          "valuation": "0"
+        },
+        "healthcare": {
+          "unlocked": true,
+          "industryLevel": 8,
+          "ownedCompanies": 4,
+          "totalUnits": 8,
+          "revenuePerSec": "0",
+          "expensesPerSec": "1.68419865600e17",
+          "assetValue": "1.18615811700e19",
+          "valuation": "1.18615811700e19"
+        },
+        "aerospace": {
+          "unlocked": false,
+          "industryLevel": 0,
+          "ownedCompanies": 0,
+          "totalUnits": 0,
+          "revenuePerSec": "0",
+          "expensesPerSec": "0",
+          "assetValue": "0",
+          "valuation": "0"
+        },
+        "frontier_biotech": {
+          "unlocked": true,
+          "industryLevel": 4,
+          "ownedCompanies": 2,
+          "totalUnits": 4,
+          "revenuePerSec": "0",
+          "expensesPerSec": "4.28895000000e20",
+          "assetValue": "3.29450250000e22",
+          "valuation": "3.29450250000e22"
+        }
+      },
+      "supplyChains": {
+        "food_staples": {
+          "active": false,
+          "warehouseInventory": "0",
+          "retailInventory": "0",
+          "revenuePerSec": "0",
+          "cogsPerSec": "0",
+          "grossProfitPerSec": "0",
+          "inventoryValue": "0",
+          "bottleneck": "inactive"
+        },
+        "hardware_retail": {
+          "active": false,
+          "warehouseInventory": "0",
+          "retailInventory": "0",
+          "revenuePerSec": "0",
+          "cogsPerSec": "0",
+          "grossProfitPerSec": "0",
+          "inventoryValue": "0",
+          "bottleneck": "inactive"
+        },
+        "energy_compute": {
+          "active": false,
+          "warehouseInventory": "0",
+          "retailInventory": "0",
+          "revenuePerSec": "0",
+          "cogsPerSec": "0",
+          "grossProfitPerSec": "0",
+          "inventoryValue": "0",
+          "bottleneck": "inactive"
+        },
+        "healthcare_pharma": {
+          "active": true,
+          "warehouseInventory": "600",
+          "retailInventory": "220",
+          "revenuePerSec": "0",
+          "cogsPerSec": "0",
+          "grossProfitPerSec": "0",
+          "inventoryValue": "14760",
+          "bottleneck": "logistics_limited"
+        },
+        "orbital_aerospace": {
+          "active": false,
+          "warehouseInventory": "0",
+          "retailInventory": "0",
+          "revenuePerSec": "0",
+          "cogsPerSec": "0",
+          "grossProfitPerSec": "0",
+          "inventoryValue": "0",
+          "bottleneck": "inactive"
+        },
+        "advisory_talent": {
+          "active": false,
+          "warehouseInventory": "0",
+          "retailInventory": "0",
+          "revenuePerSec": "0",
+          "cogsPerSec": "0",
+          "grossProfitPerSec": "0",
+          "inventoryValue": "0",
+          "bottleneck": "inactive"
+        },
+        "circular_water_waste": {
+          "active": true,
+          "warehouseInventory": "0",
+          "retailInventory": "0",
+          "revenuePerSec": "0",
+          "cogsPerSec": "0",
+          "grossProfitPerSec": "0",
+          "inventoryValue": "0",
+          "bottleneck": "empty_inventory"
+        },
+        "knowledge_media": {
+          "active": false,
+          "warehouseInventory": "0",
+          "retailInventory": "0",
+          "revenuePerSec": "0",
+          "cogsPerSec": "0",
+          "grossProfitPerSec": "0",
+          "inventoryValue": "0",
+          "bottleneck": "inactive"
+        }
+      }
+    },
+    "aerospace": {
+      "portfolioId": "aerospace",
+      "schemaVersion": 29,
+      "cash": "50000000000",
+      "totalAssets": "2.08348871354e26",
+      "totalWealth": "2.08348871354e26",
+      "totalValuation": "3.75302429719e27",
+      "revenuePerSec": "6.64130528215e25",
+      "expensesPerSec": "8.17213601498e24",
+      "netIncomePerSec": "5.82409168065e25",
+      "totalPayrollPerSec": "4.64891369750e24",
+      "totalCogsPerSec": "5981.27544154",
+      "supplyChainRevenuePerSec": "102973",
+      "activeSectorCount": 1,
+      "totalBusinessesOwned": 6,
+      "totalUnitsOwned": 6,
+      "workforceRequired": "96",
+      "workforceAssigned": "0",
+      "workforceCoveragePct": 100,
+      "sectors": {
+        "food": {
+          "unlocked": true,
+          "industryLevel": 0,
+          "ownedCompanies": 0,
+          "totalUnits": 0,
+          "revenuePerSec": "0",
+          "expensesPerSec": "0",
+          "assetValue": "0",
+          "valuation": "0"
+        },
+        "retail": {
+          "unlocked": false,
+          "industryLevel": 0,
+          "ownedCompanies": 0,
+          "totalUnits": 0,
+          "revenuePerSec": "0",
+          "expensesPerSec": "0",
+          "assetValue": "0",
+          "valuation": "0"
+        },
+        "services": {
+          "unlocked": false,
+          "industryLevel": 0,
+          "ownedCompanies": 0,
+          "totalUnits": 0,
+          "revenuePerSec": "0",
+          "expensesPerSec": "0",
+          "assetValue": "0",
+          "valuation": "0"
+        },
+        "professional": {
+          "unlocked": false,
+          "industryLevel": 0,
+          "ownedCompanies": 0,
+          "totalUnits": 0,
+          "revenuePerSec": "0",
+          "expensesPerSec": "0",
+          "assetValue": "0",
+          "valuation": "0"
+        },
+        "manufacturing": {
+          "unlocked": false,
+          "industryLevel": 0,
+          "ownedCompanies": 0,
+          "totalUnits": 0,
+          "revenuePerSec": "0",
+          "expensesPerSec": "0",
+          "assetValue": "0",
+          "valuation": "0"
+        },
+        "education_media": {
+          "unlocked": false,
+          "industryLevel": 0,
+          "ownedCompanies": 0,
+          "totalUnits": 0,
+          "revenuePerSec": "0",
+          "expensesPerSec": "0",
+          "assetValue": "0",
+          "valuation": "0"
+        },
+        "realestate": {
+          "unlocked": false,
+          "industryLevel": 0,
+          "ownedCompanies": 0,
+          "totalUnits": 0,
+          "revenuePerSec": "0",
+          "expensesPerSec": "0",
+          "assetValue": "0",
+          "valuation": "0"
+        },
+        "logistics": {
+          "unlocked": false,
+          "industryLevel": 0,
+          "ownedCompanies": 0,
+          "totalUnits": 0,
+          "revenuePerSec": "0",
+          "expensesPerSec": "0",
+          "assetValue": "0",
+          "valuation": "0"
+        },
+        "finance": {
+          "unlocked": false,
+          "industryLevel": 0,
+          "ownedCompanies": 0,
+          "totalUnits": 0,
+          "revenuePerSec": "0",
+          "expensesPerSec": "0",
+          "assetValue": "0",
+          "valuation": "0"
+        },
+        "energy": {
+          "unlocked": false,
+          "industryLevel": 0,
+          "ownedCompanies": 0,
+          "totalUnits": 0,
+          "revenuePerSec": "0",
+          "expensesPerSec": "0",
+          "assetValue": "0",
+          "valuation": "0"
+        },
+        "utilities": {
+          "unlocked": false,
+          "industryLevel": 0,
+          "ownedCompanies": 0,
+          "totalUnits": 0,
+          "revenuePerSec": "0",
+          "expensesPerSec": "0",
+          "assetValue": "0",
+          "valuation": "0"
+        },
+        "tech": {
+          "unlocked": false,
+          "industryLevel": 0,
+          "ownedCompanies": 0,
+          "totalUnits": 0,
+          "revenuePerSec": "0",
+          "expensesPerSec": "0",
+          "assetValue": "0",
+          "valuation": "0"
+        },
+        "healthcare": {
+          "unlocked": false,
+          "industryLevel": 0,
+          "ownedCompanies": 0,
+          "totalUnits": 0,
+          "revenuePerSec": "0",
+          "expensesPerSec": "0",
+          "assetValue": "0",
+          "valuation": "0"
+        },
+        "aerospace": {
+          "unlocked": true,
+          "industryLevel": 12,
+          "ownedCompanies": 6,
+          "totalUnits": 6,
+          "revenuePerSec": "6.64130528215e25",
+          "expensesPerSec": "3.52322231748e24",
+          "assetValue": "2.08348871354e26",
+          "valuation": "3.75302429719e27"
+        },
+        "frontier_biotech": {
+          "unlocked": false,
+          "industryLevel": 0,
+          "ownedCompanies": 0,
+          "totalUnits": 0,
+          "revenuePerSec": "0",
+          "expensesPerSec": "0",
+          "assetValue": "0",
+          "valuation": "0"
+        }
+      },
+      "supplyChains": {
+        "food_staples": {
+          "active": false,
+          "warehouseInventory": "0",
+          "retailInventory": "0",
+          "revenuePerSec": "0",
+          "cogsPerSec": "0",
+          "grossProfitPerSec": "0",
+          "inventoryValue": "0",
+          "bottleneck": "inactive"
+        },
+        "hardware_retail": {
+          "active": false,
+          "warehouseInventory": "0",
+          "retailInventory": "0",
+          "revenuePerSec": "0",
+          "cogsPerSec": "0",
+          "grossProfitPerSec": "0",
+          "inventoryValue": "0",
+          "bottleneck": "inactive"
+        },
+        "energy_compute": {
+          "active": false,
+          "warehouseInventory": "0",
+          "retailInventory": "0",
+          "revenuePerSec": "0",
+          "cogsPerSec": "0",
+          "grossProfitPerSec": "0",
+          "inventoryValue": "0",
+          "bottleneck": "inactive"
+        },
+        "healthcare_pharma": {
+          "active": false,
+          "warehouseInventory": "0",
+          "retailInventory": "0",
+          "revenuePerSec": "0",
+          "cogsPerSec": "0",
+          "grossProfitPerSec": "0",
+          "inventoryValue": "0",
+          "bottleneck": "inactive"
+        },
+        "orbital_aerospace": {
+          "active": true,
+          "warehouseInventory": "90",
+          "retailInventory": "24",
+          "revenuePerSec": "102973",
+          "cogsPerSec": "5981.27544154",
+          "grossProfitPerSec": "96991.7245585",
+          "inventoryValue": "51300",
+          "bottleneck": "logistics_limited"
+        },
+        "advisory_talent": {
+          "active": false,
+          "warehouseInventory": "0",
+          "retailInventory": "0",
+          "revenuePerSec": "0",
+          "cogsPerSec": "0",
+          "grossProfitPerSec": "0",
+          "inventoryValue": "0",
+          "bottleneck": "inactive"
+        },
+        "circular_water_waste": {
+          "active": false,
+          "warehouseInventory": "0",
+          "retailInventory": "0",
+          "revenuePerSec": "0",
+          "cogsPerSec": "0",
+          "grossProfitPerSec": "0",
+          "inventoryValue": "0",
+          "bottleneck": "inactive"
+        },
+        "knowledge_media": {
+          "active": false,
+          "warehouseInventory": "0",
+          "retailInventory": "0",
+          "revenuePerSec": "0",
+          "cogsPerSec": "0",
+          "grossProfitPerSec": "0",
+          "inventoryValue": "0",
+          "bottleneck": "inactive"
+        }
+      }
+    },
+    "corporate_holding": {
+      "portfolioId": "corporate_holding",
+      "schemaVersion": 29,
+      "cash": "10000000000",
+      "totalAssets": "1.00001032883e20",
+      "totalWealth": "1.00001032893e20",
+      "totalValuation": "1.00004611152e20",
+      "revenuePerSec": "91280222493900",
+      "expensesPerSec": "15449154419700",
+      "netIncomePerSec": "75831068074200",
+      "totalPayrollPerSec": "6389615574560",
+      "totalCogsPerSec": "0",
+      "supplyChainRevenuePerSec": "0",
+      "activeSectorCount": 5,
+      "totalBusinessesOwned": 7,
+      "totalUnitsOwned": 16,
+      "workforceRequired": "233",
+      "workforceAssigned": "0",
+      "workforceCoveragePct": 100,
+      "sectors": {
+        "food": {
+          "unlocked": true,
+          "industryLevel": 3,
+          "ownedCompanies": 1,
+          "totalUnits": 4,
+          "revenuePerSec": "48.72473088",
+          "expensesPerSec": "6.86239412352",
+          "assetValue": "380.13571875",
+          "valuation": "2080.74260718"
+        },
+        "retail": {
+          "unlocked": true,
+          "industryLevel": 3,
+          "ownedCompanies": 1,
+          "totalUnits": 3,
+          "revenuePerSec": "56051.75808",
+          "expensesPerSec": "7022.02936428",
+          "assetValue": "707801.25",
+          "valuation": "2918941.40862"
+        },
+        "services": {
+          "unlocked": false,
+          "industryLevel": 0,
+          "ownedCompanies": 0,
+          "totalUnits": 0,
+          "revenuePerSec": "0",
+          "expensesPerSec": "0",
+          "assetValue": "0",
+          "valuation": "0"
+        },
+        "professional": {
+          "unlocked": true,
+          "industryLevel": 0,
+          "ownedCompanies": 0,
+          "totalUnits": 0,
+          "revenuePerSec": "0",
+          "expensesPerSec": "0",
+          "assetValue": "0",
+          "valuation": "0"
+        },
+        "manufacturing": {
+          "unlocked": false,
+          "industryLevel": 0,
+          "ownedCompanies": 0,
+          "totalUnits": 0,
+          "revenuePerSec": "0",
+          "expensesPerSec": "0",
+          "assetValue": "0",
+          "valuation": "0"
+        },
+        "education_media": {
+          "unlocked": false,
+          "industryLevel": 0,
+          "ownedCompanies": 0,
+          "totalUnits": 0,
+          "revenuePerSec": "0",
+          "expensesPerSec": "0",
+          "assetValue": "0",
+          "valuation": "0"
+        },
+        "realestate": {
+          "unlocked": false,
+          "industryLevel": 0,
+          "ownedCompanies": 0,
+          "totalUnits": 0,
+          "revenuePerSec": "0",
+          "expensesPerSec": "0",
+          "assetValue": "0",
+          "valuation": "0"
+        },
+        "logistics": {
+          "unlocked": true,
+          "industryLevel": 6,
+          "ownedCompanies": 3,
+          "totalUnits": 6,
+          "revenuePerSec": "350437570.56",
+          "expensesPerSec": "45661101.1834",
+          "assetValue": "2899680000",
+          "valuation": "15391234431"
+        },
+        "finance": {
+          "unlocked": true,
+          "industryLevel": 2,
+          "ownedCompanies": 1,
+          "totalUnits": 1,
+          "revenuePerSec": "53568000000000",
+          "expensesPerSec": "5240862000000",
+          "assetValue": "721000000000000",
+          "valuation": "2.91995477759e15"
+        },
+        "energy": {
+          "unlocked": false,
+          "industryLevel": 0,
+          "ownedCompanies": 0,
+          "totalUnits": 0,
+          "revenuePerSec": "0",
+          "expensesPerSec": "0",
+          "assetValue": "0",
+          "valuation": "0"
+        },
+        "utilities": {
+          "unlocked": false,
+          "industryLevel": 0,
+          "ownedCompanies": 0,
+          "totalUnits": 0,
+          "revenuePerSec": "0",
+          "expensesPerSec": "0",
+          "assetValue": "0",
+          "valuation": "0"
+        },
+        "tech": {
+          "unlocked": true,
+          "industryLevel": 2,
+          "ownedCompanies": 1,
+          "totalUnits": 2,
+          "revenuePerSec": "37711872000000",
+          "expensesPerSec": "3818631168000",
+          "assetValue": "310680000000000",
+          "valuation": "1.68998187255e15"
+        },
+        "healthcare": {
+          "unlocked": false,
+          "industryLevel": 0,
+          "ownedCompanies": 0,
+          "totalUnits": 0,
+          "revenuePerSec": "0",
+          "expensesPerSec": "0",
+          "assetValue": "0",
+          "valuation": "0"
+        },
+        "aerospace": {
+          "unlocked": false,
+          "industryLevel": 0,
+          "ownedCompanies": 0,
+          "totalUnits": 0,
+          "revenuePerSec": "0",
+          "expensesPerSec": "0",
+          "assetValue": "0",
+          "valuation": "0"
+        },
+        "frontier_biotech": {
+          "unlocked": false,
+          "industryLevel": 0,
+          "ownedCompanies": 0,
+          "totalUnits": 0,
+          "revenuePerSec": "0",
+          "expensesPerSec": "0",
+          "assetValue": "0",
+          "valuation": "0"
+        }
+      },
+      "supplyChains": {
+        "food_staples": {
+          "active": true,
+          "warehouseInventory": "0",
+          "retailInventory": "0",
+          "revenuePerSec": "0",
+          "cogsPerSec": "0",
+          "grossProfitPerSec": "0",
+          "inventoryValue": "0",
+          "bottleneck": "empty_inventory"
+        },
+        "hardware_retail": {
+          "active": false,
+          "warehouseInventory": "0",
+          "retailInventory": "0",
+          "revenuePerSec": "0",
+          "cogsPerSec": "0",
+          "grossProfitPerSec": "0",
+          "inventoryValue": "0",
+          "bottleneck": "inactive"
+        },
+        "energy_compute": {
+          "active": true,
+          "warehouseInventory": "0",
+          "retailInventory": "0",
+          "revenuePerSec": "0",
+          "cogsPerSec": "0",
+          "grossProfitPerSec": "0",
+          "inventoryValue": "0",
+          "bottleneck": "empty_inventory"
+        },
+        "healthcare_pharma": {
+          "active": false,
+          "warehouseInventory": "0",
+          "retailInventory": "0",
+          "revenuePerSec": "0",
+          "cogsPerSec": "0",
+          "grossProfitPerSec": "0",
+          "inventoryValue": "0",
+          "bottleneck": "inactive"
+        },
+        "orbital_aerospace": {
+          "active": false,
+          "warehouseInventory": "0",
+          "retailInventory": "0",
+          "revenuePerSec": "0",
+          "cogsPerSec": "0",
+          "grossProfitPerSec": "0",
+          "inventoryValue": "0",
+          "bottleneck": "inactive"
+        },
+        "advisory_talent": {
+          "active": false,
+          "warehouseInventory": "0",
+          "retailInventory": "0",
+          "revenuePerSec": "0",
+          "cogsPerSec": "0",
+          "grossProfitPerSec": "0",
+          "inventoryValue": "0",
+          "bottleneck": "inactive"
+        },
+        "circular_water_waste": {
+          "active": false,
+          "warehouseInventory": "0",
+          "retailInventory": "0",
+          "revenuePerSec": "0",
+          "cogsPerSec": "0",
+          "grossProfitPerSec": "0",
+          "inventoryValue": "0",
+          "bottleneck": "inactive"
+        },
+        "knowledge_media": {
+          "active": false,
+          "warehouseInventory": "0",
+          "retailInventory": "0",
+          "revenuePerSec": "0",
+          "cogsPerSec": "0",
+          "grossProfitPerSec": "0",
+          "inventoryValue": "0",
+          "bottleneck": "inactive"
+        }
+      }
+    },
+    "full_portfolio": {
+      "portfolioId": "full_portfolio",
+      "schemaVersion": 29,
+      "cash": "1.00000000000e15",
+      "totalAssets": "8.93079682415e26",
+      "totalWealth": "8.93079682416e26",
+      "totalValuation": "2.06152672174e28",
+      "revenuePerSec": "39159.8768859",
+      "expensesPerSec": "9.91442171202e25",
+      "netIncomePerSec": "-9.91442171202e25",
+      "totalPayrollPerSec": "9.58130610728e25",
+      "totalCogsPerSec": "7943.58931121",
+      "supplyChainRevenuePerSec": "38409.8768859",
+      "activeSectorCount": 15,
+      "totalBusinessesOwned": 92,
+      "totalUnitsOwned": 184,
+      "workforceRequired": "2416",
+      "workforceAssigned": "0",
+      "workforceCoveragePct": 100,
+      "sectors": {
+        "food": {
+          "unlocked": true,
+          "industryLevel": 21,
+          "ownedCompanies": 7,
+          "totalUnits": 14,
+          "revenuePerSec": "0",
+          "expensesPerSec": "14141.8675255",
+          "assetValue": "8050613.2875",
+          "valuation": "185835111.081"
+        },
+        "retail": {
+          "unlocked": true,
+          "industryLevel": 18,
+          "ownedCompanies": 6,
+          "totalUnits": 12,
+          "revenuePerSec": "0",
+          "expensesPerSec": "336073.474984",
+          "assetValue": "220338731.25",
+          "valuation": "5086155692.12"
+        },
+        "services": {
+          "unlocked": true,
+          "industryLevel": 15,
+          "ownedCompanies": 5,
+          "totalUnits": 10,
+          "revenuePerSec": "0",
+          "expensesPerSec": "53722.8601437",
+          "assetValue": "12926097.45",
+          "valuation": "298377610.461"
+        },
+        "professional": {
+          "unlocked": true,
+          "industryLevel": 15,
+          "ownedCompanies": 5,
+          "totalUnits": 10,
+          "revenuePerSec": "0",
+          "expensesPerSec": "672094.213786",
+          "assetValue": "197398782",
+          "valuation": "4556624852.07"
+        },
+        "manufacturing": {
+          "unlocked": true,
+          "industryLevel": 27,
+          "ownedCompanies": 9,
+          "totalUnits": 18,
+          "revenuePerSec": "0",
+          "expensesPerSec": "1377103054.84",
+          "assetValue": "1243907369710",
+          "valuation": "28713547150900"
+        },
+        "education_media": {
+          "unlocked": true,
+          "industryLevel": 15,
+          "ownedCompanies": 5,
+          "totalUnits": 10,
+          "revenuePerSec": "0",
+          "expensesPerSec": "27591429156300",
+          "assetValue": "9.27045013832e15",
+          "valuation": "2.13993030059e17"
+        },
+        "realestate": {
+          "unlocked": true,
+          "industryLevel": 24,
+          "ownedCompanies": 8,
+          "totalUnits": 16,
+          "revenuePerSec": "0",
+          "expensesPerSec": "60411469890.7",
+          "assetValue": "27405152872600",
+          "valuation": "632602690803000"
+        },
+        "logistics": {
+          "unlocked": true,
+          "industryLevel": 24,
+          "ownedCompanies": 8,
+          "totalUnits": 16,
+          "revenuePerSec": "0",
+          "expensesPerSec": "106784447694",
+          "assetValue": "46117146973500",
+          "valuation": "1.06453816927e15"
+        },
+        "finance": {
+          "unlocked": true,
+          "industryLevel": 24,
+          "ownedCompanies": 8,
+          "totalUnits": 16,
+          "revenuePerSec": "0",
+          "expensesPerSec": "6573708068640",
+          "assetValue": "3.17253365946e15",
+          "valuation": "7.32326996664e16"
+        },
+        "energy": {
+          "unlocked": true,
+          "industryLevel": 18,
+          "ownedCompanies": 6,
+          "totalUnits": 12,
+          "revenuePerSec": "0",
+          "expensesPerSec": "3643762739200",
+          "assetValue": "1.81607219356e15",
+          "valuation": "4.19210271032e16"
+        },
+        "utilities": {
+          "unlocked": true,
+          "industryLevel": 12,
+          "ownedCompanies": 4,
+          "totalUnits": 8,
+          "revenuePerSec": "0",
+          "expensesPerSec": "4705654867.6",
+          "assetValue": "1692642906000",
+          "valuation": "39071865859700"
+        },
+        "tech": {
+          "unlocked": true,
+          "industryLevel": 27,
+          "ownedCompanies": 9,
+          "totalUnits": 18,
+          "revenuePerSec": "0",
+          "expensesPerSec": "2.24870468315e17",
+          "assetValue": "1.12619464485e20",
+          "valuation": "2.59963433158e21"
+        },
+        "healthcare": {
+          "unlocked": true,
+          "industryLevel": 12,
+          "ownedCompanies": 4,
+          "totalUnits": 8,
+          "revenuePerSec": "0",
+          "expensesPerSec": "1.05121844886e17",
+          "assetValue": "4.04503283700e19",
+          "valuation": "9.33729021313e20"
+        },
+        "aerospace": {
+          "unlocked": true,
+          "industryLevel": 18,
+          "ownedCompanies": 6,
+          "totalUnits": 12,
+          "revenuePerSec": "0",
+          "expensesPerSec": "3.33087092868e24",
+          "assetValue": "8.92967080186e26",
+          "valuation": "2.06126701919e28"
+        },
+        "frontier_biotech": {
+          "unlocked": true,
+          "industryLevel": 6,
+          "ownedCompanies": 2,
+          "totalUnits": 4,
+          "revenuePerSec": "0",
+          "expensesPerSec": "2.84788722478e20",
+          "assetValue": "1.12349025000e23",
+          "valuation": "2.59339168274e24"
+        }
+      },
+      "supplyChains": {
+        "food_staples": {
+          "active": true,
+          "warehouseInventory": "500",
+          "retailInventory": "180",
+          "revenuePerSec": "0",
+          "cogsPerSec": "0",
+          "grossProfitPerSec": "0",
+          "inventoryValue": "5440",
+          "bottleneck": "logistics_limited"
+        },
+        "hardware_retail": {
+          "active": true,
+          "warehouseInventory": "500",
+          "retailInventory": "180",
+          "revenuePerSec": "0",
+          "cogsPerSec": "0",
+          "grossProfitPerSec": "0",
+          "inventoryValue": "44200",
+          "bottleneck": "logistics_limited"
+        },
+        "energy_compute": {
+          "active": true,
+          "warehouseInventory": "500",
+          "retailInventory": "180",
+          "revenuePerSec": "0",
+          "cogsPerSec": "0",
+          "grossProfitPerSec": "0",
+          "inventoryValue": "81600",
+          "bottleneck": "logistics_limited"
+        },
+        "healthcare_pharma": {
+          "active": true,
+          "warehouseInventory": "500",
+          "retailInventory": "180",
+          "revenuePerSec": "0",
+          "cogsPerSec": "0",
+          "grossProfitPerSec": "0",
+          "inventoryValue": "306000",
+          "bottleneck": "logistics_limited"
+        },
+        "orbital_aerospace": {
+          "active": true,
+          "warehouseInventory": "500",
+          "retailInventory": "180",
+          "revenuePerSec": "0",
+          "cogsPerSec": "0",
+          "grossProfitPerSec": "0",
+          "inventoryValue": "1904000",
+          "bottleneck": "logistics_limited"
+        },
+        "advisory_talent": {
+          "active": true,
+          "warehouseInventory": "500",
+          "retailInventory": "180",
+          "revenuePerSec": "11002.794924",
+          "cogsPerSec": "2247.4595087",
+          "grossProfitPerSec": "8755.33541526",
+          "inventoryValue": "28560",
+          "bottleneck": "balanced"
+        },
+        "circular_water_waste": {
+          "active": true,
+          "warehouseInventory": "500",
+          "retailInventory": "180",
+          "revenuePerSec": "21308.7085608",
+          "cogsPerSec": "4462.2645207",
+          "grossProfitPerSec": "16846.4440401",
+          "inventoryValue": "64600",
+          "bottleneck": "balanced"
+        },
+        "knowledge_media": {
+          "active": true,
+          "warehouseInventory": "500",
+          "retailInventory": "180",
+          "revenuePerSec": "6098.37340113",
+          "cogsPerSec": "1233.86528181",
+          "grossProfitPerSec": "4864.50811932",
+          "inventoryValue": "25840",
+          "bottleneck": "balanced"
+        }
+      }
+    }
+  }
+}

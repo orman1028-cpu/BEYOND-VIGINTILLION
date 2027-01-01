@@ -1,0 +1,930 @@
+BEYOND VIGINTILLION
+
+PHASE 1 EVOLUTION — EXTENSIBLE CAUSAL REGISTRY & AUTONOMOUS WORLD INTERACTION ENGINE
+
+1. MANDAT UTAMA
+
+Lakukan evaluasi, penyempurnaan, dan evolusi arsitektur Causal Logic & Prerequisite Dependency Engine Fase 1 menjadi sistem Extensible Causal Registry Architecture yang:
+
+1. Robust secara arsitektural.
+2. Deterministik dan dapat direproduksi.
+3. Atomic dan aman secara ekonomi.
+4. Modular serta Open-Closed.
+5. End-to-end lintas seluruh modul.
+6. Kontekstual terhadap kondisi dunia.
+7. Autonomous dan event-driven.
+8. Mampu berkembang tanpa memerlukan modifikasi berulang pada inti engine.
+9. Memiliki observability, auditability, dan kemampuan pemulihan.
+10. Membuat dunia simulasi terasa hidup melalui hubungan sebab-akibat yang konsisten.
+
+Jangan menganggap pekerjaan selesai hanya karena registry berhasil dibuat atau tes lama tetap lulus.
+
+Targetnya adalah membangun fondasi kausal yang dapat mengakomodasi modul, fasilitas, layanan, transaksi, interaksi NPC, sistem ekonomi, menu, modal, dan fitur baru tanpa mengorbankan integritas sistem.
+
+Prinsip utama:
+
+«New modules should extend the ecosystem through declarative registration, not by repeatedly modifying the causal engine core.»
+
+Jangan melakukan rewrite total tanpa kebutuhan teknis yang terbukti. Pertahankan implementasi Fase 1 yang sudah valid, kompatibilitas data, dan perilaku sistem yang telah teruji.
+
+---
+
+2. ARSITEKTUR EXTENSIBLE CAUSAL REGISTRY
+
+Bangun satu arsitektur registry yang menjadi sumber definisi kausal seluruh ekosistem.
+
+2.1 Dynamic Causal Module Registry
+
+Setiap modul harus dapat mendaftarkan deklarasi kausalnya sendiri melalui kontrak standar.
+
+Registry wajib mendukung:
+
+- Module identity dan version.
+- Causal domain.
+- Action definitions.
+- Dependency nodes.
+- Dependency edges.
+- Preconditions.
+- Postconditions.
+- Resource requirements.
+- Infrastructure requirements.
+- Compliance requirements.
+- Facility lifecycle evaluators.
+- Action execution handlers.
+- Event subscriptions.
+- Failure definitions.
+- Recovery strategies.
+- UI readiness metadata.
+- Module activation dan deactivation.
+
+Gunakan registrasi deklaratif dan validasi skema.
+
+Modul tidak boleh melakukan mutasi langsung terhadap registry internal.
+
+2.2 Registry Governance
+
+Sediakan mekanisme:
+
+- Duplicate registration detection.
+- Version compatibility validation.
+- Missing dependency detection.
+- Invalid reference detection.
+- Circular dependency detection.
+- Conflicting rule detection.
+- Unregistered action detection.
+- Invalid lifecycle transition detection.
+- Module activation validation.
+- Registry snapshot dan integrity verification.
+
+Registrasi yang tidak valid harus ditolak sebelum modul diaktifkan.
+
+2.3 Open-Closed Architecture
+
+Engine inti harus stabil.
+
+Penambahan modul baru tidak boleh mengharuskan perubahan pada evaluator utama, dependency auditor, lifecycle engine, atau execution gateway selama modul mengikuti kontrak yang sudah tersedia.
+
+Hindari mengganti switch-case statis dengan registry yang secara internal tetap bergantung pada daftar hardcoded.
+
+Gunakan typed contracts, generic handlers, adapter interfaces, dan schema validation.
+
+---
+
+3. GENERIC CAUSAL ACTION & EXECUTION GATEWAY
+
+Bangun satu gateway standar bernama "executeCausalAction".
+
+Seluruh tindakan yang berpotensi mengubah kondisi ekonomi, kepemilikan, sumber daya, fasilitas, layanan, atau status operasional wajib melewati gateway ini.
+
+3.1 Standard Execution Pipeline
+
+Gunakan urutan eksekusi:
+
+1. Receive Action Request.
+2. Validate Actor Identity.
+3. Validate Module Registration.
+4. Resolve Current World Context.
+5. Validate Preconditions.
+6. Validate Infrastructure Availability.
+7. Validate Entity Compliance.
+8. Validate Ownership and Permissions.
+9. Validate Resource Availability.
+10. Validate Financial Constraints.
+11. Validate Dependency Graph.
+12. Validate Idempotency.
+13. Acquire Required Transaction Protection.
+14. Execute Authorized Handler.
+15. Validate Postconditions.
+16. Reconcile Resource and Financial Changes.
+17. Persist Transaction and Audit Records.
+18. Publish Committed Domain Events.
+
+Setiap tahapan harus memiliki kontrak input, output, error, dan tanggung jawab yang jelas.
+
+3.2 Atomic Execution
+
+Kegagalan pada tahap validasi tidak boleh menyebabkan mutasi parsial.
+
+Kegagalan selama eksekusi harus menggunakan mekanisme transaksi dan rollback yang sesuai dengan storage authority.
+
+Ketentuan:
+
+- No partial balance mutation.
+- No accidental resource consumption.
+- No duplicate ownership.
+- No orphaned facility.
+- No incomplete transaction.
+- No duplicate event processing.
+- No inconsistent postconditions.
+
+Gunakan database transaction, locking atau concurrency control yang tepat, idempotency key, dan transactional outbox jika dibutuhkan.
+
+Jangan menganggap validasi frontend sebagai otorisasi transaksi.
+
+3.3 Structured Execution Result
+
+Setiap eksekusi harus menghasilkan hasil terstruktur:
+
+- Action ID.
+- Module ID.
+- Actor ID.
+- Execution status.
+- Current state.
+- Required state.
+- Failed prerequisite.
+- Blocking dependency.
+- Resource shortage.
+- Compliance violation.
+- Recovery recommendation.
+- Transaction reference.
+- Audit reference.
+
+Bedakan kegagalan validasi, konflik transaksi, kegagalan infrastruktur, dan kegagalan internal engine.
+
+---
+
+4. GENERIC FACILITY LIFECYCLE ENGINE
+
+Kembangkan lifecycle engine yang tidak terbatas pada ATM, utilitas, laboratorium, dan bisnis eksisting.
+
+Semua fasilitas masa depan harus menggunakan lifecycle contract yang sama.
+
+4.1 Canonical Lifecycle
+
+Pertahankan tahapan:
+
+"OWNED → BUILT → INSTALLED → CONNECTED → OPERATIONAL → AVAILABLE"
+
+Tambahkan kondisi:
+
+- TEMPORARILY_UNAVAILABLE.
+- DECOMMISSIONED.
+
+Jangan menganggap kepemilikan aset berarti fasilitas sudah dapat digunakan.
+
+4.2 Generic Resource Adapter
+
+Dukung deklarasi kebutuhan:
+
+- ENERGY.
+- WATER.
+- CONNECTIVITY.
+- WORKFORCE.
+- CAPITAL.
+- MATERIALS.
+- LOGISTICS.
+- PERMITS.
+- SECURITY.
+- MAINTENANCE.
+- STORAGE.
+- CUSTOM_CAPABILITIES.
+
+Setiap fasilitas dapat memiliki kombinasi kebutuhan sendiri.
+
+Contoh:
+
+ATM
+
+- Harus dimiliki atau dioperasikan entitas yang sah.
+- Sudah dibangun dan dipasang.
+- Terhubung ke jaringan perbankan.
+- Memiliki suplai listrik.
+- Memiliki uang tunai yang tersedia.
+- Terdaftar dalam sistem bank.
+- Memenuhi compliance.
+
+Pelabuhan
+
+- Infrastruktur selesai dibangun.
+- Terhubung ke jalur transportasi.
+- Memiliki tenaga kerja.
+- Memiliki izin operasional.
+- Memiliki sistem logistik.
+- Memiliki fasilitas bongkar muat.
+- Memiliki konektivitas dengan mitra perdagangan.
+
+Rumah Sakit
+
+- Bangunan siap.
+- Perizinan tersedia.
+- Tenaga medis tersedia.
+- Peralatan berfungsi.
+- Utilitas tersedia.
+- Sistem pelayanan aktif.
+
+Jangan membuat aturan khusus yang harus ditambahkan ke lifecycle core untuk setiap fasilitas baru.
+
+---
+
+5. UNIFIED DEPENDENCY GRAPH
+
+Bangun satu dependency graph gabungan untuk seluruh modul.
+
+Graph harus mampu merepresentasikan:
+
+- Required dependencies.
+- Optional dependencies.
+- Sequential dependencies.
+- Infrastructure dependencies.
+- Financial dependencies.
+- Operational dependencies.
+- Regulatory dependencies.
+- Workforce dependencies.
+- Market dependencies.
+- Temporal dependencies.
+- Capability dependencies.
+
+5.1 Graph Intelligence
+
+Sistem wajib mendeteksi:
+
+- Circular dependency.
+- Broken dependency edge.
+- Missing prerequisite.
+- Unreachable state.
+- Progression deadlock.
+- Invalid dependency order.
+- Hidden cross-module dependency.
+- Dependency conflict.
+- Cascading failure.
+- Unrecoverable dependency chain.
+
+5.2 Runtime Dependency Resolution
+
+Dependency tidak cukup diperiksa ketika aplikasi dimulai.
+
+Engine harus mengevaluasi kembali kondisi aktual saat tindakan dijalankan.
+
+Contoh:
+
+ATM tetap dimiliki pemain, tetapi jaringan telekomunikasi terputus.
+
+Konsekuensinya:
+
+- Status kepemilikan ATM tetap.
+- Infrastruktur fisik tetap ada.
+- Status layanan online berubah.
+- Transfer online menjadi unavailable.
+- Operasi yang tidak membutuhkan jaringan tetap dapat berjalan jika memang didukung desainnya.
+- Ketika jaringan pulih, layanan dapat kembali tersedia setelah seluruh prasyarat terpenuhi.
+
+Jangan menghapus kepemilikan atau mengubah status fasilitas secara keliru hanya karena dependensi sementara terganggu.
+
+---
+
+6. CAUSAL WORLD CONTEXT ENGINE
+
+Bangun "WorldInfrastructureContext" yang dapat menyediakan konteks aktual secara konsisten bagi seluruh modul.
+
+Konteks harus mencakup:
+
+- Electricity availability.
+- Telecommunications availability.
+- Internet connectivity.
+- Water availability.
+- Transportation condition.
+- Logistics capacity.
+- Workforce availability.
+- Market condition.
+- Financial institution status.
+- Regulatory status.
+- Security condition.
+- Environmental condition.
+- Regional condition.
+- Time and operating schedule.
+- Relevant economic indicators.
+
+Konteks harus bersumber dari state simulasi yang otoritatif, bukan nilai acak yang dibuat oleh UI.
+
+Setiap evaluasi harus menggunakan snapshot konteks yang konsisten.
+
+Dukung versi snapshot, timestamp simulasi, dan mekanisme stale-context detection.
+
+---
+
+7. LIVING WORLD & AUTONOMOUS CAUSAL PROPAGATION
+
+Ini adalah bagian penting untuk menciptakan dunia yang terasa hidup.
+
+Jangan membatasi engine pada validasi tombol dan transaksi pemain.
+
+Sistem harus mampu memproses konsekuensi kausal yang terjadi secara otomatis dalam dunia simulasi.
+
+7.1 Event-Driven World Simulation
+
+Setiap perubahan kondisi dunia yang relevan dapat menghasilkan domain event.
+
+Contoh:
+
+- Power outage.
+- Network disruption.
+- Port congestion.
+- Material shortage.
+- Workforce absence.
+- Bank suspension.
+- Regulatory change.
+- Market demand shift.
+- Transportation disruption.
+- Facility maintenance failure.
+
+Event harus memiliki:
+
+- Unique event ID.
+- Source entity.
+- Event type.
+- Timestamp.
+- Previous state.
+- New state.
+- Causal origin.
+- Affected dependencies.
+- Severity.
+- Propagation policy.
+- Recovery condition.
+
+7.2 Causal Propagation
+
+Perubahan harus menghasilkan konsekuensi yang logis, terukur, dan dapat ditelusuri.
+
+Contoh:
+
+Gangguan listrik regional:
+
+1. Pembangkit atau jaringan listrik mengalami gangguan.
+2. Suplai listrik fasilitas terdampak menurun.
+3. Fasilitas yang tidak memiliki backup power dapat berhenti beroperasi.
+4. Layanan yang bergantung pada fasilitas tersebut menjadi unavailable.
+5. Aktivitas produksi terkait dapat menurun.
+6. Ketersediaan barang dapat terpengaruh.
+7. Biaya operasional dapat berubah.
+8. NPC dan perusahaan yang terdampak dapat mengambil keputusan alternatif.
+9. Pemulihan infrastruktur memungkinkan layanan aktif kembali.
+
+Setiap efek harus mengikuti dependency graph dan model ekonomi.
+
+Jangan membuat efek berantai yang tidak memiliki hubungan kausal.
+
+7.3 Bounded Autonomous Processing
+
+Dunia harus terasa hidup tanpa menyebabkan simulasi tidak terkendali.
+
+Implementasikan:
+
+- Event prioritization.
+- Event deduplication.
+- Idempotent event handling.
+- Dependency-based propagation.
+- Simulation tick scheduling.
+- Bounded processing.
+- Retry policy.
+- Dead-letter handling.
+- Recovery and replay.
+- Causal traceability.
+
+Gunakan deterministic rules untuk perubahan state otoritatif.
+
+AI boleh membantu mengambil keputusan dan menghasilkan respons kontekstual, tetapi tidak boleh memodifikasi saldo, kepemilikan, atau state ekonomi secara langsung.
+
+---
+
+8. CONTEXTUAL NPC, BUSINESS & WORLD RESPONSE
+
+Integrasikan causal engine dengan AI dan perilaku NPC.
+
+NPC, bisnis, dan institusi harus merespons kondisi dunia berdasarkan:
+
+- Identitas.
+- Pekerjaan.
+- Kemampuan.
+- Aset.
+- Kondisi finansial.
+- Kebutuhan.
+- Tujuan.
+- Relasi.
+- Lokasi.
+- Informasi yang tersedia.
+- Kondisi infrastruktur.
+- Perubahan pasar.
+- Risiko.
+- Aturan regulasi.
+
+Contoh:
+
+Ketika pelabuhan mengalami gangguan:
+
+- Perusahaan logistik mengevaluasi jalur alternatif.
+- Bisnis terdampak memperkirakan keterlambatan pasokan.
+- Pemasok dapat mengubah jadwal pengiriman.
+- NPC pekerja dapat mengalami perubahan jadwal.
+- Kompetitor dapat mengambil keputusan strategis.
+- Harga dan stok hanya berubah melalui mekanisme pasar yang sah.
+
+Keputusan AI harus tetap tunduk pada kemampuan, sumber daya, informasi, dan batasan ekonomi masing-masing entitas.
+
+Jangan memberikan NPC kemampuan mengetahui informasi yang belum mereka miliki.
+
+Jangan membuat NPC selalu bereaksi terhadap setiap event kecil. Gunakan relevansi, prioritas, biaya keputusan, dan cooldown.
+
+---
+
+9. CROSS-MODULE CAUSAL INTEGRATION
+
+Pastikan seluruh modul menggunakan registry dan execution gateway yang sama.
+
+Lakukan inventarisasi dan integrasi terhadap seluruh modul yang benar-benar tersedia di repository, termasuk:
+
+- Banking.
+- Payments.
+- ATM.
+- Procurement.
+- Business Management.
+- Workforce.
+- Career.
+- Freelance and Creator Economy.
+- Shop and Marketplace.
+- Capital Markets.
+- Investments.
+- Real Estate.
+- Construction.
+- Research and Development.
+- Logistics.
+- Transportation.
+- Infrastructure.
+- Public Services.
+- Compliance.
+- Events and Missions.
+- NPC and Rival Systems.
+
+Daftar ini merupakan cakupan audit, bukan asumsi bahwa seluruh modul sudah tersedia.
+
+Untuk setiap modul, identifikasi:
+
+1. Existing action.
+2. Required prerequisites.
+3. Resource dependencies.
+4. Infrastructure dependencies.
+5. Ownership requirements.
+6. Compliance requirements.
+7. Execution handler.
+8. Postconditions.
+9. Failure behavior.
+10. Event propagation.
+11. UI readiness integration.
+
+Jangan membiarkan modul memiliki aturan kausal tersembunyi yang tidak terdaftar.
+
+---
+
+10. UI CAUSAL READINESS CONTRACT
+
+Bangun kontrak UI standar agar seluruh menu, tombol, modal, panel, dan fitur baru dapat mengakses informasi kesiapan tindakan dari engine.
+
+UI harus dapat mengetahui:
+
+- AVAILABLE.
+- BLOCKED.
+- CONDITIONALLY_AVAILABLE.
+- TEMPORARILY_UNAVAILABLE.
+- REQUIRES_ACTION.
+- REQUIRES_APPROVAL.
+
+Setiap tindakan yang terkunci harus mampu menampilkan:
+
+Why blocked
+Alasan spesifik mengapa tindakan tidak dapat dilakukan.
+
+Missing prerequisites
+Prasyarat yang belum terpenuhi.
+
+Resource requirements
+Sumber daya yang diperlukan dan yang tersedia.
+
+Dependency status
+Fasilitas atau layanan yang sedang bermasalah.
+
+Recovery path
+Langkah konkret untuk mengatasi masalah.
+
+Alternative action
+Alternatif yang benar-benar valid berdasarkan kondisi dunia.
+
+UI Integration Rules
+
+- UI tidak boleh mengimplementasikan ulang business rules.
+- UI tidak boleh menentukan sendiri apakah transaksi diizinkan.
+- UI hanya membaca readiness result dari engine.
+- Status harus diperbarui ketika konteks dunia berubah.
+- Informasi blocker harus konsisten antara UI dan backend.
+- Modal yang dibuka sebelum perubahan kondisi dunia harus melakukan revalidation sebelum eksekusi.
+- Jangan memberikan alternatif yang sebenarnya tidak memenuhi prasyarat.
+
+Tampilan harus kontekstual dengan modul dan kondisi dunia, bukan sekadar menampilkan pesan error generik.
+
+---
+
+11. DETERMINISTIC ECONOMIC INTEGRITY
+
+Pertahankan seluruh prinsip ekonomi kanonis Beyond Vigintillion.
+
+Wajib memastikan:
+
+- No arbitrary money creation.
+- No fabricated gameplay income.
+- No direct LLM financial mutation.
+- No fractional authoritative currency.
+- Exact integer monetary arithmetic.
+- Personal and corporate finances remain segregated.
+- No unauthorized asset transfer.
+- No resource duplication.
+- No hidden balance adjustment.
+- No transaction without audit trail.
+- No inconsistent financial postconditions.
+
+Semua perubahan ekonomi harus mengikuti otoritas dan ledger yang sah.
+
+Causal engine bukan penerbit uang, bukan pengganti accounting engine, dan bukan jalan pintas untuk melewati kontrol keuangan.
+
+---
+
+12. OBSERVABILITY, AUDIT & CAUSAL EXPLANATION
+
+Bangun observability yang memungkinkan developer dan sistem memahami mengapa suatu tindakan berhasil atau gagal.
+
+Setiap keputusan engine harus dapat ditelusuri melalui causal trace.
+
+Causal trace minimal mencatat:
+
+- Initial context.
+- Requested action.
+- Evaluated prerequisites.
+- Dependency chain.
+- Compliance result.
+- Resource result.
+- Decision result.
+- Execution result.
+- Postcondition result.
+- Triggered events.
+- Downstream effects.
+
+Sediakan kemampuan:
+
+- Dependency inspection.
+- Action trace inspection.
+- Event propagation inspection.
+- Failed action diagnosis.
+- Registry health monitoring.
+- Lifecycle state inspection.
+- Replayable deterministic test scenarios.
+
+Jangan menyimpan data sensitif atau payload berlebihan hanya untuk logging.
+
+---
+
+13. SECURITY & FAILURE RESILIENCE
+
+Pastikan sistem tahan terhadap:
+
+- Unauthorized module registration.
+- Forged action requests.
+- Stale context.
+- Concurrent execution.
+- Race conditions.
+- Duplicate requests.
+- Event replay.
+- Partial infrastructure failure.
+- Interrupted execution.
+- Invalid lifecycle transitions.
+- Dependency manipulation.
+- Client-side tampering.
+- AI-generated invalid actions.
+- Offline and online synchronization conflicts.
+
+Semua validasi keamanan dan otorisasi kritis harus dilakukan pada authoritative execution boundary.
+
+Gunakan mekanisme retry yang aman dan jangan mengulang transaksi non-idempotent tanpa proteksi.
+
+---
+
+14. TESTING & VERIFICATION MATRIX
+
+Jangan hanya mempertahankan 601 tes lama. Audit cakupan dan tambahkan pengujian berdasarkan risiko.
+
+Registry Tests
+
+- Register valid module.
+- Reject duplicate module.
+- Reject incompatible version.
+- Reject broken dependency.
+- Detect circular dependency.
+- Activate and deactivate module.
+- Verify registry snapshot.
+
+Execution Tests
+
+- Valid action.
+- Missing prerequisite.
+- Insufficient resource.
+- Invalid ownership.
+- Compliance violation.
+- Concurrent execution.
+- Duplicate request.
+- Mid-execution failure.
+- Postcondition failure.
+- Rollback verification.
+
+Lifecycle Tests
+
+- Valid lifecycle transition.
+- Invalid transition.
+- Temporary outage.
+- Infrastructure recovery.
+- Decommissioning.
+- New facility type registration.
+
+World Simulation Tests
+
+- Infrastructure outage propagation.
+- Market disruption.
+- Workforce shortage.
+- Logistics failure.
+- Cascading dependencies.
+- NPC response.
+- Recovery and replay.
+
+UI Tests
+
+- Readiness display.
+- Blocker explanation.
+- Dynamic state refresh.
+- Stale modal revalidation.
+- Valid alternative actions.
+- Mobile responsiveness.
+- Offline readiness behavior.
+
+Architecture Tests
+
+- No circular imports.
+- No hidden static domain restrictions.
+- No direct bypass of execution gateway.
+- No duplicate business rules in UI.
+- No unregistered causal actions.
+- No dependency deadlocks.
+- No regression in existing modules.
+
+Gunakan unit tests, integration tests, contract tests, property-based tests, scenario tests, concurrency tests, dan end-to-end tests sesuai kebutuhan.
+
+601 tes lama yang lulus bukan pengganti pengujian terhadap kemampuan extensibility baru.
+
+---
+
+15. PERFORMANCE & SCALABILITY
+
+Desain agar registry dapat berkembang tanpa biaya evaluasi yang tidak terkendali.
+
+Wajib mempertimbangkan:
+
+- Registry indexing.
+- Dependency graph caching.
+- Incremental graph validation.
+- Snapshot-based context resolution.
+- Event batching.
+- Selective propagation.
+- Lazy evaluation.
+- Memoization untuk hasil yang aman di-cache.
+- Bounded event processing.
+- Database query optimization.
+- Offline-first compatibility.
+- Memory usage.
+- Supabase egress.
+- Synchronization efficiency.
+
+Jangan mengevaluasi seluruh dunia untuk setiap klik pemain apabila hanya sebagian dependency yang relevan.
+
+Gunakan dependency-aware evaluation dan invalidasi cache berdasarkan perubahan state yang relevan.
+
+Optimasi tidak boleh mengorbankan akurasi kausal.
+
+---
+
+16. OFFLINE-FIRST & DATA CONSISTENCY
+
+Pertahankan arsitektur offline-first.
+
+Saat offline:
+
+- UI tetap berfungsi.
+- Readiness dapat dihitung menggunakan snapshot lokal yang valid.
+- Simulasi lokal dapat berjalan dalam batas otoritas yang diizinkan.
+- Action yang membutuhkan otorisasi server harus ditandai pending atau unavailable sesuai kontraknya.
+- Perubahan tidak boleh dianggap committed sebelum memperoleh otorisasi yang diperlukan.
+- Outbox harus mendukung idempotency dan recovery.
+
+Saat online:
+
+- Sinkronkan perubahan secara terkontrol.
+- Validasi ulang dependency terhadap authoritative state.
+- Tangani konflik secara deterministik.
+- Hindari duplikasi event.
+- Pertahankan audit trail.
+
+Supabase tetap menjadi backend utama. Jangan memperkenalkan database paralel atau sistem identitas baru.
+
+---
+
+17. IMPLEMENTATION STRATEGY
+
+Laksanakan evolusi secara bertahap.
+
+Stage A — Repository Reality Audit
+
+- Periksa implementasi Fase 1 yang sebenarnya.
+- Identifikasi semua domain, action, node, edge, lifecycle evaluator, guard, dan UI integration.
+- Temukan semua hardcoded restrictions.
+- Petakan seluruh modul yang benar-benar ada.
+- Identifikasi titik integrasi dan risiko backward compatibility.
+
+Stage B — Architecture & Contract Design
+
+- Rancang registry contracts.
+- Rancang generic execution gateway.
+- Rancang lifecycle adapters.
+- Rancang event propagation.
+- Rancang UI readiness contract.
+- Rancang migration dan compatibility strategy.
+
+Stage C — Core Evolution
+
+- Implementasikan registry.
+- Implementasikan validation dan graph composition.
+- Implementasikan generic lifecycle.
+- Implementasikan execution gateway.
+- Pertahankan adapter kompatibilitas untuk aksi eksisting.
+
+Stage D — End-to-End Integration
+
+- Migrasikan seluruh action eksisting yang relevan.
+- Integrasikan modul yang selama ini belum menggunakan pipeline.
+- Integrasikan UI readiness.
+- Hubungkan event propagation dengan world simulation.
+- Pastikan tidak ada bypass tersembunyi.
+
+Stage E — Living World Validation
+
+- Uji skenario sebab-akibat lintas modul.
+- Uji cascading failures.
+- Uji NPC dan institusi merespons perubahan dunia.
+- Uji pemulihan infrastruktur.
+- Uji konsistensi ekonomi dan transaksi.
+
+Stage F — Quality Gate
+
+Jalankan:
+
+1. "tsc --noEmit"
+2. Seluruh test yang tersedia.
+3. Test baru untuk registry dan end-to-end integration.
+4. Production build.
+5. Static analysis.
+6. Dependency and circular import checks.
+7. Regression tests.
+8. Runtime/UI verification.
+
+Jika ditemukan kegagalan kode, perbaiki dan ulangi pengujian sebelum merge.
+
+---
+
+18. ACCEPTANCE CRITERIA
+
+Pekerjaan baru boleh dinyatakan selesai apabila:
+
+1. Modul baru dapat mendaftarkan domain dan action tanpa mengedit core engine.
+2. Fasilitas baru dapat mendeklarasikan lifecycle dan resource requirements melalui adapter.
+3. Dependency graph dapat menggabungkan seluruh modul aktif.
+4. Circular dependency dan broken edge dapat terdeteksi.
+5. Seluruh aksi kritis melewati satu execution gateway.
+6. Tidak ada jalur transaksi yang diam-diam melewati causal validation.
+7. Seluruh fasilitas menggunakan lifecycle contract generik.
+8. UI mendapatkan readiness dan blocker dari satu sumber.
+9. Perubahan kondisi dunia menghasilkan konsekuensi kausal yang valid.
+10. NPC dan institusi merespons kondisi dunia sesuai kemampuan dan informasi yang dimiliki.
+11. Seluruh perubahan ekonomi tetap deterministik dan dapat diaudit.
+12. Offline-first tetap berfungsi.
+13. Modul eksisting tetap kompatibel.
+14. Tes lama tetap lulus dan tes baru membuktikan extensibility.
+15. Tidak ada regression pada fitur yang sudah berjalan.
+16. Sistem tetap performant ketika jumlah modul, fasilitas, event, dan dependency meningkat.
+
+---
+
+19. STRICT ENGINEERING RULES
+
+- Jangan mengarang struktur repository, modul, fungsi, atau hasil tes.
+- Jangan menghapus implementasi valid hanya demi menyederhanakan arsitektur.
+- Jangan melakukan rewrite total tanpa bukti kebutuhan.
+- Jangan membuat registry yang sebenarnya masih hardcoded.
+- Jangan membiarkan modul membuat aturan kausal sendiri di luar kontrak.
+- Jangan mengizinkan UI menjadi sumber otorisasi.
+- Jangan mengizinkan AI mengubah state ekonomi secara langsung.
+- Jangan mengorbankan integritas transaksi demi respons UI yang cepat.
+- Jangan membuat event propagation yang menghasilkan infinite loops.
+- Jangan membuat NPC bereaksi secara tidak masuk akal atau mengetahui informasi tersembunyi.
+- Jangan mengorbankan offline-first.
+- Jangan membuat database, authentication, atau deployment architecture paralel.
+- Jangan menambah fitur yang tidak relevan dengan mandat evolusi Fase 1.
+- Jangan mengklaim selesai berdasarkan build saja.
+
+Jika ada keputusan desain yang memengaruhi kontrak inti, backward compatibility, integritas ekonomi, atau arsitektur sistem, dokumentasikan konsekuensinya sebelum implementasi.
+
+---
+
+20. RELEASE GOVERNANCE
+
+Setelah seluruh acceptance criteria terpenuhi:
+
+1. Implementasikan perubahan.
+2. Jalankan typecheck, test, dan build.
+3. Perbaiki seluruh kegagalan yang berasal dari kode.
+4. Commit perubahan.
+5. Push repository.
+6. Merge langsung ke "main".
+7. Biarkan integrasi Git Vercel membangun Production.
+8. Verifikasi Production deployment berstatus READY.
+9. Cocokkan SHA deployment dengan commit pada "main".
+10. Buka URL Production dan uji fitur yang berubah.
+
+GitHub Actions bukan gerbang wajib rilis. Jangan membuat jalur deployment alternatif atau deployment manual untuk menggantikan integrasi Git Vercel.
+
+Jangan mengklaim Production berhasil sebelum diverifikasi.
+
+---
+
+21. FINAL DELIVERABLES
+
+Berikan laporan akhir yang mencakup:
+
+1. Executive Summary.
+2. Repository Reality Audit.
+3. Existing vs Target Architecture.
+4. Registry Contract Design.
+5. Execution Gateway Design.
+6. Lifecycle Engine Design.
+7. Dependency Graph Architecture.
+8. Living World Event Propagation.
+9. NPC and Institutional Context Integration.
+10. Cross-Module Integration Matrix.
+11. UI Readiness Integration.
+12. Security and Economic Integrity Assessment.
+13. Offline-First Compatibility.
+14. Testing Matrix and Actual Results.
+15. Performance Assessment.
+16. Files Changed.
+17. Database or Migration Changes, if any.
+18. Known Limitations.
+19. Production Deployment Evidence.
+
+Untuk setiap temuan, sertakan:
+
+- Finding ID.
+- Module.
+- Root Cause.
+- Severity.
+- Actual Impact.
+- Remediation.
+- Verification Evidence.
+- Status.
+
+Gunakan klasifikasi:
+
+- P0 — Fundamental integrity failure.
+- P1 — Critical system or gameplay failure.
+- P2 — Functional, integration, or reliability issue.
+- P3 — Optimization or maintainability issue.
+
+FINAL DIRECTIVE
+
+Bangun Causal Engine yang bukan sekadar penjaga prasyarat tindakan, melainkan fondasi hukum sebab-akibat seluruh peradaban Beyond Vigintillion.
+
+Dunia harus memiliki hubungan logis antara fasilitas, infrastruktur, tenaga kerja, perusahaan, pasar, institusi, NPC, sumber daya, dan transaksi.
+
+Ketika sesuatu berubah, dunia harus merespons melalui konsekuensi yang masuk akal. Ketika sebuah modul baru hadir, modul tersebut harus dapat menjadi bagian dari ekosistem tanpa membongkar fondasi yang telah ada.
+
+Extensible by design. Deterministic by law. Autonomous by context. Alive through causality.

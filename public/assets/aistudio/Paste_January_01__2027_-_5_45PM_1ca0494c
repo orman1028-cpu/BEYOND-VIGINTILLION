@@ -1,0 +1,1283 @@
+FOLLOW-UP MASTER IMPLEMENTATION DIRECTIVE
+
+BEYOND VIGINTILLION
+
+DUAL-ROLE EMPLOYEE & BUSINESS OWNER — PROFILE ARCHITECTURE, BUSINESS LOGIC & INTEGRATION SPECIFICATION
+
+Parent Project: Beyond Vigintillion
+Organization: TWENTY 8 (TXT)
+Target Route: "#/game/profile"
+Feature: Dual-Role Employee & Business Owner
+Instruction Type: Feature Architecture, Business Logic Refinement, Implementation Specification & Integration Design
+Priority: High
+Execution Role: Principal Systems Architect, HRIS Architect, Business Ownership Architect, UI/UX Systems Designer, Causal Engine Architect, Financial Systems Analyst.
+
+Current Execution Status: STUDY, ANALYSIS & IMPLEMENTATION SPECIFICATION ONLY — NO SOURCE-CODE MODIFICATION AUTHORIZED.
+
+---
+
+1. PRIMARY MANDATE
+
+This instruction is a direct continuation of the following Beyond Vigintillion directives:
+
+1. TWENTY 8 Corporate Workforce — Policy-to-Engine Implementation Directive.
+2. TWENTY 8 Continuous Improvement, Logic Hardening & System Expansion.
+3. The approved Dual-Role Employee & Business Owner architecture discussed in the preceding design analysis.
+
+Your task is to translate the Dual-Role concept into a complete, coherent, implementation-ready technical specification.
+
+The feature must support a player who simultaneously:
+
+- Holds an active employment relationship with TWENTY 8.
+- Owns one or more independent businesses.
+- Delegates business operations to a manager.
+- Operates a business personally where applicable.
+- Holds an executive appointment in a business when separately authorized.
+- Maintains independent employment, business ownership, managerial authority, and financial relationships.
+
+The objective is to make the player capable of pursuing a professional career while building and managing an independent business portfolio.
+
+This is not merely a UI tab-switching feature.
+
+It is a cross-domain architecture involving:
+
+- Employment identity.
+- Business ownership.
+- Management appointment.
+- Executive appointment.
+- Conflict of Interest (COI).
+- Workforce scheduling.
+- Restaurant operations.
+- Business accounting.
+- Multiple income sources.
+- Player Economic Profile.
+- Causal Engine.
+- Financial integrity.
+- Profile presentation and navigation.
+
+Analyze and specify the complete feature as one integrated system.
+
+Do not implement source-code changes during the current stage.
+
+---
+
+2. EXECUTION GOVERNANCE AND RESPONSIBILITY BOUNDARIES
+
+2.1 Current Execution Status
+
+"STUDY & ENGINEERING SPECIFICATION ONLY — NO IMPLEMENTATION AUTHORIZED"
+
+You are authorized to:
+
+- Analyze the feature requirements.
+- Refine the architecture.
+- Design business logic.
+- Define state and relationship models.
+- Define UI behavior.
+- Write TypeScript-style pseudocode.
+- Define conceptual data contracts.
+- Design event contracts.
+- Specify validation and authorization rules.
+- Define calculation and scheduling logic.
+- Prepare acceptance criteria.
+- Identify existing architecture dependencies from materials explicitly provided.
+- Prepare a ChatGPT implementation handoff.
+
+You are not authorized to modify the actual Beyond Vigintillion application.
+
+2.2 Platform Responsibility Exclusion
+
+Gemini is responsible for domain analysis and implementation-ready specifications.
+
+ChatGPT is responsible for:
+
+- Repository audit.
+- Existing source-code inspection.
+- Frontend and backend implementation.
+- Database inspection and migration.
+- Supabase operations.
+- GitHub operations.
+- Commit, push, and merge.
+- Technical testing and builds.
+- Vercel deployment.
+- Production verification.
+
+Do not access or modify GitHub, Vercel, or Supabase.
+
+Do not create database migrations or execute SQL.
+
+Do not create a parallel infrastructure architecture.
+
+Supabase remains the established authoritative backend.
+
+2.3 Instruction Precedence
+
+This follow-up instruction supplements the earlier Master Instructions.
+
+Preserve the existing execution hold.
+
+Any reference to implementation must be interpreted as a requirement to prepare an implementation-ready specification for ChatGPT.
+
+Current status remains:
+
+"NO SOURCE-CODE OR INFRASTRUCTURE MODIFICATION AUTHORIZED".
+
+---
+
+3. CORE ARCHITECTURAL DECISION — FOUR INDEPENDENT RELATIONSHIPS
+
+The most important requirement is to stop treating Employee, Owner, Manager, and Executive as interchangeable job titles.
+
+Model these as four distinct relationship dimensions.
+
+3.1 Employment Relationship
+
+Represents the player's formal employment relationship with an employer.
+
+It determines:
+
+- Employer.
+- Employee identity.
+- Contract.
+- Employment status.
+- Position.
+- Department.
+- Career level.
+- Work schedule.
+- Attendance eligibility.
+- Leave eligibility.
+- Payroll eligibility.
+- Performance records.
+- Promotion history.
+
+The authoritative source is the Employment Lifecycle domain.
+
+3.2 Business Ownership Relationship
+
+Represents the player's beneficial ownership or legally/economically recognized ownership interest in a business.
+
+It determines:
+
+- Business identity.
+- Beneficial owner.
+- Ownership percentage.
+- Ownership effective date.
+- Ownership termination date.
+- Ownership status.
+- Economic entitlement.
+- Governance rights.
+- Disclosure obligations.
+- Ownership transfer history.
+
+The authoritative source is the Business Ownership domain.
+
+A player may have ownership in multiple businesses.
+
+A player does not need to resign from TWENTY 8 to acquire or retain an independent business.
+
+Ownership does not automatically grant operational management authority.
+
+3.3 Management Appointment
+
+Represents an explicit appointment granting a person authority to manage business operations.
+
+It determines:
+
+- Managed business.
+- Appointed manager.
+- Management role.
+- Authority scope.
+- Operational responsibilities.
+- Appointment date.
+- Effective period.
+- Compensation arrangement where applicable.
+- Delegated decision limits.
+- Appointment status.
+- Revocation and replacement procedures.
+
+A business owner may also be its manager.
+
+However, ownership alone must not automatically produce a management appointment.
+
+3.4 Executive Appointment
+
+Represents an explicit executive appointment within a company or business entity.
+
+It determines:
+
+- Executive title.
+- Appointing organization.
+- Authority scope.
+- Reporting relationship.
+- Effective date.
+- Appointment status.
+- Financial and operational authority.
+- Governance responsibilities.
+- Appointment termination.
+
+Do not automatically create Executive Profile from ownership percentage, restaurant purchase, or employee seniority.
+
+A person becomes an executive only when an authoritative appointment exists.
+
+3.5 Independent Relationship Rule
+
+These relationships must be independently maintained.
+
+An event in one relationship must not automatically delete or terminate another relationship unless an explicit business rule requires it.
+
+Examples:
+
+- Employment resignation does not terminate business ownership.
+- Business acquisition does not activate employment.
+- Ownership registration does not automatically appoint a manager.
+- Manager appointment does not automatically create beneficial ownership.
+- Senior employment promotion does not automatically grant executive authority in another company.
+- Executive appointment does not automatically terminate an existing TWENTY 8 employment contract.
+
+---
+
+4. DUAL-ROLE DEFINITION AND ACTIVATION LOGIC
+
+Define Dual-Role as the simultaneous existence of:
+
+1. An active employment relationship.
+2. At least one active and validated business ownership relationship.
+
+The conceptual predicate is:
+
+"DUAL_ROLE = ACTIVE_EMPLOYMENT AND ACTIVE_BUSINESS_OWNERSHIP"
+
+However, the following conditions must be considered:
+
+- Effective start date.
+- Effective end date.
+- Ownership validation.
+- Ownership transfer.
+- Ownership termination.
+- Future-dated appointment.
+- Pending acquisition.
+- Suspended business status.
+- Historical relationships.
+
+Do not rely exclusively on:
+
+"career.status === 'ACTIVE' && hasCompanyOwnership"
+
+That condition is insufficient for a complete lifecycle model.
+
+Career status may be a derived representation of an employment relationship rather than the final source of truth.
+
+4.1 Conceptual Predicates
+
+Prepare implementation-ready pseudocode that distinguishes:
+
+- "hasActiveEmployment"
+- "hasEmploymentHistory"
+- "hasActiveOwnership"
+- "hasOwnershipHistory"
+- "hasActiveManagementAppointment"
+- "hasActiveExecutiveAppointment"
+- "hasUnresolvedCOI"
+- "isDualRole"
+- "showEmployeeProfile"
+- "showOwnerProfile"
+- "showExecutiveProfile"
+- "showDualRoleSwitcher"
+
+Use effective-dated and validated relationships.
+
+An active relationship must not be inferred merely from the existence of an old record.
+
+Ownership must not be inferred merely from the purchase intention or an incomplete transaction.
+
+An appointment must not be inferred from a title displayed in the UI.
+
+Provide complete pseudocode and explain every predicate.
+
+4.2 Profile Visibility Rules
+
+Use these conceptual rules as the starting point:
+
+Profile| Visibility Condition
+Employee Profile| Active employment or accessible employment history
+Business Owner Profile| Active ownership or accessible ownership history
+Executive Profile| Valid active executive appointment
+Dual-Role Switcher| Active employment and active ownership simultaneously
+
+The Executive Profile must remain separate from Business Owner Profile.
+
+Do not use a combined Owner / Executive condition that falsely implies ownership is equivalent to executive status.
+
+If the player has no executive appointment, do not expose executive privileges or a misleading active Executive Profile.
+
+---
+
+5. TARGET UI — "#/game/profile"
+
+Design the complete Dual-Role profile experience.
+
+The route must present explicit profile contexts rather than blending the employee and business identities into a single profile.
+
+5.1 Employee Profile
+
+Preserve existing employee-facing information.
+
+The Employee Profile must continue to display:
+
+- Career.
+- Skills.
+- Current Position.
+- Department.
+- Employment Status.
+- Attendance.
+- XP.
+- Performance Points.
+- Completed Shifts.
+- Current Schedule.
+- Leave & Absence.
+- Overtime.
+- Payroll History.
+- Promotion History.
+- Employee Achievements.
+
+Business ownership must not replace, overwrite, or corrupt these records.
+
+Restaurant revenue must not increase employee XP or Performance Points automatically.
+
+Business milestones and employee achievements must remain separate unless an explicitly approved cross-domain achievement rule exists.
+
+5.2 Business Owner Profile
+
+Design a distinct business-oriented profile.
+
+It should support:
+
+- Business Portfolio.
+- Owned Restaurants.
+- Ownership Percentage.
+- Business Status.
+- Operating Mode.
+- Assigned Managers.
+- Business Performance.
+- Revenue Summary.
+- Operating Expenses.
+- Net Result.
+- Retained Earnings.
+- Available Distributable Funds.
+- Owner Distribution History.
+- Business Assets.
+- Business Development.
+- COI Assessment.
+- Ownership History.
+
+Distinguish business revenue, profit, available cash, retained earnings, and personal owner distributions.
+
+Do not display corporate revenue as personal savings.
+
+5.3 Executive Profile
+
+Display only when a valid executive appointment exists.
+
+Potential sections include:
+
+- Executive Identity.
+- Executive Title.
+- Appointing Business.
+- Appointment Status.
+- Authority Scope.
+- Delegated Responsibilities.
+- Organizational Structure.
+- Financial Approval Limits.
+- Strategic Responsibilities.
+- Governance History.
+
+Do not derive this information from employee career progression or ownership alone.
+
+5.4 Switcher Behavior
+
+Specify:
+
+- Profile switcher visibility.
+- Default selected profile.
+- Available profile tabs.
+- Empty states.
+- Historical profile access.
+- Multiple-business selection.
+- Loading states.
+- Error states.
+- Offline behavior.
+- Access restrictions.
+- Responsive behavior.
+
+Changing profile context must be read-only.
+
+Switching tabs must not:
+
+- Change employment status.
+- Create a management appointment.
+- Change ownership.
+- Activate Executive Profile.
+- Change operating mode.
+- Modify a financial balance.
+- Create a ledger event.
+- Trigger a payroll event.
+- Trigger a business transaction.
+
+Navigation is a presentation operation, not a domain command.
+
+5.5 Multiple Business Support
+
+A player may own multiple businesses.
+
+The specification must explain how Business Owner Profile handles:
+
+- One business.
+- Multiple restaurants.
+- Restaurants with different ownership percentages.
+- Multiple operating modes.
+- Different managers.
+- Businesses with different COI assessments.
+- Businesses acquired or sold at different dates.
+
+Do not use a single global "hasCompanyOwnership" Boolean as the complete ownership model.
+
+A Boolean may be used as a derived display predicate, but authoritative ownership must remain entity-specific.
+
+---
+
+6. BUSINESS OPERATING MODE
+
+Define three independent operating modes.
+
+6.1 OWNER_OPERATED
+
+The owner directly performs specified operational responsibilities.
+
+Define:
+
+- Owner operational availability.
+- Work tasks.
+- Required operational hours.
+- Owner workload.
+- Workforce coverage.
+- Schedule conflicts.
+- Business management responsibilities.
+- Compensation treatment where applicable.
+
+Do not automatically pay the owner a salary simply because the owner operates the business.
+
+Distinguish owner labor, owner distributions, and formal employee compensation.
+
+6.2 MANAGER_OPERATED
+
+The owner delegates operational management to an appointed manager.
+
+Before activation, validate:
+
+- Manager identity.
+- Appointment status.
+- Authority scope.
+- Effective date.
+- Compensation arrangement.
+- Reporting relationship.
+- Operational permissions.
+- Delegation limits.
+
+Manager-Operated must not activate merely because the player selects a UI option.
+
+There must be a valid management appointment.
+
+Define how the system behaves when:
+
+- A manager resigns.
+- A manager is terminated.
+- A manager becomes unavailable.
+- A manager loses authority.
+- A manager is replaced.
+- A manager attempts unauthorized financial action.
+- The business temporarily has no manager.
+
+Introduce a clearly defined manager-gap state where appropriate.
+
+6.3 AUTONOMOUS_BUSINESS
+
+Define the operational capabilities and limitations of an autonomous business.
+
+Model:
+
+- Automated operations.
+- Automation capability level.
+- Workforce requirements.
+- Monitoring.
+- Maintenance.
+- Operating expense.
+- Required human intervention.
+- Incident handling.
+- Automation failure.
+- Recovery procedures.
+
+Autonomous operation must not mean zero operational cost or unlimited automatic profitability.
+
+6.4 Operating Mode Transition
+
+Specify a state machine for:
+
+"OWNER_OPERATED → MANAGER_APPOINTMENT_PENDING → MANAGER_OPERATED → MANAGER_GAP → OWNER_OPERATED / AUTONOMOUS_BUSINESS"
+
+Include all validation, rejection, cancellation, and transition conditions.
+
+Changing the operating mode must not recreate the restaurant entity or duplicate historical financial records.
+
+---
+
+7. EMPLOYMENT AND BUSINESS SCHEDULING INTERACTION
+
+A Dual-Role player may have two different operational responsibilities.
+
+The scheduling design must recognize the difference between:
+
+1. Employment work.
+2. Direct business labor.
+3. Ownership governance activity.
+4. Executive oversight.
+5. Delegated management.
+
+Do not treat all owner activity as working hours.
+
+Do not allow exclusive physical work assignments to overlap.
+
+Examples:
+
+- Working a TWENTY 8 shift and serving customers at the restaurant simultaneously must be prevented if both require the player's physical presence.
+- Reviewing a restaurant financial report must not automatically count as an operational work shift.
+- Approving a delegated budget must follow the authority model and must not create an artificial attendance record.
+- Manager-Operated may reduce the owner's direct operational workload without eliminating ownership obligations.
+
+Define:
+
+- Exclusive work intervals.
+- Non-exclusive governance activities.
+- Availability.
+- Schedule conflict detection.
+- Workload limits.
+- Rest periods.
+- Time-zone handling.
+- Exception approval.
+- Historical time-record preservation.
+
+The specification must distinguish schedule availability from employment attendance.
+
+A business activity must not be recorded as TWENTY 8 attendance.
+
+A TWENTY 8 shift must not be recorded as restaurant labor.
+
+---
+
+8. CONFLICT OF INTEREST ENGINE
+
+COI must be evaluated based on actual business relationships, authority, decision-making power, and financial interests.
+
+Do not automatically penalize ownership.
+
+Maintain three assessment classifications:
+
+- GREEN.
+- AMBER.
+- RED.
+
+8.1 GREEN
+
+No material unmanaged conflict has been identified.
+
+Permitted behavior:
+
+- Maintain employment.
+- Maintain independent ownership.
+- Operate business according to its authorized mode.
+- Continue normal profile access.
+
+8.2 AMBER
+
+A potential or manageable conflict exists.
+
+Possible controls:
+
+- Disclosure.
+- Independent review.
+- Recusal from specific decisions.
+- Procurement restrictions.
+- Data-access restrictions.
+- Additional approval.
+- Periodic reassessment.
+
+Employment and ownership do not automatically terminate.
+
+8.3 RED
+
+A serious unmanaged conflict or prohibited activity exists.
+
+Possible controls:
+
+- Block the affected transaction.
+- Restrict the affected decision authority.
+- Suspend a particular delegated permission.
+- Require independent review.
+- Record a formal mitigation decision.
+
+RED must not automatically delete ownership, personal assets, or historical financial records.
+
+8.4 COI Assessment Dimensions
+
+Design an assessment model covering:
+
+- Business competition.
+- Supplier relationships.
+- Customer relationships.
+- Procurement authority.
+- Financial decision-making.
+- Access to confidential information.
+- Use of employer resources.
+- Employee responsibility.
+- Beneficial ownership.
+- Management control.
+- Related-party transactions.
+- Undisclosed financial interests.
+
+COI is contextual.
+
+One player may have GREEN status with one business and AMBER or RED status with another.
+
+Avoid treating COI as a single player-wide Boolean.
+
+Define:
+
+- Disclosure records.
+- Assessment records.
+- Risk classification.
+- Mitigation actions.
+- Approval authority.
+- Review dates.
+- Evidence.
+- Assessment history.
+
+---
+
+9. FINANCIAL AND MULTIPLE-INCOME INTEGRATION
+
+Preserve Beyond Vigintillion's canonical financial architecture.
+
+The Dual-Role feature must not merge the following sources:
+
+1. TWENTY 8 Employment Salary.
+2. Restaurant Manager Compensation.
+3. Restaurant Owner Distribution.
+4. Investment Income.
+5. Other valid independent income sources.
+
+Each source must retain its own economic origin and ledger reference.
+
+9.1 Employment Salary
+
+Origin:
+
+"TWENTY_8_CORPORATE_PAYROLL"
+
+Must follow employment and payroll rules.
+
+9.2 Manager Compensation
+
+Origin:
+
+"RESTAURANT_LABOR_EXPENSE"
+
+Only applicable if the player has a valid management or employee appointment and a valid compensation arrangement.
+
+Ownership alone does not produce manager salary.
+
+9.3 Owner Distribution
+
+Origin:
+
+"BUSINESS_DISTRIBUTABLE_FUNDS"
+
+Must require:
+
+- Valid ownership.
+- Applicable ownership entitlement.
+- Financial eligibility.
+- Available distributable funds.
+- Appropriate authorization.
+- Actual payment.
+- Ledger posting.
+- Reconciliation.
+
+Approval is not the same as payment.
+
+9.4 Consolidated Player Economic Profile
+
+Player Economic Profile may display combined income information.
+
+However, it must not merge the underlying ledgers.
+
+Preserve:
+
+- Source identity.
+- Income classification.
+- Economic entity.
+- Transaction origin.
+- Accounting period.
+- Ledger reference.
+- Payment status.
+- Historical traceability.
+
+9.5 Financial Prohibitions
+
+Do not:
+
+- Count restaurant revenue as personal income.
+- Count accounting profit as immediate personal cash.
+- Credit Personal Savings before actual payment.
+- Pay owner salary without an authorized compensation arrangement.
+- Double-count distributions.
+- Convert Performance Points into USD.
+- Bypass BMA monetary rules.
+- Create money when changing a profile or operating mode.
+
+Preserve:
+
+- Canonical whole USD 1.00.
+- No fractional ledger units.
+- Corporate cash and personal cash separation.
+- "BMA_CAPEX_GENESIS".
+- "BMA_OPERATING_ISSUANCE".
+- Restricted Corporate Cap.
+- Monetary Issuance Ledger.
+
+---
+
+10. CAUSAL ENGINE INTEGRATION
+
+Specify the required causal events.
+
+At minimum:
+
+- "EMPLOYMENT_ACTIVATED"
+- "EMPLOYMENT_TERMINATED"
+- "BUSINESS_OWNERSHIP_REGISTERED"
+- "BUSINESS_OWNERSHIP_TRANSFERRED"
+- "BUSINESS_OWNERSHIP_TERMINATED"
+- "MANAGER_APPOINTMENT_REQUESTED"
+- "MANAGER_APPOINTED"
+- "MANAGER_APPOINTMENT_REVOKED"
+- "EXECUTIVE_APPOINTED"
+- "EXECUTIVE_APPOINTMENT_TERMINATED"
+- "OPERATING_MODE_CHANGE_REQUESTED"
+- "OPERATING_MODE_CHANGED"
+- "COI_DISCLOSURE_SUBMITTED"
+- "COI_ASSESSMENT_UPDATED"
+- "COI_MITIGATION_APPLIED"
+- "OWNER_DISTRIBUTION_APPROVED"
+- "OWNER_DISTRIBUTION_PAID"
+
+For every event define:
+
+- Event identity.
+- Origin.
+- Preconditions.
+- Authorization.
+- State transition.
+- Financial effect.
+- Audit record.
+- Downstream events.
+- Failure handling.
+- Idempotency.
+
+10.1 Required Negative Causal Constraints
+
+Explicitly preserve these invariants:
+
+- Restaurant purchase does not terminate employment.
+- Employment resignation does not terminate ownership.
+- Ownership does not automatically create executive appointment.
+- Ownership does not automatically appoint a manager.
+- Manager appointment does not automatically create equity ownership.
+- Profile switching does not modify domain state.
+- COI classification does not automatically delete private assets.
+- Business revenue does not automatically increase Personal Savings.
+- Operating mode changes do not create money.
+- Employment payroll does not pay restaurant manager compensation.
+- Manager compensation does not become owner distribution.
+- Manager resignation does not delete the restaurant.
+- Executive appointment does not automatically create a separate business ownership interest.
+
+Test all negative constraints.
+
+---
+
+11. DATA CONTRACT AND EXISTING ARCHITECTURE COMPATIBILITY
+
+Prepare a conceptual data model for the feature.
+
+Potential conceptual entities:
+
+- Player Identity.
+- Employment Relationship.
+- Business Entity.
+- Business Ownership Relationship.
+- Management Appointment.
+- Executive Appointment.
+- Operating Mode Configuration.
+- COI Disclosure.
+- COI Assessment.
+- COI Mitigation.
+- Business Income Source.
+- Owner Distribution.
+- Employment Schedule.
+- Business Operational Assignment.
+
+These names are conceptual.
+
+Do not assume these entities already exist.
+
+Do not automatically propose one database table per logical concept.
+
+First define:
+
+- Data owner.
+- Relationship cardinality.
+- Effective dates.
+- Status.
+- Validation.
+- Unique constraints.
+- Historical behavior.
+- Derived properties.
+- Event dependencies.
+
+Then map the concepts to the existing architecture at the specification level where evidence is available.
+
+If repository information is unavailable, classify the actual implementation status as:
+
+"NOT YET AUDITED — CHATGPT REPOSITORY AUDIT REQUIRED".
+
+Do not claim that a database migration is necessary without inspection by ChatGPT.
+
+The actual repository and Supabase architecture must be inspected by ChatGPT before implementation.
+
+---
+
+12. PROFILE STATE AND ACCESS AUTHORIZATION
+
+Profile visibility and authorization are separate concerns.
+
+A tab being visible does not authorize the player to execute every action in that profile.
+
+Define permissions independently for:
+
+- Viewing employee records.
+- Viewing business ownership.
+- Viewing management appointments.
+- Viewing financial reports.
+- Changing operating mode.
+- Appointing a manager.
+- Revoking a manager.
+- Approving expenditures.
+- Authorizing distributions.
+- Disclosing COI.
+- Approving COI mitigation.
+- Accessing executive controls.
+
+The current player's relationship, role, authority scope, and entity ownership must be validated before sensitive operations.
+
+Do not trust frontend state as the final authorization source.
+
+Actual server-side enforcement will be implemented by ChatGPT.
+
+---
+
+13. REQUIRED DUAL-ROLE ACCEPTANCE TESTS
+
+Create detailed acceptance tests.
+
+DR-01 — Employee Without Ownership
+
+Active employee without a business.
+
+Expected:
+
+- Employee Profile available.
+- Owner Profile not active.
+- No Dual-Role state.
+
+DR-02 — Employee Acquires a Restaurant
+
+Active employment followed by successful restaurant purchase.
+
+Expected:
+
+- Employment remains active.
+- Ownership becomes active after the authorized purchase.
+- Dual-Role switcher becomes available.
+- No automatic manager appointment.
+- No automatic executive appointment.
+
+DR-03 — Employee-Owned Manager-Operated Restaurant
+
+Player is employed by TWENTY 8 and owns a restaurant with an appointed manager.
+
+Expected:
+
+- Employee Profile remains intact.
+- Owner Profile becomes available.
+- Manager-Operated is valid only after appointment.
+- Restaurant accounting remains separate.
+
+DR-04 — Owner-Operated Schedule Conflict
+
+Player performs direct restaurant labor during an exclusive TWENTY 8 shift.
+
+Expected:
+
+- Conflict is identified.
+- Invalid overlapping assignment is rejected or resolved through authorized scheduling rules.
+- Attendance records remain separate.
+
+DR-05 — Owner Profile Without Active Employment
+
+Player resigns but retains ownership.
+
+Expected:
+
+- Employee active status ends.
+- Owner Profile remains available.
+- Restaurant operations continue according to its operating model.
+- Personal assets remain intact.
+
+DR-06 — Ownership Does Not Create Executive Appointment
+
+Player buys 100% ownership of a restaurant.
+
+Expected:
+
+- Ownership is active.
+- Owner Profile is available.
+- Executive Profile remains unavailable unless separately appointed.
+
+DR-07 — Manager Appointment
+
+Player appoints an eligible manager.
+
+Expected:
+
+- Manager appointment is validated.
+- Authority is recorded.
+- Operating mode can transition to Manager-Operated.
+- Financial effects follow approved compensation rules.
+
+DR-08 — Manager Resignation
+
+Assigned manager resigns.
+
+Expected:
+
+- Appointment is terminated according to its lifecycle.
+- Manager-Gap state is activated.
+- The restaurant remains an existing business entity.
+- Replacement or alternate operating mode is required according to policy.
+
+DR-09 — COI Amber
+
+Player owns a business that has a potential conflict with TWENTY 8.
+
+Expected:
+
+- Disclosure is recorded.
+- Assessment is generated.
+- Mitigation requirements are applied.
+- Ownership is not automatically deleted.
+
+DR-10 — COI Red
+
+An unmanaged conflict exists.
+
+Expected:
+
+- The affected authority or transaction is restricted.
+- Review and mitigation are required.
+- Unrelated employment, ownership, and personal assets are preserved.
+
+DR-11 — Multiple Independent Income Sources
+
+Player receives employment salary and owner distribution.
+
+Expected:
+
+- Both income sources appear in Player Economic Profile.
+- Ledger references remain independent.
+- No duplicate credit occurs.
+
+DR-12 — Business Operating Mode Change
+
+Player changes Owner-Operated to Manager-Operated.
+
+Expected:
+
+- A valid manager appointment is required.
+- Operating mode transition is recorded.
+- No business entity is recreated.
+- No financial transaction is created by the UI switch alone.
+
+DR-13 — Executive Appointment
+
+Player receives a valid executive appointment in an owned business.
+
+Expected:
+
+- Executive Profile becomes available.
+- Executive scope is derived from the appointment.
+- Employment relationship remains independent.
+
+DR-14 — Multiple Business Ownership
+
+Player owns two or more independent businesses.
+
+Expected:
+
+- Business Owner Profile lists each business separately.
+- Each has its own ownership, management, operating mode, COI, and financial information.
+- No data cross-contamination occurs.
+
+DR-15 — Profile Switching
+
+Player switches between Employee, Owner, and Executive views.
+
+Expected:
+
+- Navigation occurs.
+- No domain state changes.
+- No ledger transactions occur.
+- No unauthorized operation is triggered.
+
+DR-16 — Offline Dual-Role Profile
+
+Player opens profile while offline.
+
+Expected:
+
+- Last synchronized information remains accessible.
+- Pending updates are clearly distinguished.
+- Unconfirmed financial information is not displayed as finalized.
+- Reconnection uses existing synchronization mechanisms.
+
+For each test define:
+
+- Initial state.
+- Input.
+- Preconditions.
+- Expected transitions.
+- Expected output.
+- Financial impact.
+- Audit impact.
+- Negative constraints.
+- Acceptance criteria.
+
+---
+
+14. REQUIRED IMPLEMENTATION SPECIFICATION DELIVERABLES
+
+Produce the following feature-specific artifacts:
+
+1. Dual-Role Architecture Decision Record.
+2. Employment–Ownership–Management–Executive Relationship Model.
+3. Profile Visibility Predicate Specification.
+4. Complete TypeScript-Style Pseudocode.
+5. "#/game/profile" UI Behavior Specification.
+6. Employee Profile Preservation Specification.
+7. Business Owner Profile Specification.
+8. Executive Profile Activation Specification.
+9. Multiple Business Ownership Specification.
+10. Operating Mode State Machine.
+11. Manager Appointment Lifecycle.
+12. Conflict of Interest Rule Catalog.
+13. Dual-Role Scheduling and Availability Specification.
+14. Multiple Income and Ledger Integration Specification.
+15. Causal Event Catalog.
+16. Negative Causal Constraint Catalog.
+17. Conceptual Data Contract.
+18. Authorization Matrix.
+19. Edge-Case and Failure Analysis.
+20. DR-01 to DR-16 Acceptance Test Catalog.
+21. Updated Requirement Traceability Matrix.
+22. Architecture Duplication Risk Assessment.
+23. ChatGPT Repository Audit Checklist.
+24. ChatGPT Engineering Implementation Handoff.
+
+Every proposed change must reference the relevant parent requirement and the reason for the change.
+
+---
+
+15. DESIGN QUALITY GATES
+
+Before declaring this specification ready for ChatGPT, verify:
+
+GATE 1 — Relationship Separation
+
+Employment, ownership, management, and executive appointment are independent.
+
+GATE 2 — Profile Integrity
+
+Employee Profile information remains intact.
+
+GATE 3 — Ownership Continuity
+
+Resignation does not delete business ownership.
+
+GATE 4 — Executive Authorization
+
+Ownership alone does not activate Executive Profile.
+
+GATE 5 — Operating Mode Integrity
+
+Manager-Operated requires a valid appointment.
+
+GATE 6 — Scheduling Integrity
+
+Exclusive work assignments cannot overlap.
+
+GATE 7 — COI Integrity
+
+Conflict assessment is contextual and does not automatically erase independent assets.
+
+GATE 8 — Financial Integrity
+
+All sources of income and financial ledgers remain separate.
+
+GATE 9 — Causal Integrity
+
+Positive and negative consequences are specified.
+
+GATE 10 — Authorization Integrity
+
+Profile visibility does not automatically grant authority.
+
+GATE 11 — Multi-Business Integrity
+
+Multiple businesses are supported without combining their ownership or accounting records.
+
+GATE 12 — Offline Integrity
+
+Unconfirmed local transactions cannot appear as completed financial events.
+
+GATE 13 — Backward Compatibility
+
+The proposal must preserve existing TWENTY 8 and Beyond Vigintillion architecture.
+
+GATE 14 — Engineering Readiness
+
+ChatGPT must be able to implement the feature without guessing critical business policies.
+
+Report any unresolved gate honestly.
+
+---
+
+16. CHANGE CONTROL
+
+Do not replace the entire TWENTY 8 architecture for this feature.
+
+For every proposed change, classify:
+
+- RETAIN.
+- CORRECT.
+- STRENGTHEN.
+- EXPAND.
+- CONSOLIDATE.
+- OWNER DECISION REQUIRED.
+
+Create an improvement record for each change.
+
+The specification must preserve all existing canonical economic rules and approved business policies.
+
+Do not invent:
+
+- Salary amounts.
+- Manager compensation.
+- Executive compensation.
+- Ownership thresholds.
+- Promotion thresholds.
+- COI risk weights.
+- Automatic business profitability.
+- Financial distribution amounts.
+
+Where configuration is missing, identify the parameter and mark it as requiring owner ratification.
+
+---
+
+17. FINAL REPORT FORMAT
+
+Present the final result in this order:
+
+1. Dual-Role Executive Summary.
+2. Final Architecture Decision.
+3. Four-Dimensional Relationship Model.
+4. Activation and Visibility Rules.
+5. Complete "#/game/profile" Behavior.
+6. Business Operating Mode Logic.
+7. Management and Executive Appointment Logic.
+8. COI Assessment Framework.
+9. Employee and Business Scheduling Integration.
+10. Financial and Multiple-Income Consequences.
+11. Causal Event and Negative Constraint Catalog.
+12. Conceptual Data Model.
+13. Access and Authorization Matrix.
+14. DR-01 to DR-16 Acceptance Tests.
+15. Edge-Case and Risk Register.
+16. Unresolved Policy Decisions.
+17. Architecture Impact Analysis.
+18. ChatGPT Engineering Handoff.
+
+Clearly label:
+
+- Verified source requirement.
+- Derived business rule.
+- Proposed architecture.
+- Configurable parameter.
+- Owner decision required.
+- Actual implementation not yet audited.
+
+Do not claim that application code, database changes, tests, or Production deployment have been completed.
+
+---
+
+18. FINAL ENGINEERING OBJECTIVE
+
+The resulting design must allow a single player to maintain multiple independent professional and economic relationships.
+
+A player may simultaneously be:
+
+- An active TWENTY 8 employee.
+- A business owner.
+- A manager of an independently owned business.
+- An executive under a valid appointment.
+- An investor in other businesses.
+- A recipient of employment income and legitimate ownership distributions.
+
+These identities must coexist without corrupting one another.
+
+The system must preserve:
+
+- Employee career progression.
+- Business ownership.
+- Managerial responsibility.
+- Executive governance.
+- Conflict-of-interest controls.
+- Independent work scheduling.
+- Financial source integrity.
+- Business continuity.
+- Deterministic event processing.
+
+The central design principle is:
+
+ONE PLAYER IDENTITY, MULTIPLE INDEPENDENT PROFESSIONAL AND ECONOMIC RELATIONSHIPS, ONE COHERENT CAUSAL ECONOMIC SYSTEM.
+
+The result must support both career development and entrepreneurship without forcing the player to abandon one identity to pursue the other.
+
+END OF DUAL-ROLE MASTER IMPLEMENTATION DIRECTIVE

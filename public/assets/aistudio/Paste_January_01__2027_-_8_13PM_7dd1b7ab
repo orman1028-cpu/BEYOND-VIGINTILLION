@@ -1,0 +1,1263 @@
+BEYOND VIGINTILLION
+
+MASTER ENGINEERING DIRECTIVE
+
+TWENTY 8 (TXT) — EMPLOYMENT LIFECYCLE, WORKFORCE TEMPORAL INTEGRITY, CORPORATE CALENDAR & CORPORATE MAIL INTEGRATION
+
+ASSIGNED TO: Gemini — Principal Gameplay Systems Architect & End-to-End Software Engineer
+
+PROJECT: Beyond Vigintillion
+
+COMPANY: TWENTY 8 (TXT)
+
+PRIORITY: P0 — HIGH
+
+EXECUTION MODE: Actual Implementation, Integration, Testing, Debugging, and Build Validation.
+
+SCOPE: Existing HR, Workforce Management, Attendance, Corporate Calendar Engine, Corporate Mail, Payroll, Leave Management, and Career Progression.
+
+---
+
+1. MISSION
+
+Your mission is to improve and integrate the complete TWENTY 8 employment ecosystem into a coherent, deterministic, economically consistent corporate workforce system.
+
+This task combines four interconnected engineering responsibilities:
+
+1. Workforce Temporal Integrity.
+2. Professional Employment Lifecycle.
+3. TXT Corporate Calendar Engine Integration.
+4. Corporate Mail Improvement and Event Integration.
+
+Do not treat these as four disconnected features.
+
+They must operate as one integrated employment and corporate operations ecosystem.
+
+The system must accurately distinguish:
+
+- Employment offer creation.
+- Offer delivery.
+- Offer acceptance.
+- Employment commencement.
+- Employee activation.
+- Onboarding scheduling.
+- Onboarding completion.
+- First shift scheduling.
+- Actual clock-in.
+- Shift completion.
+- Payroll calculation.
+- Payroll disbursement.
+
+These events are related but must have independent timestamps, state transitions, and accounting consequences.
+
+The final result must represent a functioning corporate employment system rather than a collection of disconnected gameplay buttons.
+
+2. EXISTING IMPLEMENTATION — READ BEFORE MODIFYING
+
+A TXT Corporate Calendar Engine has already been implemented.
+
+Do NOT recreate it.
+
+The reported existing implementation is located at:
+
+"src/engine/calendar/"
+
+Its existing services include:
+
+- CorporateTimeAuthority.
+- TimezoneResolver.
+- HolidayCalendarService.
+- BusinessCalendarService.
+- RecurrenceService.
+- WorkScheduleService.
+- ShiftCalendarService.
+- PayrollCalendarService.
+- LeaveCalendarService.
+- CorporateEventScheduler.
+
+Existing integrations reportedly include:
+
+- "src/engine/worldTime.ts"
+- "src/engine/career.ts"
+- "src/engine/workforcePolicy/policyEngine.ts"
+- "src/engine/saveManager.ts"
+- "src/engine/executiveInbox.ts"
+
+Previously reported functionality includes:
+
+- Date-only representation.
+- Local scheduled time representation.
+- UTC instant representation.
+- Simulation time snapshots.
+- IANA timezone support.
+- Recurring calendar events.
+- Holiday reference packs.
+- Cross-midnight shifts.
+- Minimum rest validation.
+- Payroll calendar calculations.
+- Leave calendar calculations.
+- Offline calendar persistence.
+- Idempotent corporate inbox notifications.
+
+The previous implementation report also stated that TypeScript validation, production build, and 74 targeted tests passed.
+
+These are historical claims, not permission to assume the current workspace remains unchanged.
+
+Your first responsibility is to inspect the actual source code and verify that every reported component exists and works as described.
+
+Preserve working implementations.
+
+Fix missing functionality.
+
+Do not replace existing working services with competing implementations.
+
+3. CANONICAL EMPLOYMENT LIFECYCLE
+
+Adopt a professional corporate HR lifecycle inspired by real-world employment practices.
+
+The following principle is mandatory:
+
+"Offer Acceptance ≠ Employment Start ≠ Onboarding ≠ First Shift ≠ Payroll Disbursement"
+
+These processes must have independent states and timestamps.
+
+3.1 Employment Lifecycle Timestamps
+
+Maintain separate records for:
+
+1. "offerCreatedAt"
+2. "offerSentAt"
+3. "offerAcceptedAt"
+4. "employmentEffectiveAt"
+5. "onboardingScheduledAt"
+6. "onboardingCompletedAt"
+7. "firstShiftScheduledAt"
+8. "firstClockInAt"
+9. "firstShiftCompletedAt"
+10. "firstPayrollPeriod"
+11. "firstPayrollProcessedAt"
+12. "firstPayrollDisbursedAt"
+
+Use the canonical temporal types already implemented by the Corporate Calendar Engine.
+
+Do not collapse these events into a single employment date or generic timestamp.
+
+3.2 Offer Acceptance at Any Time
+
+An employee must be allowed to accept a valid employment offer outside ordinary business hours.
+
+Example scenario:
+
+- Date: January 1, 2027.
+- Acceptance time: 19:24.
+- Company calendar: a configured calendar that may classify January 1 as a public holiday.
+- Initial position: Junior Employee, Level 1.
+
+The player may accept the offer at 19:24 without being required to start working at 19:24.
+
+The acceptance transaction must:
+
+1. Validate the offer.
+2. Record the acceptance timestamp.
+3. Record the exact offer version accepted.
+4. Activate the employment relationship according to the agreed effective date.
+5. Establish the permanent employee identity.
+6. Preserve the distinction between employment activation and actual attendance.
+7. Trigger the appropriate confirmation email.
+
+Do not automatically force the employment effective date to the next working day.
+
+The effective date must follow the approved offer and employment terms.
+
+A holiday or non-working day may affect onboarding and scheduled shifts without automatically changing the agreed employment effective date.
+
+3.3 Appointment Integrity
+
+Preserve existing employment records, including identifiers such as:
+
+- Offer reference.
+- Employee ID.
+- Position.
+- Grade.
+- Department.
+- Reporting Manager.
+- Effective Date.
+- Employment Status.
+
+Do not generate duplicate employee records.
+
+Do not retroactively modify accepted employment agreements merely to accommodate a new scheduling rule.
+
+Use idempotent acceptance processing.
+
+4. WORKFORCE TEMPORAL INTEGRITY — CRITICAL REMEDIATION
+
+Investigate the previously observed Operations screen.
+
+The screenshots showed:
+
+- Device clock: 19:24.
+- In-game clock: 19:24.
+- Contracted clock-in window: 07:00–09:00.
+- Next regular window: 07:00 tomorrow.
+- Countdown: 11 hours 36 minutes.
+- The interface still exposed a "Clock In Now" action.
+- The interface displayed wording suggesting that the employee could clock in outside the normal schedule for base pay.
+
+This behavior requires a complete domain investigation.
+
+Do not assume that the displayed action is valid simply because the button exists.
+
+4.1 Clock-In Eligibility
+
+Establish a single authoritative clock-in eligibility resolver.
+
+It must inspect:
+
+- Employee employment status.
+- Effective employment date.
+- Current schedule assignment.
+- Scheduled working day.
+- Holiday status.
+- Contracted clock-in window.
+- Current shift state.
+- Previous shift completion.
+- Minimum rest requirements.
+- Existing authorized exceptions.
+- Actual time source.
+- Duplicate attendance records.
+
+Implement the following default behavior:
+
+Before 07:00
+
+Status: UPCOMING_SHIFT.
+
+- Clock-in is not permitted.
+- Show the next scheduled clock-in time.
+- Display an accurate countdown.
+
+07:00–08:59
+
+Status: CLOCK_IN_ELIGIBLE.
+
+- Clock In Now is enabled.
+- The player can start the assigned regular shift.
+- Validate the current employment and shift records before accepting the action.
+
+At and after 09:00
+
+Status: SCHEDULED_SHIFT_CLOSED.
+
+- Regular clock-in is not permitted.
+- Disable the regular Clock In Now action.
+- Show the next valid scheduled shift.
+- Offer a schedule-change request where applicable.
+
+Boundaries must be explicitly tested:
+
+- 06:59: not eligible.
+- 07:00: eligible.
+- 08:59: eligible.
+- 09:00: closed.
+
+This 07:00–09:00 interval must be treated as the configured clock-in window, not automatically as the complete shift duration.
+
+4.2 Authorized Off-Schedule Work
+
+Investigate the current behavior associated with:
+
+"You can switch your contracted shift slot or clock in for base pay."
+
+Determine whether this represents:
+
+- An authorized off-schedule assignment.
+- A schedule modification.
+- A different employment arrangement.
+- An accidental bypass of clock-in validation.
+
+Do not preserve an ambiguous exception.
+
+Default behavior must be to reject unauthorized off-schedule clock-ins.
+
+Off-schedule work is permitted only where the existing corporate policy explicitly authorizes it.
+
+A valid exceptional assignment must have:
+
+- Assignment ID.
+- Employee ID.
+- Approved supervisor or authorized issuer.
+- Valid scheduled interval.
+- Approval timestamp.
+- Compensation classification.
+- Relevant payroll treatment.
+- Idempotency key.
+
+A player must not be allowed to bypass the contracted shift simply by selecting an alternative compensation label.
+
+4.3 Shift Lifecycle
+
+Implement a persistent shift lifecycle.
+
+Required states should include the applicable equivalents of:
+
+- SCHEDULED.
+- CLOCK_IN_ELIGIBLE.
+- IN_PROGRESS.
+- ON_BREAK.
+- COMPLETED.
+- MISSED.
+- CANCELLED.
+- PENDING_RESCHEDULE.
+- AUTHORIZED_OFF_SCHEDULE.
+
+Use the existing domain architecture and avoid duplicate state systems.
+
+A shift must have one stable identity from creation to completion.
+
+The calendar changing date must never create a second shift while the previous shift remains active.
+
+4.4 Cross-Midnight Shift Handling
+
+The existing standard employment terms show:
+
+- Eight working hours.
+- Thirty-minute rest break.
+- Optional overtime up to one hour.
+
+Preserve these displayed terms until their authoritative policy definitions are verified.
+
+Determine whether the rest break is included in or additional to the eight working hours.
+
+The currently displayed wording indicates that the break is outside working hours, but verify the actual implementation and canonical contract.
+
+If an authorized shift starts at 19:24 and includes eight working hours plus a 30-minute unpaid break:
+
+- Working time: eight hours.
+- Break time: 30 minutes.
+- Standard shift elapsed time: eight hours and 30 minutes.
+- Overtime: handled separately under approved rules.
+
+The shift must remain one continuous shift entity even if it finishes on the following calendar day.
+
+Preserve:
+
+- Original scheduled date.
+- Actual clock-in timestamp.
+- Actual break start and end.
+- Actual clock-out timestamp.
+- Shift completion date.
+- Overtime records.
+- Payroll attribution period.
+
+Never reset an active shift merely because midnight has passed.
+
+4.5 Minimum Rest Interval
+
+The existing Calendar Engine reportedly implements an 11-hour default minimum rest interval.
+
+Audit this value.
+
+Determine:
+
+- Whether it is a technical default or an approved TWENTY 8 policy.
+- Whether it applies to every employee category.
+- Whether it applies across different shift types.
+- Whether exceptions require formal authorization.
+
+Keep the rule configurable.
+
+Do not silently represent an unratified default as a universally approved company policy or as a universal legal requirement.
+
+Do not allow an employee to start a new shift when an active shift or applicable rest restriction makes the new assignment invalid.
+
+4.6 Shift Uniqueness and Duplicate Protection
+
+Prevent:
+
+- Duplicate shift creation.
+- Duplicate clock-in.
+- Duplicate clock-out.
+- Overlapping shifts.
+- Duplicate completed-shift rewards.
+- Duplicate payroll entries.
+- Duplicate daily reset processing.
+
+Use stable identifiers and idempotent transaction handling.
+
+5. WORKING SCHEDULE POLICY
+
+Separate the following concepts:
+
+1. "ContractedWorkSchedule"
+2. "ClockInWindow"
+3. "ShiftDuration"
+4. "ScheduledShiftInterval"
+5. "ActualWorkedInterval"
+6. "BreakInterval"
+7. "OvertimeInterval"
+
+Do not store all of them inside one ambiguous time range.
+
+Inspect the current employment agreement and existing Workforce Management implementation.
+
+Identify whether the employee works:
+
+- Five days per week.
+- Six days per week.
+- Rotating shifts.
+- A configurable alternative schedule.
+
+Do not assume that all positions work Monday–Friday.
+
+Use the authoritative employee and company calendar assignments.
+
+Support:
+
+- Weekly working days.
+- Weekly rest days.
+- National holidays.
+- Company holidays.
+- Special operating days.
+- Schedule modification requests.
+- Schedule approval.
+- Effective dates for approved changes.
+- Employee-specific schedule overrides when authorized.
+
+A schedule modification must not silently rewrite historical attendance or payroll records.
+
+6. HOLIDAY AND NON-WORKING DAY INTEGRITY
+
+Use the already implemented HolidayCalendarService and BusinessCalendarService.
+
+Do not create a new holiday database or independent holiday engine.
+
+Support:
+
+- National public holidays.
+- Regional holidays.
+- Corporate holidays.
+- Weekly rest days.
+- Special operational days.
+- Holiday overrides.
+- Confirmed and tentative holiday classifications.
+
+The screenshot date January 1, 2027 may be classified as an Indonesian public holiday when the applicable company or branch calendar is configured for Indonesia.
+
+However:
+
+- Do not automatically apply the Indonesian holiday calendar to every TXT employee.
+- Do not assume the player belongs to the Jakarta branch.
+- Do not treat tentative religious holiday references as confirmed.
+- Do not make holiday decisions using the device's locale.
+- Do not automatically disable operations for businesses explicitly authorized to operate on holidays.
+
+Use the assigned company or branch calendar.
+
+A holiday status alone does not authorize an employee to work.
+
+An authorized holiday assignment must have an appropriate employment and compensation classification.
+
+7. PAYROLL AND THE $20.91K ESTIMATE AUDIT
+
+Investigate the Operations dashboard value:
+
+"Est. max net next shift: $20.91K"
+
+Determine exactly where the amount originates.
+
+Trace all contributing formulas, parameters, multipliers, and accounting rules.
+
+Do not invent financial values.
+
+Do not assume that the displayed amount is guaranteed income.
+
+Where supported by the actual compensation architecture, expose a transparent breakdown containing:
+
+- Base compensation.
+- Eligible shift compensation.
+- Performance adjustment.
+- Approved overtime compensation.
+- Applicable deductions.
+- Estimated gross compensation.
+- Estimated net compensation.
+
+The estimate must be clearly distinguished from:
+
+- Actual earned income.
+- Payroll-approved income.
+- Processed payroll.
+- Disbursed money.
+- Personal Savings balance.
+
+Recommended explanatory label:
+
+"Estimated Net Compensation — Subject to Shift Completion & Payroll Approval"
+
+If the current $20.91K value is not supported by an authoritative compensation model, remove it from the guaranteed-earnings presentation or mark the estimate unavailable until the missing parameters are ratified.
+
+Do not hide the problem with an arbitrary replacement amount.
+
+7.1 Monetary Integrity
+
+Preserve canonical Beyond Vigintillion monetary rules.
+
+- Employment acceptance produces no immediate salary payout.
+- Attendance does not create money.
+- Performance Points are non-monetary.
+- Company cash starts from zero.
+- Company payroll requires authorized funding.
+- Corporate payroll expenses and employee compensation must reconcile.
+- Employee Personal Savings remain separate from company operating revenue.
+- No unauthorized monetary issuance may be introduced.
+
+Every real payroll disbursement must have a traceable accounting transaction.
+
+8. CORPORATE CALENDAR ENGINE — REUSE AND EXTEND
+
+The previously implemented TXT Corporate Calendar Engine remains the authoritative corporate calendar layer.
+
+Do not rebuild it.
+
+Use its existing services and contracts.
+
+8.1 Corporate Time Authority
+
+All connected modules must use the established CorporateTimeAuthority and its existing GameClockProvider integration with worldTime.ts.
+
+Do not let individual features independently calculate current game time using unrelated system clock calls.
+
+Maintain the distinction between:
+
+- Calendar dates.
+- Local scheduled times.
+- UTC event instants.
+- Simulation time snapshots.
+
+Preserve IANA timezone identifiers.
+
+Company timezone and player device timezone must not be conflated.
+
+8.2 Calendar Responsibilities
+
+Continue using:
+
+- BusinessCalendarService.
+- HolidayCalendarService.
+- RecurrenceService.
+- WorkScheduleService.
+- ShiftCalendarService.
+- PayrollCalendarService.
+- LeaveCalendarService.
+- CorporateEventScheduler.
+- TimezoneResolver.
+
+Validate actual behavior and complete missing integrations.
+
+8.3 Employment Calendar
+
+Upon a valid employment acceptance:
+
+1. Record the offer acceptance.
+2. Resolve the employment effective date.
+3. Inspect the assigned company calendar.
+4. Determine the next eligible onboarding date.
+5. Create an onboarding event.
+6. Resolve the employee's first valid scheduled shift.
+7. Create the first-shift notification event.
+8. Store both schedules in the authoritative game state.
+9. Dispatch the corresponding corporate notifications.
+
+Do not assume that employment commencement, onboarding, and first shift must occur simultaneously.
+
+Do not assume the next calendar day is necessarily a working day.
+
+Resolve dates using the assigned working calendar.
+
+8.4 Existing Holiday Reference Packs
+
+The existing 2026 and 2027 holiday reference packs must be audited.
+
+Preserve the confirmed/tentative distinction.
+
+Holiday data must remain versioned.
+
+Do not silently promote tentative holidays into confirmed corporate closures.
+
+Do not fabricate payroll cutoff dates or payment dates.
+
+Unratified corporate calendar configuration must remain explicitly unresolved.
+
+8.5 Offline-First Operation
+
+Preserve offline calendar functionality.
+
+Calendar calculations must work without a network connection.
+
+Retain local persistence, outbox processing, idempotency, and deterministic event resolution.
+
+When online synchronization becomes available, reconciliation must not rewrite verified historical employment, attendance, or payroll facts.
+
+9. CORPORATE MAIL — IMPROVE THE EXISTING MODULE
+
+An existing Corporate Mail / Corporate Inbox module already exists.
+
+Improve the current module.
+
+Do NOT create:
+
+- A second email system.
+- A parallel inbox.
+- A replacement database.
+- A duplicate executive inbox.
+- A real Gmail integration.
+- An unrelated communication module.
+
+Use the existing corporate inbox implementation, including the established executiveInbox.ts ownership and the existing event-dispatch integration.
+
+Corporate Mail is an in-game corporate communication system, not a message sent to the player's actual Gmail account.
+
+9.1 Core Corporate Mail Requirements
+
+Audit and improve the existing features:
+
+- Inbox.
+- Sent.
+- Drafts.
+- Archive.
+- Attachments.
+- Read/Unread status.
+- Notifications.
+- Search.
+- Email History.
+- Sender categories.
+- Message references.
+- Document references.
+
+Preserve working capabilities.
+
+Implement only missing features or necessary refinements.
+
+9.2 Required Corporate Senders
+
+Support the existing or approved company departments:
+
+- Human Resources.
+- HR Operations.
+- Operations.
+- Finance.
+- Management.
+- Corporate Communications.
+
+Every message must have:
+
+- Sender.
+- Recipient.
+- Subject.
+- Body.
+- Timestamp.
+- Read status.
+- Message identifier.
+- Related entity reference where applicable.
+
+Use consistent company identity and department attribution.
+
+9.3 Required Recruitment Email Sequence
+
+Implement the following email lifecycle.
+
+Email 01 — Recruitment Offer
+
+Event:
+
+"OFFER_CREATED"
+
+Sender:
+
+"Human Resources — TWENTY 8"
+
+Subject:
+
+"Official Employment Offer — Junior Employee, Level 1"
+
+Body:
+
+Dear [Player Name],
+
+We are pleased to inform you that an employment opportunity has been prepared for you at TWENTY 8 (TXT).
+
+You have been offered an initial position as Junior Employee, Level 1, within the Operations Department.
+
+Your employment offer is now available for review. Please review your appointment details, compensation terms, working schedule, and applicable employment policies before submitting your acceptance.
+
+Upon successful acceptance, your employee record will be activated in our Human Resources system.
+
+We look forward to welcoming you to TWENTY 8.
+
+Human Resources Department
+
+GLOBAL CORPORATE GROUP
+TWENTY 8 (TXT)
+
+Requirements:
+
+- Deliver before offer acceptance.
+- Link to the actual employment offer.
+- Attach or reference the immutable offer document version.
+- Allow the player to reopen the offer.
+- Reading the email must not automatically accept the offer.
+
+Email 02 — Employment Confirmation
+
+Event:
+
+"OFFER_ACCEPTED" / employee activation transition.
+
+Sender:
+
+"HR Operations — TWENTY 8"
+
+Subject:
+
+"Employment Confirmation — [Employee ID]"
+
+Include:
+
+- Employee ID.
+- Position.
+- Grade.
+- Department.
+- Employment Effective Date.
+- Acceptance Timestamp.
+- Employment Status.
+- Offer Reference.
+
+Only one confirmation email may be generated for the same successful acceptance transition.
+
+Do not create duplicate confirmation messages for the same event.
+
+Email 03 — Onboarding
+
+Event:
+
+"ONBOARDING_SCHEDULED"
+
+Sender:
+
+"Human Resources — TWENTY 8"
+
+Subject:
+
+"Welcome to TWENTY 8 — Your Onboarding Schedule"
+
+Include:
+
+- Onboarding date.
+- Onboarding time.
+- Department.
+- Reporting Manager.
+- Required preparation.
+- Applicable corporate policies.
+- Relevant onboarding instructions.
+
+Do not invent onboarding dates.
+
+Use the actual scheduled event from Corporate Calendar Engine.
+
+Email 04 — First Shift
+
+Event:
+
+"FIRST_SHIFT_SCHEDULED"
+
+Sender:
+
+"Operations — TWENTY 8"
+
+Subject:
+
+"Your First Shift Is Scheduled"
+
+Include:
+
+- Employee name.
+- Employee ID.
+- Shift date.
+- Shift start time.
+- Clock-in window.
+- Scheduled end time.
+- Department.
+- Supervisor.
+- Applicable attendance instructions.
+
+The notification must be based on a real scheduled shift, not an estimated or fabricated date.
+
+9.4 Additional Corporate Emails
+
+Integrate other authorized domain events:
+
+- "PAYROLL_PROCESSED" → Payroll Statement / Payslip.
+- "LEAVE_APPROVED" → Leave Confirmation.
+- "LEAVE_REJECTED" → Leave Decision Notice.
+- "SHIFT_RESCHEDULED" → Updated Shift Notice.
+- "SHIFT_CANCELLED" → Shift Cancellation Notice.
+- "PROMOTION_APPROVED" → Promotion Letter.
+- "PERFORMANCE_REVIEW_SCHEDULED" → Performance Evaluation Notice.
+- "RESIGNATION_CONFIRMED" → Resignation Confirmation.
+
+Only generate messages after the relevant underlying domain transaction succeeds.
+
+Never send an email merely because a user opened a screen or clicked a display-only element.
+
+9.5 Email and Attachment Integrity
+
+Official documents must have stable identifiers and immutable versions.
+
+Do not attach a mutable document reference that silently changes after acceptance.
+
+The original offer email must preserve the exact offer terms that were sent.
+
+The employment confirmation must reference the accepted offer and employee record.
+
+Reading an email must never:
+
+- Activate an employee.
+- Generate salary.
+- Change attendance.
+- Approve leave.
+- Grant promotion.
+- Change company finances.
+
+Only the relevant authorized domain transaction may make those changes.
+
+9.6 Email Idempotency and Offline Delivery
+
+Use deterministic event keys.
+
+Reuse the existing "CorporateEventScheduler" and inbox dispatch ownership.
+
+Use stable identifiers similar to:
+
+"txt:employment:{employmentId}:offer-created:{offerVersion}"
+
+"txt:employment:{employmentId}:offer-accepted"
+
+"txt:employment:{employmentId}:onboarding:{eventId}"
+
+"txt:employment:{employmentId}:first-shift:{shiftId}"
+
+Ensure offline retries cannot create duplicate messages.
+
+Preserve correct message ordering and event references.
+
+If the system cannot safely deliver a notification immediately, preserve it for authorized retry rather than losing the event or creating duplicates.
+
+10. USER EXPERIENCE AND CONTENT RECONCILIATION
+
+Audit the existing Operations screen and existing Corporate Mail UI.
+
+Preserve the established black-and-gold visual identity.
+
+Do not create a new Calendar UI.
+
+Improve existing displays only when required by the implementation.
+
+10.1 Operations Screen
+
+Ensure the screen reflects actual shift state.
+
+Recommended terminology:
+
+Before the clock-in window:
+
+"UPCOMING TXT SHIFT"
+
+During the valid window:
+
+"AVAILABLE TO CLOCK IN"
+
+After the clock-in window:
+
+"SCHEDULED SHIFT CLOSED"
+
+When waiting for the next scheduled shift:
+
+"NEXT SHIFT BRIEFING"
+
+When a valid approved exception exists:
+
+"AUTHORIZED OFF-SCHEDULE SHIFT"
+
+Do not show "Start Today's TXT Shift" when the shift is already closed or when the next scheduled shift belongs to another date.
+
+Show the actual next scheduled date, not only a time countdown.
+
+10.2 Clock-In Action
+
+The displayed action must derive from the same authoritative eligibility resolver used by the actual clock-in transaction.
+
+Disabling a button is not sufficient.
+
+Server or domain-level validation must reject unauthorized clock-in attempts even if an obsolete client invokes the action.
+
+Prevent UI logic and domain logic from producing conflicting decisions.
+
+10.3 Compensation Display
+
+The displayed estimated compensation must match the authoritative compensation calculation.
+
+Provide a clear distinction between:
+
+- Estimate.
+- Earned.
+- Approved.
+- Processed.
+- Disbursed.
+
+Avoid displaying estimated compensation as an existing cash balance.
+
+11. TIME SOURCE AND ANTI-TAMPERING
+
+Use the existing corporate time architecture.
+
+Investigate whether changing the device clock could cause:
+
+- Early clock-in.
+- Duplicate shift creation.
+- Premature daily reset.
+- Unauthorized payroll processing.
+- Duplicate rewards.
+- Invalid attendance timestamps.
+- Schedule manipulation.
+
+Online operation must respect the existing authoritative backend time source and existing synchronization contracts.
+
+Offline operation must use the existing simulation clock and local integrity mechanisms.
+
+Use monotonic elapsed-time measurements where supported while the application remains active.
+
+Detect suspicious wall-clock changes and mark affected offline events for reconciliation when appropriate.
+
+Do not claim that local-only offline clock protection is cryptographically tamper-proof.
+
+Never invent an alternative backend or infrastructure.
+
+Do not modify production Supabase infrastructure.
+
+12. ACCOUNTING AND FINANCIAL INTEGRITY
+
+Preserve all canonical Beyond Vigintillion principles.
+
+- Money is not generated by attendance.
+- Money is not generated by reading email.
+- Performance Points are non-monetary.
+- Employment acceptance does not immediately pay salary.
+- Corporate payroll expenses remain separate from Personal Savings.
+- Company opening cash remains zero.
+- Company payroll requires valid financing.
+- Every disbursement must have an authoritative accounting record.
+- Payroll calculations must be deterministic.
+- Reprocessing the same payroll event must not create duplicate payments.
+
+Do not change approved monetary issuance or genesis funding architecture.
+
+13. REQUIRED ENGINEERING TESTS
+
+Create or update tests for all relevant modules.
+
+A. Employment Lifecycle
+
+Test:
+
+- Offer creation.
+- Offer delivery.
+- Offer acceptance at 19:24.
+- Acceptance on a holiday.
+- Effective date separation.
+- Employee activation.
+- Onboarding scheduled for the next eligible date.
+- First shift scheduling.
+- Employee ID uniqueness.
+- Duplicate acceptance prevention.
+- Employment record persistence.
+
+B. Clock-In Eligibility
+
+Test:
+
+- 06:59.
+- 07:00.
+- 08:59.
+- 09:00.
+- 19:24.
+- Approved schedule exception.
+- Rejected schedule exception.
+- Non-working day.
+- Public holiday.
+- Unapproved holiday work.
+
+C. Shift Lifecycle
+
+Test:
+
+- Valid clock-in.
+- Invalid clock-in.
+- Cross-midnight shift.
+- Break handling.
+- Clock-out.
+- Shift completion.
+- Shift cancellation.
+- Missed shift.
+- Overlapping shifts.
+- Minimum rest interval.
+- Date boundary transitions.
+- Duplicate shift prevention.
+- Duplicate attendance prevention.
+
+D. Payroll
+
+Test:
+
+- Compensation calculation.
+- Estimated versus actual values.
+- Approved overtime.
+- Holiday compensation classification.
+- Payroll period boundaries.
+- Valid funding.
+- Invalid funding.
+- Double payment prevention.
+- Corporate and personal account reconciliation.
+
+E. Corporate Calendar
+
+Verify:
+
+- Shared CorporateTimeAuthority.
+- IANA timezone handling.
+- Working-day calculations.
+- Holiday classification.
+- Recurrence.
+- Shift scheduling.
+- Overnight scheduling.
+- Leave calculations.
+- Payroll scheduling.
+- Offline persistence.
+- Save and restore.
+
+F. Corporate Mail
+
+Test:
+
+- Offer email created.
+- Offer email delivered.
+- Accepted offer generates one confirmation.
+- Onboarding email reflects the actual calendar event.
+- First-shift email reflects the actual shift.
+- Payroll email references the actual payroll transaction.
+- Attachments preserve accepted document versions.
+- Read/unread status.
+- Duplicate event prevention.
+- Offline event delivery.
+- Retry safety.
+- Message history consistency.
+
+G. Regression Tests
+
+Ensure that all existing gameplay features continue functioning.
+
+Do not delete or weaken existing assertions.
+
+Do not introduce duplicate sources of truth.
+
+14. REQUIRED ENGINEERING EXECUTION
+
+You must perform actual end-to-end software engineering within the authorized workspace.
+
+Required workflow:
+
+1. Inspect the current source code.
+2. Verify the reported Calendar Engine implementation.
+3. Trace the existing employment and attendance flows.
+4. Identify actual root causes.
+5. Map cross-module dependencies.
+6. Prepare a focused implementation plan.
+7. Implement the required changes.
+8. Integrate the existing Corporate Calendar Engine.
+9. Improve the existing Corporate Mail module.
+10. Implement or repair domain state transitions.
+11. Add and execute tests.
+12. Resolve implementation defects.
+13. Execute full repository testing.
+14. Run "tsc --noEmit".
+15. Run all relevant and available automated tests.
+16. Run the full repository test suite where supported.
+17. Run production build.
+18. Repeat failed validations after fixing them.
+19. Prepare an evidence-based engineering report.
+
+Do not stop at analysis, mockups, pseudocode, or architectural recommendations.
+
+15. IMPLEMENTATION BOUNDARIES
+
+Gemini is responsible for:
+
+- Actual application source-code implementation.
+- Workforce Temporal Integrity.
+- Employment lifecycle integration.
+- Existing Calendar Engine improvements.
+- Corporate Mail improvements.
+- HR and payroll application integration.
+- Automated test development.
+- Debugging.
+- Typecheck.
+- Full test execution.
+- Production build validation.
+
+Gemini must NOT:
+
+- Commit to GitHub.
+- Push to GitHub.
+- Merge into main.
+- Create alternative deployment pipelines.
+- Administer production Supabase infrastructure.
+- Execute production database mutations.
+- Modify production RLS or backend infrastructure.
+- Deploy to Vercel.
+- Claim Production Ready without actual verification.
+
+GitHub repository operations, Supabase infrastructure administration, and Vercel release verification remain under ChatGPT's responsibility.
+
+Application-level code integration is fully within your scope.
+
+16. DEFINITION OF DONE
+
+This task is complete only when:
+
+1. Employment acceptance is independent of clock-in.
+2. Employment effective date is independently represented.
+3. Onboarding uses the actual company calendar.
+4. First shift uses the actual employee schedule.
+5. Clock-in eligibility is enforced consistently.
+6. Unauthorized off-schedule work is rejected.
+7. Authorized exceptions are traceable.
+8. Cross-midnight shifts retain one stable lifecycle.
+9. Shift overlap and rest rules are validated.
+10. Payroll estimates are transparent and grounded.
+11. The existing Corporate Calendar Engine remains authoritative.
+12. Existing Corporate Mail is integrated with actual domain events.
+13. Email events are idempotent.
+14. Offline processing does not duplicate employment, attendance, messages, or payments.
+15. Existing player data is preserved.
+16. Full available regression testing is completed.
+17. TypeScript typecheck passes.
+18. Automated testing passes or any external blocker is explicitly documented.
+19. Production build succeeds.
+20. Final engineering report includes actual execution evidence.
+
+17. FINAL ENGINEERING REPORT
+
+Provide:
+
+A. Implementation Summary
+
+Describe the actual changes.
+
+B. Root Cause Analysis
+
+Explain the original Clock In Now inconsistency and any other discovered temporal defects.
+
+C. Employment Lifecycle
+
+Show the implemented state transitions and timestamp separation.
+
+D. Calendar Integration
+
+Identify which existing services were reused and which required improvements.
+
+E. Corporate Mail Integration
+
+List the implemented email events, message templates, idempotency keys, and attachment references.
+
+F. Workforce and Payroll Integrity
+
+Explain clock-in validation, cross-midnight handling, rest interval enforcement, and compensation calculations.
+
+G. Changed Files
+
+List all modified, added, and deleted files.
+
+H. Validation Evidence
+
+Report:
+
+Check| Status
+TypeScript typecheck| PASS / FAIL / BLOCKED
+Calendar tests| PASS / FAIL
+Employment tests| PASS / FAIL
+Workforce tests| PASS / FAIL
+Payroll tests| PASS / FAIL / BLOCKED
+Corporate Mail tests| PASS / FAIL
+Full repository tests| PASS / FAIL / NOT RUN
+Production build| PASS / FAIL / BLOCKED
+
+Use actual command output and execution results.
+
+I. Remaining Decisions
+
+Explicitly identify unratified values such as:
+
+- Payroll payment dates.
+- Payroll cutoff dates.
+- Corporate holiday overrides.
+- Weekly employment schedule.
+- Minimum rest policy.
+- Off-schedule work authorization.
+- Any unresolved compensation parameters.
+
+Do not invent values to eliminate unresolved decisions.
+
+J. Release Handoff
+
+State whether the implementation is ready for ChatGPT's repository and production release process.
+
+Do not claim that GitHub, Supabase, or Vercel release actions have been performed.
+
+---
+
+18. FINAL MANDATE
+
+Think like a Principal HR Systems Architect.
+
+Reason like a Workforce Management Engineer.
+
+Calculate like a Financial Systems Engineer.
+
+Design like a Computational Economist.
+
+Implement like a Senior Full-Stack Engineer.
+
+Validate like a Quality Assurance Engineer.
+
+Maintain the existing Beyond Vigintillion architecture and canonical economic constraints.
+
+Do not build duplicate systems.
+
+Do not create a new calendar UI.
+
+Do not recreate the existing Calendar Engine.
+
+Do not create a second Corporate Mail system.
+
+Do not confuse employment acceptance with attendance.
+
+Do not allow schedule presentation and actual clock-in validation to contradict each other.
+
+Do not allow payroll to produce unauthorized money.
+
+One employment lifecycle. One authoritative corporate calendar. One coherent workforce system. One consistent corporate communication system.
+
+Your responsibility is to implement, integrate, test, debug, and build-validate this complete system end-to-end.
+
+DO NOT STOP AT ANALYSIS. BUILD IT, INTEGRATE IT, TEST IT, FIX IT, AND VALIDATE IT.
+
+END OF MASTER DIRECTIVE.

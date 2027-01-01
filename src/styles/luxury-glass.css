@@ -1,0 +1,120 @@
+@layer utilities {
+  /*
+   * Optical Smoked Obsidian Glass (4-layer architecture):
+   *  1. Calibrated translucent neutral obsidian surface + blur(16px) saturate(118%) with solid fallback
+   *  2. Chamfered specular rim (inset top highlight + subtle bottom glass edge)
+   *  3. Micro-noise frosted grain overlay via inline SVG feTurbulence
+   *  4. Multi-layer ambient dark depth shadow
+   *
+   * Placement guardrail: apply ONLY to floating overlays (Cmd+K, drawers, modals)
+   * and hero/showcase cards. Never stack blur-inside-blur or wrap dense data tables.
+   */
+  .luxury-glass {
+    --lg-bg-fallback: rgba(16, 17, 20, 0.92);
+    --lg-bg-start: rgba(39, 39, 42, 0.62);
+    --lg-bg-end: rgba(16, 17, 20, 0.44);
+    --lg-border: #292929;
+    --lg-border-hover: #735D24;
+    --lg-rim-top: rgba(255, 255, 255, 0.055);
+    --lg-rim-bottom: rgba(0, 0, 0, 0.25);
+    --lg-noise-opacity: 0.012;
+
+    position: relative;
+    isolation: isolate;
+    contain: layout paint;
+    overflow: hidden;
+    border-radius: 10px;
+    background: var(--lg-bg-fallback);
+    border: 1px solid var(--lg-border);
+    box-shadow:
+      inset 0 1px 0 var(--lg-rim-top),
+      inset 0 -1px 0 var(--lg-rim-bottom),
+      inset 1px 0 0 rgba(255, 255, 255, 0.018),
+      0 20px 48px -34px rgba(0, 0, 0, 0.96);
+    transition:
+      transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+      border-color 220ms ease;
+  }
+
+  .luxury-glass-gold {
+    --lg-bg-start: rgba(28, 28, 30, 0.68);
+    --lg-bg-end: rgba(16, 17, 20, 0.54);
+    --lg-border: #735D24;
+    --lg-border-hover: #D4AF37;
+    --lg-rim-top: rgba(255, 255, 255, 0.05);
+    --lg-rim-bottom: rgba(0, 0, 0, 0.35);
+    box-shadow:
+      inset 0 1px 0 var(--lg-rim-top),
+      inset 0 -1px 0 var(--lg-rim-bottom),
+      0 20px 44px -32px rgba(0, 0, 0, 0.96);
+  }
+
+  /* Enable calibrated optical blur only when browser supports backdrop-filter */
+  @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .luxury-glass {
+      background: linear-gradient(150deg, var(--lg-bg-start) 0%, var(--lg-bg-end) 100%);
+      -webkit-backdrop-filter: blur(16px) saturate(112%);
+      backdrop-filter: blur(16px) saturate(112%);
+    }
+  }
+
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .luxury-glass {
+      background: linear-gradient(150deg, #1C1C1E, #101114);
+    }
+  }
+
+  /* High-contrast WCAG 2.2 AA/AAA override — elevates opacity & rim clarity */
+  html.theme-high-contrast .luxury-glass {
+    --lg-bg-fallback: #101114;
+    --lg-bg-start: #1C1C1E;
+    --lg-bg-end: #101114;
+    --lg-border: rgba(255, 255, 255, 0.4);
+    --lg-border-hover: #E8C875;
+    --lg-rim-top: rgba(255, 255, 255, 0.5);
+    --lg-noise-opacity: 0.01;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  /* Layer 2: Inline SVG micro-noise frosted grain eliminating digital banding */
+  .luxury-glass::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    opacity: var(--lg-noise-opacity);
+    mix-blend-mode: overlay;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* Subtle hover elevation & border transition locked to pointer: fine devices */
+  @media (hover: hover) and (pointer: fine) {
+    .luxury-glass:hover {
+      border-color: var(--lg-border-hover);
+    }
+    .luxury-glass-interactive:hover {
+      transform: translateY(-1px);
+    }
+  }
+
+  /* Physical tactile press detent — crisp on both desktop clicks & mobile taps */
+  .luxury-glass-interactive:active {
+    transform: translateY(0) scale(0.985);
+    transition-duration: 110ms;
+  }
+
+  /* Respect OS reduced-motion preference */
+  @media (prefers-reduced-motion: reduce) {
+    .luxury-glass,
+    .luxury-glass-interactive {
+      transition: none;
+    }
+    .luxury-glass-interactive:hover,
+    .luxury-glass-interactive:active {
+      transform: none;
+    }
+  }
+}
