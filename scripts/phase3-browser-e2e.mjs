@@ -448,11 +448,20 @@ async function runMobileTouchSmoke(browser, seed) {
     const errors = [];
     page.on('pageerror', (error) => errors.push(error.message));
     await page.goto(gameUrl('#/game/banking'), { waitUntil: 'domcontentloaded' });
-    const dialog = page.getByRole('dialog');
-    await dialog.waitFor({ state: 'visible', timeout: 30_000 });
+    const employmentDialog = page.locator('[aria-labelledby="txt-employment-letter-title"]');
+    await employmentDialog.waitFor({ state: 'visible', timeout: 30_000 });
+    await page.getByTestId('txt-offer-declaration-checkbox').tap();
     await page.getByRole('button', { name: /Accept Appointment/ }).tap();
-    await dialog.waitFor({ state: 'hidden', timeout: 15_000 });
-    await page.getByRole('heading', { name: 'Kartu debit & ATM' }).waitFor({ state: 'visible' });
+    await employmentDialog.waitFor({ state: 'hidden', timeout: 15_000 });
+
+    const appointmentConfirmation = page.getByTestId('txt-appointment-confirmation-modal');
+    await appointmentConfirmation.waitFor({ state: 'visible', timeout: 15_000 });
+    await page.getByTestId('txt-confirmation-continue-btn').tap();
+    await appointmentConfirmation.waitFor({ state: 'hidden', timeout: 15_000 });
+
+    // Appointment confirmation routes to Career; explicitly reopen the Banking touch destination.
+    await page.goto(gameUrl('#/game/banking'), { waitUntil: 'domcontentloaded' });
+    await page.getByRole('heading', { name: 'Banking & Payments Ecosystem' }).waitFor({ state: 'visible' });
     await assertNoHorizontalOverflow(page, 'Mobile touch 393px');
     const inputMode = await page.evaluate(() => ({
       touchPoints: navigator.maxTouchPoints,
