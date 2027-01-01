@@ -182,7 +182,7 @@ export function TalentAcquisitionHub({
               onClick={() => setTab(item.id)}
               className={`flex min-h-8 items-center gap-1.5 rounded-md border px-2.5 text-[11px] font-medium transition cursor-pointer ${
                 active
-                  ? 'border-[#D4AF37] bg-[#D4AF37]/15 text-[#E8C875]'
+                  ? 'border-[#D4AF37] bg-[#D4AF37]/15 text-[#F5DF9A]'
                   : 'border-white/10 bg-[#101114] text-[#A1A1AA] hover:border-white/25 hover:text-white'
               }`}
             >
@@ -206,13 +206,13 @@ export function TalentAcquisitionHub({
                   value={search}
                   onChange={(e) => { setSearch(e.target.value); setPage(1); }}
                   placeholder="Search name, TAL/NPC ID, role, skill, region..."
-                  className="h-8 w-full rounded-md border border-white/15 bg-[#101114] pl-8 pr-3 text-xs text-white placeholder:text-[#71717A]"
+                  className="h-8 w-full rounded-md border border-white/15 bg-[#0A0B0D] pl-8 pr-3 text-xs text-white placeholder:text-[#71717A]"
                 />
               </div>
               <select
                 value={sortBy}
                 onChange={(e) => { setSortBy(e.target.value as TalentFilterCriteria['sortBy']); setPage(1); }}
-                className="h-8 rounded-md border border-white/15 bg-[#101114] px-2 text-xs text-white"
+                className="h-8 rounded-md border border-white/15 bg-[#0A0B0D] px-2 text-xs text-white"
               >
                 <option value="tier_desc">Sort: Tier High→Low</option>
                 <option value="tier_asc">Sort: Tier Low→High</option>
@@ -225,7 +225,7 @@ export function TalentAcquisitionHub({
               <button
                 type="button"
                 onClick={() => setFiltersOpen((v) => !v)}
-                className="h-8 rounded-md border border-white/15 bg-[#101114] px-2.5 text-xs text-[#E8C875] hover:border-[#D4AF37]/50 cursor-pointer"
+                className="h-8 rounded-md border border-white/15 bg-[#0A0B0D] px-2.5 text-xs text-[#E8C875] hover:border-[#D4AF37]/50 cursor-pointer"
               >
                 {filtersOpen ? 'Hide Filters' : 'Filters'}
               </button>
@@ -233,45 +233,45 @@ export function TalentAcquisitionHub({
 
             {filtersOpen && (
               <div className="grid grid-cols-2 gap-2 border-t border-white/10 pt-2.5 sm:grid-cols-3 lg:grid-cols-4">
-                <select value={tierId} onChange={(e) => { setTierId(e.target.value as CanonicalTalentTierId | 'all'); setPage(1); }} className="h-8 rounded-md border border-white/15 bg-[#101114] px-2 text-xs text-white">
+                <select value={tierId} onChange={(e) => { setTierId(e.target.value as CanonicalTalentTierId | 'all'); setPage(1); }} className="h-8 rounded-md border border-white/15 bg-[#0A0B0D] px-2 text-xs text-white">
                   <option value="all">All Talent Tiers</option>
                   {CANONICAL_TALENT_TIERS.map((t) => (
                     <option key={t.id} value={t.id}>Tier {t.numeral} · {t.name}</option>
                   ))}
                 </select>
-                <select value={industry} onChange={(e) => { setIndustry(e.target.value); setPage(1); }} className="h-8 rounded-md border border-white/15 bg-[#101114] px-2 text-xs text-white">
+                <select value={industry} onChange={(e) => { setIndustry(e.target.value); setPage(1); }} className="h-8 rounded-md border border-white/15 bg-[#0A0B0D] px-2 text-xs text-white">
                   <option value="all">All Industries</option>
                   {industries.map((ind) => <option key={ind} value={ind}>{ind}</option>)}
                 </select>
-                <select value={specialization} onChange={(e) => { setSpecialization(e.target.value as SpecializationTrack | 'all'); setPage(1); }} className="h-8 rounded-md border border-white/15 bg-[#101114] px-2 text-xs text-white">
+                <select value={specialization} onChange={(e) => { setSpecialization(e.target.value as SpecializationTrack | 'all'); setPage(1); }} className="h-8 rounded-md border border-white/15 bg-[#0A0B0D] px-2 text-xs text-white">
                   <option value="all">All Specializations</option>
                   {(Object.keys(SPECIALIZATION_LABELS) as SpecializationTrack[]).map((k) => (
                     <option key={k} value={k}>{SPECIALIZATION_LABELS[k]}</option>
                   ))}
                 </select>
-                <select value={traitId} onChange={(e) => { setTraitId(e.target.value); setPage(1); }} className="h-8 rounded-md border border-white/15 bg-[#101114] px-2 text-xs text-white">
+                <select value={traitId} onChange={(e) => { setTraitId(e.target.value); setPage(1); }} className="h-8 rounded-md border border-white/15 bg-[#0A0B0D] px-2 text-xs text-white">
                   <option value="all">All Traits</option>
                   {TALENT_TRAIT_LIBRARY.map((tr) => <option key={tr.id} value={tr.id}>{tr.name}</option>)}
                 </select>
-                <select value={capabilityKey} onChange={(e) => { setCapabilityKey(e.target.value as CapabilityKey | 'all'); setPage(1); }} className="h-8 rounded-md border border-white/15 bg-[#101114] px-2 text-xs text-white">
+                <select value={capabilityKey} onChange={(e) => { setCapabilityKey(e.target.value as CapabilityKey | 'all'); setPage(1); }} className="h-8 rounded-md border border-white/15 bg-[#0A0B0D] px-2 text-xs text-white">
                   <option value="all">All Capabilities</option>
                   {CAPABILITY_KEYS.map((k) => <option key={k} value={k}>{TALENT_CAPABILITY_LABELS[k]}</option>)}
                 </select>
-                <select value={minReputation} onChange={(e) => { setMinReputation(Number(e.target.value)); setPage(1); }} className="h-8 rounded-md border border-white/15 bg-[#101114] px-2 text-xs text-white">
+                <select value={minReputation} onChange={(e) => { setMinReputation(Number(e.target.value)); setPage(1); }} className="h-8 rounded-md border border-white/15 bg-[#0A0B0D] px-2 text-xs text-white">
                   <option value={0}>Any Reputation</option>
                   <option value={50}>Reputation 50+</option>
                   <option value={65}>Reputation 65+</option>
                   <option value={75}>Reputation 75+</option>
                   <option value={85}>Reputation 85+</option>
                 </select>
-                <select value={maxPriceUsd ?? ''} onChange={(e) => { setMaxPriceUsd(e.target.value ? Number(e.target.value) : null); setPage(1); }} className="h-8 rounded-md border border-white/15 bg-[#101114] px-2 text-xs text-white">
+                <select value={maxPriceUsd ?? ''} onChange={(e) => { setMaxPriceUsd(e.target.value ? Number(e.target.value) : null); setPage(1); }} className="h-8 rounded-md border border-white/15 bg-[#0A0B0D] px-2 text-xs text-white">
                   <option value="">Any Fee</option>
                   <option value={10000}>Up to $10,000</option>
                   <option value={60000}>Up to $60,000</option>
                   <option value={200000}>Up to $200,000</option>
                   <option value={500000}>Up to $500,000</option>
                 </select>
-                <select value={availability} onChange={(e) => { setAvailability(e.target.value as TalentFilterCriteria['availability']); setPage(1); }} className="h-8 rounded-md border border-white/15 bg-[#101114] px-2 text-xs text-white">
+                <select value={availability} onChange={(e) => { setAvailability(e.target.value as TalentFilterCriteria['availability']); setPage(1); }} className="h-8 rounded-md border border-white/15 bg-[#0A0B0D] px-2 text-xs text-white">
                   <option value="all">All Status</option>
                   <option value="available">Available</option>
                   <option value="discovered">Discovered (Gacha/Offer)</option>
@@ -302,7 +302,7 @@ export function TalentAcquisitionHub({
                   onClick={() => setSelectedTalentId(t.talentId)}
                   className="flex flex-col overflow-hidden rounded-md border border-white/10 bg-[#101114] text-left transition hover:border-[#D4AF37]/60 cursor-pointer"
                 >
-                  <div className="aspect-square w-full overflow-hidden bg-[#1C1C1E]">
+                  <div className="aspect-square w-full overflow-hidden bg-[#191a1d]">
                     {(() => {
                       const npc = getNpcProfileById(t.npcId);
                       return npc ? <NpcPortrait profile={npc} className="h-full w-full" /> : null;
@@ -318,7 +318,7 @@ export function TalentAcquisitionHub({
                       <div className="truncate text-[10px] text-[#A1A1AA]">{t.occupation}</div>
                     </div>
                     <div className="flex items-center justify-between border-t border-white/[0.06] pt-1.5 font-mono text-[10px]">
-                      <span className="text-[#A1A1AA]">CAP {capScore}</span>
+                      <span className="text-[#D4D4D8]">CAP {capScore}</span>
                       <span className="text-[#E8C875]">REP {repScore}</span>
                     </div>
                     <div className="font-mono text-[10.5px] text-white">{fmtUsd(t.recruitmentFeeUsd)}</div>
@@ -374,7 +374,7 @@ export function TalentAcquisitionHub({
                 {acceptedOffers.map((o) => {
                   const t = getTalentById(o.talentId);
                   return (
-                    <div key={o.offerId} className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-white/10 bg-[#101114] p-2.5 text-xs">
+                    <div key={o.offerId} className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-white/10 bg-[#0A0B0D] p-2.5 text-xs">
                       <div>
                         <div className="font-semibold text-white">{t?.fullName ?? o.talentId} — {o.roleLabel}</div>
                         <div className="font-mono text-[10.5px] text-[#A1A1AA]">
@@ -384,7 +384,7 @@ export function TalentAcquisitionHub({
                       <button
                         type="button"
                         onClick={() => handlers.onConfirmHire(o.offerId)}
-                        className="h-8 rounded-md border border-[#D4AF37] bg-[#D4AF37]/20 px-3 text-[11px] font-semibold text-[#E8C875] cursor-pointer"
+                        className="h-8 rounded-md border border-[#D4AF37] bg-[#D4AF37]/20 px-3 text-[11px] font-semibold text-[#F5DF9A] cursor-pointer"
                       >
                         Sign & Pay {fmtUsd(o.recruitmentFeeUsd)}
                       </button>
@@ -410,12 +410,12 @@ export function TalentAcquisitionHub({
                       key={c.contractId}
                       type="button"
                       onClick={() => setSelectedTalentId(c.talentId)}
-                      className="flex items-center gap-3 rounded-md border border-white/10 bg-[#101114] p-2.5 text-left hover:border-[#D4AF37]/50 cursor-pointer"
+                      className="flex items-center gap-3 rounded-md border border-white/10 bg-[#0A0B0D] p-2.5 text-left hover:border-[#D4AF37]/50 cursor-pointer"
                     >
                       {t && (() => {
                         const npc = getNpcProfileById(t.npcId);
                         return npc ? (
-                          <div className="h-12 w-12 shrink-0 overflow-hidden bg-[#1C1C1E]">
+                          <div className="h-12 w-12 shrink-0 overflow-hidden bg-[#191a1d]">
                             <NpcPortrait profile={npc} className="h-full w-full" />
                           </div>
                         ) : null;
@@ -441,10 +441,10 @@ export function TalentAcquisitionHub({
             ) : (
               <div className="max-h-60 overflow-y-auto space-y-1.5 pr-1">
                 {talentState.transactions.slice().reverse().map((tx) => (
-                  <div key={tx.id} className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-white/[0.06] bg-[#101114] px-3 py-2 text-[11px]">
+                  <div key={tx.id} className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-white/[0.06] bg-[#0A0B0D] px-3 py-2 text-[11px]">
                     <div>
                       <span className="uppercase tracking-[0.08em] text-[#D4AF37]">{tx.kind.replace('_', ' ')}</span>
-                      <span className="ml-2 text-[#A1A1AA]">{tx.summary}</span>
+                      <span className="ml-2 text-[#D4D4D8]">{tx.summary}</span>
                     </div>
                     <span className="font-mono text-white">-{fmtUsd(tx.amountUsd)}</span>
                   </div>
@@ -496,7 +496,7 @@ export function TalentAcquisitionHub({
             </h3>
             <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
               {PERSONALITY_TRAITS.map((tr) => (
-                <div key={tr.id} className="rounded-md border border-white/10 bg-[#101114] p-2.5 space-y-1">
+                <div key={tr.id} className="rounded-md border border-white/10 bg-[#0A0B0D] p-2.5 space-y-1">
                   <div className="flex justify-between gap-2 text-xs">
                     <span className="font-semibold text-white">{tr.name}</span>
                     <span className="text-[9.5px] uppercase text-[#D4AF37]">{tr.rarity}</span>
@@ -513,7 +513,7 @@ export function TalentAcquisitionHub({
             </h3>
             <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
               {PROFESSIONAL_TRAITS.map((tr) => (
-                <div key={tr.id} className="rounded-md border border-white/10 bg-[#101114] p-2.5 space-y-1">
+                <div key={tr.id} className="rounded-md border border-white/10 bg-[#0A0B0D] p-2.5 space-y-1">
                   <div className="flex justify-between gap-2 text-xs">
                     <span className="font-semibold text-white">{tr.name}</span>
                     <span className="text-[9.5px] uppercase text-[#D4AF37]">{tr.rarity}</span>
