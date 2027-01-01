@@ -136,6 +136,48 @@ BEGIN
         'RPC REGRESSION: unexpected API role can execute %', v_rpc;
     END IF;
   END LOOP;
+
+  -- Lock the canonical live Production function bodies as the regression
+  -- baseline. The migration must not recreate or alter any offline-first RPC.
+  IF md5(pg_get_functiondef(
+       'public.bv_ack_sync_events(uuid,text)'::regprocedure
+     )) <> '4944b49a47e4f93b006e380fd007eab7' THEN
+    RAISE EXCEPTION 'RPC REGRESSION: bv_ack_sync_events definition changed';
+  END IF;
+
+  IF md5(pg_get_functiondef(
+       'public.bv_enqueue_command(uuid,uuid,text,smallint,jsonb)'::regprocedure
+     )) <> '6015fbbd5cdc3ec46e523df49db624d6' THEN
+    RAISE EXCEPTION 'RPC REGRESSION: bv_enqueue_command definition changed';
+  END IF;
+
+  IF md5(pg_get_functiondef(
+       'public.bv_pull_sync_events(uuid,text,integer)'::regprocedure
+     )) <> '9e931d53490c44ded1bed6b551575cf1' THEN
+    RAISE EXCEPTION 'RPC REGRESSION: bv_pull_sync_events definition changed';
+  END IF;
+
+  IF md5(pg_get_functiondef(
+       'public.bv_register_device(uuid,text,text,text)'::regprocedure
+     )) <> '3c14ca9efcbeddd2ee5a0457af360fab' THEN
+    RAISE EXCEPTION 'RPC REGRESSION: bv_register_device definition changed';
+  END IF;
+
+  -- Confirm the four procedures remain SECURITY DEFINER with an empty
+  -- search_path. The SECURITY DEFINER bodies qualify auth/bv_private/
+  -- extensions references explicitly.
+  IF EXISTS (
+    SELECT 1
+    FROM pg_proc p
+    WHERE p.oid = ANY(v_rpcs::oid[])
+      AND (
+        NOT p.prosecdef
+        OR NOT (p.proconfig @> ARRAY['search_path=""']::text[])
+      )
+  ) THEN
+    RAISE EXCEPTION
+      'RPC REGRESSION: SECURITY DEFINER or empty search_path changed';
+  END IF;
 END;
 $verify_hardened$;
 
