@@ -73,9 +73,9 @@ export interface WorkforcePolicyHandlers {
 const fmtWhole = (n: number) => `$${Math.max(0, Math.round(n)).toLocaleString('en-US')}`;
 
 const RISK_LABEL: Record<ConflictRiskTier, { text: string; colorClass: string }> = {
-  GREEN: { text: 'Green · Low Concern', colorClass: 'text-[#16a34a]' },
-  AMBER: { text: 'Amber · Review Required', colorClass: 'text-[#d97706]' },
-  RED: { text: 'Red · Conflict / Recusal', colorClass: 'text-[#dc2626]' },
+  GREEN: { text: 'Green · Low Concern', colorClass: 'text-[#E8C875]' },
+  AMBER: { text: 'Amber · Review Required', colorClass: 'text-[#D4AF37]' },
+  RED: { text: 'Red · Conflict / Recusal', colorClass: 'text-[#A88932]' },
 };
 
 function useResolvedPolicy(state: GameState): WorkforcePolicyState {
@@ -242,14 +242,14 @@ export function LeaveOvertimePanel({
                       <button
                         type="button"
                         onClick={() => handlers.onDecideLeave(req.requestId, 'APPROVED')}
-                        className="cursor-pointer border border-[#16a34a]/60 px-2 py-1 text-[11px] font-medium text-[#16a34a] hover:bg-[#16a34a]/10"
+                        className="cursor-pointer border border-[#E8C875]/60 px-2 py-1 text-[11px] font-medium text-[#E8C875] hover:bg-[#E8C875]/10"
                       >
                         Approve
                       </button>
                       <button
                         type="button"
                         onClick={() => handlers.onDecideLeave(req.requestId, 'REJECTED')}
-                        className="cursor-pointer border border-[#dc2626]/60 px-2 py-1 text-[11px] font-medium text-[#dc2626] hover:bg-[#dc2626]/10"
+                        className="cursor-pointer border border-[#A88932]/60 px-2 py-1 text-[11px] font-medium text-[#A88932] hover:bg-[#A88932]/10"
                       >
                         Reject
                       </button>
@@ -324,14 +324,14 @@ export function LeaveOvertimePanel({
                         <button
                           type="button"
                           onClick={() => handlers.onConsentOvertime(ot.orderId, true)}
-                          className="cursor-pointer border border-[#16a34a]/60 px-2 py-1 text-[11px] font-medium text-[#16a34a] hover:bg-[#16a34a]/10"
+                          className="cursor-pointer border border-[#E8C875]/60 px-2 py-1 text-[11px] font-medium text-[#E8C875] hover:bg-[#E8C875]/10"
                         >
                           Consent
                         </button>
                         <button
                           type="button"
                           onClick={() => handlers.onConsentOvertime(ot.orderId, false)}
-                          className="cursor-pointer border border-[#dc2626]/60 px-2 py-1 text-[11px] font-medium text-[#dc2626] hover:bg-[#dc2626]/10"
+                          className="cursor-pointer border border-[#A88932]/60 px-2 py-1 text-[11px] font-medium text-[#A88932] hover:bg-[#A88932]/10"
                         >
                           Decline
                         </button>
@@ -443,13 +443,13 @@ export function LeaveOvertimePanel({
                         <button
                           type="button"
                           onClick={() => handlers.onSettlePayroll(run.runId)}
-                          className="cursor-pointer border border-[#16a34a]/70 px-2 py-1 text-[11px] font-medium text-[#16a34a]"
+                          className="cursor-pointer border border-[#E8C875]/70 px-2 py-1 text-[11px] font-medium text-[#E8C875]"
                         >
                           Settle
                         </button>
                       )}
                       {run.status === 'RECONCILED' && (
-                        <span className="font-mono text-[11px] text-[#16a34a]">{run.paymentReference}</span>
+                        <span className="font-mono text-[11px] text-[#E8C875]">{run.paymentReference}</span>
                       )}
                       {run.status === 'REVERSED' && (
                         <span className="font-mono text-[11px] text-[var(--text-muted)]">REVERSED</span>
@@ -789,7 +789,7 @@ export function OutsideBusinessIncomePanel({
                     <button
                       type="button"
                       onClick={() => handlers.onSimulateVendorBid(disclosure.entityId)}
-                      className="cursor-pointer border border-[#d97706]/60 px-2.5 py-1 text-[11px] font-medium text-[#d97706] hover:bg-[#d97706]/10 whitespace-nowrap"
+                      className="cursor-pointer border border-[#D4AF37]/60 px-2.5 py-1 text-[11px] font-medium text-[#D4AF37] hover:bg-[#D4AF37]/10 whitespace-nowrap"
                     >
                       Test Vendor Bid Conflict
                     </button>
@@ -830,7 +830,7 @@ export function ResignationExitPanel({
               {contract?.employerOfRecord ?? 'TWENTY 8'} · {contract?.contractType ?? 'PKWTT'} · Notice {contract?.noticeDays ?? pack.contracts.defaultNoticeDays}d · Status: {policy.lifecycleState}
             </p>
           </div>
-          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#16a34a]">
+          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#E8C875]">
             <ShieldCheck className="h-4 w-4" aria-hidden="true" />
             <span>Private assets always preserved</span>
           </span>
@@ -864,7 +864,7 @@ export function ResignationExitPanel({
               <button
                 type="button"
                 onClick={() => handlers.onSubmitResignation({ reason, requestEarlyRelease })}
-                className="inline-flex min-h-10 cursor-pointer items-center gap-1.5 border border-[#dc2626]/70 bg-[#dc2626]/10 px-4 text-xs font-semibold text-[#dc2626] hover:bg-[#dc2626]/20 whitespace-nowrap"
+                className="inline-flex min-h-10 cursor-pointer items-center gap-1.5 border border-[#A88932]/70 bg-[#A88932]/10 px-4 text-xs font-semibold text-[#A88932] hover:bg-[#A88932]/20 whitespace-nowrap"
               >
                 <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>{policy.lifecycleState === 'ACTIVE' ? 'Submit Resignation' : 'Withdraw Offer'}</span>
@@ -894,7 +894,7 @@ export function ResignationExitPanel({
                 </div>
 
                 {c.legalReviewRequired && (
-                  <p className="inline-flex items-center gap-1.5 text-[11px] text-[#d97706]">
+                  <p className="inline-flex items-center gap-1.5 text-[11px] text-[#D4AF37]">
                     <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                     <span>{c.legalReviewNote}</span>
                   </p>
@@ -907,7 +907,7 @@ export function ResignationExitPanel({
                   <span>·</span>
                   <span>Access Revoked: {c.checklist.accessRevoked ? 'Done' : 'Pending'}</span>
                   <span>·</span>
-                  <span className="text-[#16a34a]">Private Businesses: Preserved</span>
+                  <span className="text-[#E8C875]">Private Businesses: Preserved</span>
                 </div>
 
                 {c.status !== 'COMPLETED' && c.status !== 'WITHDRAWN' && (
@@ -917,14 +917,14 @@ export function ResignationExitPanel({
                         <button
                           type="button"
                           onClick={() => handlers.onDecideEarlyRelease(c.caseId, true)}
-                          className="cursor-pointer border border-[#16a34a]/70 px-2.5 py-1 text-[11px] font-medium text-[#16a34a]"
+                          className="cursor-pointer border border-[#E8C875]/70 px-2.5 py-1 text-[11px] font-medium text-[#E8C875]"
                         >
                           Approve Early Release
                         </button>
                         <button
                           type="button"
                           onClick={() => handlers.onDecideEarlyRelease(c.caseId, false)}
-                          className="cursor-pointer border border-[#dc2626]/70 px-2.5 py-1 text-[11px] font-medium text-[#dc2626]"
+                          className="cursor-pointer border border-[#A88932]/70 px-2.5 py-1 text-[11px] font-medium text-[#A88932]"
                         >
                           Enforce Notice Period
                         </button>
