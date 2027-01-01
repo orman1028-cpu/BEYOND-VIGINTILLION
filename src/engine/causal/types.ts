@@ -550,6 +550,7 @@ export interface CausalHandlerOutcome<TState = GameState, TResult = unknown> {
 
 export interface CausalActionDefinition<TPayload = Record<string, unknown>, TState = GameState, TResult = unknown> {
   actionId: string;
+  actionVersion?: number;
   moduleId?: string;
   domain: CausalDomain;
   label: string;
@@ -635,8 +636,24 @@ export interface CausalModuleManifest<TState = GameState> {
   ) => { ok: boolean; reason?: string };
 }
 
+export interface CausalReplayIntent {
+  readonly commandId?: string;
+  readonly idempotencyKey: string;
+  readonly actionId: string;
+  readonly moduleId: string;
+  readonly actorId: string;
+  readonly actionVersion: number;
+  readonly rulesetVersion: string;
+  readonly contextVersion: number;
+  readonly txSequence: number;
+  readonly timestamp: number;
+  readonly args: Record<string, unknown> | unknown[] | string | number | boolean | null;
+}
+
 export interface CausalGatewayRequest<TPayload = Record<string, unknown>> {
   actionId: string;
+  actionVersion?: number;
+  commandId?: string;
   payload: TPayload;
   actor?: Partial<CausalActor>;
   idempotencyKey?: string;
@@ -672,6 +689,7 @@ export interface StructuredCausalExecutionResult<TState = GameState, TResult = u
   trace: CausalTraceEntry;
   auditRecord: CausalAuditRecord;
   publishedEvents: CausalDomainEvent[];
+  replayIntent?: CausalReplayIntent;
 }
 
 export interface CausalRegistryModuleRecord<TState = GameState> {

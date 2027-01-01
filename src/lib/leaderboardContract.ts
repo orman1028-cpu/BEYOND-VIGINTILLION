@@ -698,8 +698,12 @@ function buildMalformedAck(message: string): LeaderboardCommandAckResponse {
  * Rules:
  * - `null`, non-object, empty object, missing/unknown status => `MALFORMED` (rejected).
  * - `received` / `accepted` / `queued` / `pending` => `SUBMITTED` (`shouldAdvanceSyncedAt = false`).
- * - `duplicate` => ONLY idempotent success if server proves matching `payloadHash`.
+ * - `duplicate` => ONLY idempotent success if server proves matching `payloadHash`
+ *   using the SAME algorithm (client FNV-1a 64-bit is NOT compared as equal to server SHA-256).
  *   If missing hash => `MALFORMED`. If hash mismatches => `CONFLICT`.
+ *   If hash algorithm differs (e.g. 64-char SHA-256 vs 16-char FNV-1a):
+ *     - Accept only when server explicitly attests `idempotency_verified === true` / `payloadVerified === true`.
+ *     - Otherwise fail closed as `MALFORMED` (never equate FNV-1a with SHA-256).
  * - `confirmed` / `processed` / `completed` / `applied` => `CONFIRMED` (`shouldAdvanceSyncedAt = true`).
  * - `conflict` => `CONFLICT`.
  * - `rejected` => `REJECTED`.
@@ -800,12 +804,58 @@ export function parseCommandAckResponse(
   }
 
   if (normalizedStatus === 'duplicate') {
+    const rawAlgo =
+      typeof raw.payload_hash_algorithm === 'string'
+        ? raw.payload_hash_algorithm.trim().toLowerCase()
+        : typeof raw.payloadHashAlgorithm === 'string'
+          ? raw.payloadHashAlgorithm.trim().toLowerCase()
+          : '';
+    const serverExplicitlyVerified =
+      raw.idempotency_verified === true || raw.payloadVerified === true;
+
     if (!expectedPayloadHash || !reportedPayloadHash) {
+      if (serverExplicitlyVerified) {
+        const processingRaw = raw.processingStatus ?? raw.processing_status;
+        const processingStatus =
+          typeof processingRaw === 'string' ? processingRaw.trim().toLowerCase() : '';
+        const replayConfirmed =
+          raw.replayCompleted === true ||
+          raw.replay_completed === true ||
+          processingStatus === 'confirmed' ||
+          processingStatus === 'completed' ||
+          processingStatus === 'processed' ||
+          processingStatus === 'applied';
+        return {
+          accepted: true,
+          outcome: replayConfirmed ? 'CONFIRMED' : 'SUBMITTED',
+          duplicate: true,
+          duplicateHashVerified: true,
+          shouldAdvanceSyncedAt: replayConfirmed,
+          eventSeq,
+          serverStatus: replayConfirmed ? 'CONFIRMED' : 'DUPLICATE_PENDING',
+          errorCode: null,
+          message,
+          reportedPayloadHash,
+        };
+      }
       return buildMalformedAck(
         'Malformed duplicate acknowledgement: server did not return payloadHash proof.'
       );
     }
-    if (reportedPayloadHash !== expectedPayloadHash.trim().toLowerCase()) {
+
+    const expectedNormalized = expectedPayloadHash.trim().toLowerCase();
+    const isLikelySha256VsFnv1a =
+      (rawAlgo.includes('sha') && expectedNormalized.length === 16) ||
+      (reportedPayloadHash.length === 64 && expectedNormalized.length === 16) ||
+      (reportedPayloadHash.length === 16 && expectedNormalized.length === 64);
+
+    if (isLikelySha256VsFnv1a) {
+      if (!serverExplicitlyVerified) {
+        return buildMalformedAck(
+          'Hash algorithm mismatch: server SHA-256 digest cannot be compared directly to client FNV-1a-64 fingerprint without server verification flag.'
+        );
+      }
+    } else if (reportedPayloadHash !== expectedNormalized) {
       return {
         accepted: false,
         outcome: 'CONFLICT',

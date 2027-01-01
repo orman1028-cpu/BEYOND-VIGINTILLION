@@ -1,6 +1,11 @@
 import { eq, gte, isValidBN, ZERO } from '../bigNum';
 import { getPersonalFundsBalance } from '../finance/core';
 import type { GameState } from '../types';
+import {
+  CAUSAL_DEFAULT_ACTION_VERSION,
+  CAUSAL_RULESET_VERSION,
+  isValidCausalUuid,
+} from './syncOutboxBridge';
 import { CAUSAL_CORE_VERSION, causalRegistry, type CausalRegistry } from './causalRegistry';
 import { checkParentEntityCompliance } from './compliance';
 import { isWorldContextStale, extractWorldInfrastructureContext } from './worldContext';
@@ -926,6 +931,35 @@ export function executeCausalAction<TPayload = Record<string, unknown>, TResult 
       downstreamEffects,
     };
 
+    const resolvedContextVersion =
+      committedState.causalEngine?.contextVersion ?? (worldContext.snapshotVersion ?? 1) + 1;
+    const resolvedActionVersion =
+      typeof definition.actionVersion === 'number' && Number.isInteger(definition.actionVersion) && definition.actionVersion >= 1
+        ? definition.actionVersion
+        : typeof request.actionVersion === 'number' && Number.isInteger(request.actionVersion) && request.actionVersion >= 1
+          ? request.actionVersion
+          : CAUSAL_DEFAULT_ACTION_VERSION;
+    const replayIntentArgs = (() => {
+      try {
+        return JSON.parse(JSON.stringify(request.payload ?? {})) as Record<string, unknown> | unknown[] | string | number | boolean | null;
+      } catch {
+        return {};
+      }
+    })();
+    const replayIntent = Object.freeze({
+      ...(isValidCausalUuid(request.commandId) ? { commandId: request.commandId.trim().toLowerCase() } : {}),
+      idempotencyKey: idempotencyRef.split('#')[0] || idempotencyKey,
+      actionId: request.actionId,
+      moduleId,
+      actorId: actor.id,
+      actionVersion: resolvedActionVersion,
+      rulesetVersion: CAUSAL_RULESET_VERSION,
+      contextVersion: resolvedContextVersion,
+      txSequence: resolvedContextVersion,
+      timestamp: Math.floor(timestamp),
+      args: replayIntentArgs,
+    });
+
     return {
       ok: true,
       duplicate: false,
@@ -946,6 +980,7 @@ export function executeCausalAction<TPayload = Record<string, unknown>, TResult 
       trace,
       auditRecord,
       publishedEvents,
+      replayIntent,
     };
   } finally {
     releaseCausalExecutionLock(lockKey);

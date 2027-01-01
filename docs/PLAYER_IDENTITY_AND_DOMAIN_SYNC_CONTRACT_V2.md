@@ -64,48 +64,98 @@ Preserves all v1 fields (`displayName`, `title`, `biography`, `emblem`, `created
 
 ---
 
-## 4. Domain Event Synchronization (`causal.*` Outbox v2)
+## 4. Domain Event Synchronization (`causal.*` Outbox v2 — Replay Envelope Contract)
 
 Primary storage migrated from `localStorage` (`bv_causal_outbox_v1`) to IndexedDB **`domain_outbox`** (`bv_unified_leaderboard_v1` v3). Legacy entries are migrated non-destructively on startup (flag written ONLY after IndexedDB commit succeeds).
 
-### Command Envelope (`SyncCommandInput` -> `public.bv_enqueue_command`)
+### Typed Immutable `DomainCommandEnvelope`
+
+Every committed replayable action builds a frozen `DomainCommandEnvelope` directly from the player's **original action intent & parameters** — NEVER from `latestAudit`, `title`, `cashDelta`, post-transaction balances, wealth, scores, or rank.
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `commandId` | `string` (UUID v4) | Stable across retries; generated once when player submits the intent (`requestTransaction` / direct action). |
+| `commandType` | `string` | Dot-namespaced `causal.<suffix>`, max **80 chars total** (`causal.` = 7 chars, suffix max **73 chars**). |
+| `actionId` | `string` | Canonical action identifier executed by the domain gateway or handler. |
+| `moduleId` | `string` | Authoritative module ID (e.g. `bv.core`, `bv.personal_career`, `bv.banking_core`). |
+| `actorId` | `string` | Originating actor (`'player'`). |
+| `idempotencyKey` | `string` | Stable transaction/action idempotency key. |
+| `schemaVersion` | `number` | Outbox envelope schema version (`2`). |
+| `actionVersion` | `number` | Version of the action parameter contract (default `1`). |
+| `rulesetVersion` | `string` | Ruleset identifier for deterministic server replay (`'bv-ruleset-v31'`). |
+| `contextVersion` | `number` | Causal context version at execution time. |
+| `txSequence` | `number` | Verifiable monotonic transaction sequence number. |
+| `createdAt` | `number` | Execution timestamp (epoch ms). |
+| `args` | `Json` | Original intent parameters ONLY (e.g. `{ serviceId: 'electricity' }`, `{ businessId, count }`, `{ clickCount }`). |
+
+### Forbidden Authoritative Outcome Keys in `args`
+
+`validateReplayArgsClean()` rejects top-level derived outcome keys inside `args`:
+`cashDelta`, `cashAfter`, `finalBalance`, `endingBalance`, `balanceAfter`, `revenueAfter`, `wealth`, `totalWealth`, `netEquity`, `netIncomePerSec`, `score`, `empireScore`, `leaderboardScore`, `rank`.
+
+Binary values (`Blob`, `ArrayBuffer`, `TypedArray`, base64 data URLs) are also strictly rejected.
+
+### Wire Payload (`SyncCommandInput` -> `public.bv_enqueue_command`)
 
 ```json
 {
   "deviceId": "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx",
   "commandId": "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx",
-  "commandType": "causal.buy_business",
+  "commandType": "causal.build_essential_facility",
   "schemaVersion": 2,
   "payload": {
-    "actionId": "buy_business",
+    "actionId": "build_essential_facility",
     "moduleId": "bv.core",
     "actorId": "player",
     "idempotencyKey": "tx-...",
-    "payloadHash": "0123456789abcdef",
+    "actionVersion": 1,
+    "rulesetVersion": "bv-ruleset-v31",
     "contextVersion": 42,
+    "txSequence": 42,
     "createdAt": 1700000000000,
-    "args": {}
+    "clientFingerprint": {
+      "algorithm": "fnv1a-64-dual",
+      "value": "0123456789abcdef",
+      "authoritative": false
+    },
+    "args": {
+      "serviceId": "electricity"
+    }
   }
 }
 ```
 
+### Strict 80-Character Command Type Validation (Zero Truncation)
+
+- Supabase DB limit: **80 chars total** (`causal.` = **7 chars** + suffix max **73 chars**).
+- Pattern: `/^causal\.[a-z0-9][a-z0-9._-]{0,72}$/`.
+- **NO silent truncation:** If an unmapped `actionId` exceeds 73 suffix chars (80 total), `tryFormatCausalCommandType` returns `{ ok: false }` and `formatCausalCommandType` throws so two distinct long action IDs can never collide.
+- Legacy colon-namespaced action IDs are mapped explicitly via `CAUSAL_COMMAND_TYPE_EXPLICIT_MAP` (`career:action`, `career:accept_offer`, `bpe:fx_open_vault`, `bpe:fx_remit`, `pfm:preset`, `pfm:custom_budget`, `pfm:update_envelope`, `pfm:add_goal`).
+
+### Fingerprint Semantics: Client `fnv1a-64-dual` vs Server `SHA-256`
+
+- Client `payloadHash` (`clientFingerprint.value`) is a **non-cryptographic 64-bit dual FNV-1a local integrity fingerprint** (16 lowercase hex chars) used ONLY for offline duplicate/conflict checks inside IndexedDB.
+- It is **NOT cryptographic** and **NOT equivalent** to Supabase/PostgreSQL **SHA-256** (64 lowercase hex chars).
+- **Cross-Algorithm ACK Rule:** Neither `parseCommandAckResponse()` nor `classifyCausalAckFailClosed()` ever equates a 64-char SHA-256 digest directly to a 16-char FNV-1a-64 fingerprint. When the server returns a duplicate ACK containing a SHA-256 digest:
+  - If the server explicitly signals `idempotency_verified: true` (or `payloadVerified: true`), the client trusts the server's command-ID idempotency verification.
+  - Otherwise, it **fails closed** (`MALFORMED` / `DUPLICATE_HASH_ALGORITHM_MISMATCH`) and keeps the entry queued for safe reconciliation without dropping it.
+
 ### Invariants
 
 1. `commandId` and `deviceId` are strictly RFC-4122 UUIDs (stable across retries).
-2. `commandType` strictly uses dot namespace `causal.<action_id>` (never `causal:`).
-3. `payloadHash` is a deterministic 64-bit dual FNV-1a hex fingerprint.
-4. Client NEVER embeds authoritative score/rank or image blobs inside `args`.
-5. **Account Ownership & Isolation:**
+2. `commandType` strictly uses dot namespace `causal.<suffix>` (`<= 80` chars, zero truncation).
+3. `args` contains immutable player intent only — never derived outcomes, scores, ranks, or binary image blobs.
+4. **Account Ownership & Isolation:**
    - Anonymous events (`ownerUserId: null`) stay local and are **NEVER** sent under an arbitrary account.
    - Explicit first-account claim (`controller.claimAnonymousDomainEvents(userId)`) binds unclaimed anonymous events durably.
    - Once bound to Account A, events NEVER move to Account B or mix during account switching.
-6. **Device Storage Honesty:** `deviceIdPersistent` is `true` ONLY when backed by IndexedDB (`'indexeddb'`), and `false` when running in `'memory-volatile'`.
-7. **Fail-Closed ACK / Receipt Semantics:**
+5. **Device Storage Honesty:** `deviceIdPersistent` is `true` ONLY when backed by IndexedDB (`'indexeddb'`), and `false` when running in `'memory-volatile'`.
+6. **Fail-Closed ACK / Receipt Semantics:**
    - `received`, `accepted`, `queued`, `duplicate_pending` -> **`SUBMITTED`** (never `CONFIRMED`!).
-   - Duplicate ACK without matching `payloadHash` proof -> rejected fail-closed (`FAILED`).
+   - Duplicate ACK without matching same-algorithm proof or explicit `idempotency_verified: true` -> rejected fail-closed.
    - Only authoritative server confirmation (`confirmed` / `processed` / `applied`) -> **`CONFIRMED`** and advances `lastSyncedAt` / decimal `lastCursor`.
    - Unacknowledged, failed, submitted, or conflicted commands are NEVER dropped or silently evicted.
-8. **Unified Coordinator:** Flushed automatically by `UnifiedLeaderboardSyncController` on `startup`, `online`, `auth_recovery`, `pageshow`, `focus`, `visibilitychange`, scheduled exponential backoff retry, and 30s `RPC_MISSING` backend recovery. Zero manual `Sync` button exists.
+7. **Unified Coordinator:** Flushed automatically by `UnifiedLeaderboardSyncController` on `startup`, `online`, `auth_recovery`, `pageshow`, `focus`, `visibilitychange`, scheduled exponential backoff retry, and 30s `RPC_MISSING` backend recovery. Zero manual `Sync` button exists.
 
 ---
 
@@ -118,7 +168,9 @@ Primary storage migrated from `localStorage` (`bv_causal_outbox_v1`) to IndexedD
 ## 6. Readiness Disclosure
 
 Global cross-account leaderboard and cross-device profile sync are **NOT** yet active end-to-end until backend (ChatGPT) implements and deploys:
-1. Authoritative server replay worker over `causal.*` domain commands.
-2. Command receipt / processing status read endpoint matching `parseCommandReceiptResponse`.
-3. Verified global leaderboard projection RPC honoring `leaderboardOptIn` and separate `companyPublicName`.
-4. Authenticated player profile read/write & Object Storage avatar upload endpoints matching the typed seams in `src/lib/playerProfileSync.ts`.
+1. Authoritative server replay worker over `causal.*` `DomainCommandEnvelope` payloads using `rulesetVersion`, `actionVersion`, `txSequence`, and `args`.
+2. Server-side **SHA-256** canonical payload hashing & `idempotency_verified` duplicate ACK reporting (never comparing directly to client `fnv1a-64-dual`).
+3. Command receipt / processing status read endpoint matching `parseCommandReceiptResponse`.
+4. Verified global leaderboard projection RPC honoring `leaderboardOptIn` and separate `companyPublicName`.
+5. Authenticated player profile read/write & Object Storage avatar upload endpoints matching the typed seams in `src/lib/playerProfileSync.ts`.
+

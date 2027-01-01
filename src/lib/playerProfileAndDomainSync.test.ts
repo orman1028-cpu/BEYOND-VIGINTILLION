@@ -2,7 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {
+  CAUSAL_CLIENT_FINGERPRINT_ALGORITHM,
+  CAUSAL_COMMAND_SUFFIX_MAX_LENGTH,
+  CAUSAL_COMMAND_TYPE_MAX_LENGTH,
+  CAUSAL_RULESET_VERSION,
   CAUSAL_UUID_RE,
+  buildDomainCommandEnvelope,
   claimAnonymousCausalEntries,
   computeCausalPayloadHash,
   createInitialCausalSyncOutbox,
@@ -10,9 +15,18 @@ import {
   flushCausalSyncOutbox,
   formatCausalCommandType,
   generateCausalUuidV4,
+  isValidCausalCommandType,
   migrateLegacyCausalEntry,
   toSupabaseSyncCommand,
+  tryFormatCausalCommandType,
 } from '../engine/causal/syncOutboxBridge';
+import { executeCausalAction } from '../engine/causal/executionGateway';
+import { causalRegistry, registerBuiltInCausalModules } from '../engine/causal/index';
+import { ESSENTIAL_SERVICES } from '../engine/data/essentialServices';
+import { parseCommandAckResponse } from './leaderboardContract';
+import { activateEssentialServices } from '../engine/gameEngine';
+import { fromNumber } from '../engine/bigNum';
+import type { EssentialServiceId } from '../engine/types';
 import {
   CAUSAL_OUTBOX_STORAGE_KEY,
   loadCausalSyncOutbox,
@@ -474,3 +488,210 @@ test('Player Profile Sync 8: Revision conflict detection and durable profile_med
   assert.equal(loaded?.uploadStatus, 'pending_upload');
   assert.equal((await store.listDomainOutbox()).length, 0);
 });
+
+test('Replay Contract 9: Strict 80-char command_type limit rejects 81+ chars with ZERO silent truncation', () => {
+  const exact73 = 'a'.repeat(CAUSAL_COMMAND_SUFFIX_MAX_LENGTH); // 73 chars -> 80 total
+  const exact74 = 'a'.repeat(CAUSAL_COMMAND_SUFFIX_MAX_LENGTH + 1); // 74 chars -> 81 total
+  const longPrefix = 'x'.repeat(73);
+  const longA = `${longPrefix}_alpha_variant_one_with_very_long_name_exceeding_120_chars_1234567890`;
+  const longB = `${longPrefix}_beta_variant_two_with_very_long_name_exceeding_120_chars_0987654321`;
+
+  const ok80 = tryFormatCausalCommandType(exact73);
+  assert.equal(ok80.ok, true);
+  if (ok80.ok) {
+    assert.equal(ok80.commandType.length, CAUSAL_COMMAND_TYPE_MAX_LENGTH);
+    assert.equal(isValidCausalCommandType(ok80.commandType), true);
+  }
+
+  // 81 chars MUST be rejected
+  const bad81 = tryFormatCausalCommandType(exact74);
+  assert.equal(bad81.ok, false);
+  assert.throws(() => formatCausalCommandType(exact74), /80/);
+  assert.equal(isValidCausalCommandType(`causal.${exact74}`), false);
+
+  // Two distinct 120+ char IDs with identical 73-char prefix are BOTH rejected (zero collision)
+  assert.equal(tryFormatCausalCommandType(longA).ok, false);
+  assert.equal(tryFormatCausalCommandType(longB).ok, false);
+  assert.throws(() => formatCausalCommandType(longA));
+  assert.throws(() => formatCausalCommandType(longB));
+
+  // Explicit legacy mapping works cleanly
+  assert.equal(formatCausalCommandType('career:accept_offer'), 'causal.accept_employment_offer');
+  assert.equal(formatCausalCommandType('bpe:fx_remit'), 'causal.bpe_fx_remit');
+  assert.equal(formatCausalCommandType('pfm:add_goal'), 'causal.pfm_add_goal');
+
+  // Outbox rejects oversized action ID instead of truncating
+  const rejected = enqueueCommittedCausalResult(
+    createInitialCausalSyncOutbox(),
+    makeCommittedStub(longA, 7, 'tx-long-01'),
+    { test: true }
+  );
+  assert.equal(rejected.ok, false);
+  assert.match(rejected.reason ?? '', /80/);
+});
+
+test('Replay Contract 10: DomainCommandEnvelope is immutable and rejects client-derived authoritative outcomes', () => {
+  const env = buildDomainCommandEnvelope({
+    actionId: 'buy_business',
+    moduleId: 'bv.core',
+    actorId: 'player',
+    idempotencyKey: 'tx-env-01',
+    contextVersion: 14,
+    txSequence: 14,
+    createdAt: 1_700_000_000_000,
+    args: { businessId: 'restaurant', count: 1 },
+  });
+  assert.equal(Object.isFrozen(env), true);
+  assert.match(env.commandId, CAUSAL_UUID_RE);
+  assert.equal(env.commandType, 'causal.buy_business');
+  assert.equal(env.rulesetVersion, CAUSAL_RULESET_VERSION);
+  assert.equal(env.actionVersion, 1);
+  assert.equal(env.txSequence, 14);
+  assert.deepEqual(env.args, { businessId: 'restaurant', count: 1 });
+
+  for (const forbiddenKey of ['cashDelta', 'finalBalance', 'wealth', 'totalWealth', 'netEquity', 'score', 'rank']) {
+    assert.throws(
+      () => buildDomainCommandEnvelope({
+        actionId: 'buy_business',
+        moduleId: 'bv.core',
+        actorId: 'player',
+        idempotencyKey: `tx-bad-${forbiddenKey}`,
+        contextVersion: 15,
+        createdAt: 1_700_000_001_000,
+        args: { businessId: 'restaurant', [forbiddenKey]: '100' },
+      }),
+      new RegExp(forbiddenKey)
+    );
+  }
+
+  // Enqueue also rejects forbidden outcome keys inside args
+  const badEnq = enqueueCommittedCausalResult(
+    createInitialCausalSyncOutbox(),
+    makeCommittedStub('buy_business', 16, 'tx-bad-enq'),
+    { title: 'Bought Cafe', cashDelta: '-100' }
+  );
+  assert.equal(badEnq.ok, false);
+  assert.match(badEnq.reason ?? '', /cashDelta/i);
+});
+
+test('Replay Contract 11: executeCausalAction attaches frozen replayIntent args and toSupabaseSyncCommand labels client fingerprint', () => {
+  registerBuiltInCausalModules(causalRegistry);
+  const base = createInitialState(1_700_000_000_000);
+  const activated = activateEssentialServices(base).state;
+  const facilities = Object.fromEntries(
+    ESSENTIAL_SERVICES.map((svc) => [svc.id, { facilities: 10, condition: 1, reserves: 0 }])
+  ) as GameState['essentialServices']['facilities'];
+  const zeroBaseline = Object.fromEntries(
+    ESSENTIAL_SERVICES.map((svc) => [svc.id, 0])
+  ) as Record<EssentialServiceId, number>;
+  const ready: GameState = {
+    ...activated,
+    cash: fromNumber(5_000_000),
+    essentialServices: {
+      ...activated.essentialServices,
+      enabled: true,
+      population: fromNumber(10_000),
+      governmentBudget: fromNumber(5_000_000),
+      facilities,
+      baselineFacilities: zeroBaseline,
+    },
+  };
+
+  const cmdId = generateCausalUuidV4();
+  const executed = executeCausalAction(ready, {
+    commandId: cmdId,
+    actionId: 'build_essential_facility',
+    payload: { serviceId: 'electricity' },
+    idempotencyKey: 'replay-elec-01',
+  });
+  assert.equal(executed.ok, true);
+  assert.equal(executed.executionStatus, 'COMMITTED');
+  assert.ok(executed.replayIntent);
+  assert.equal(Object.isFrozen(executed.replayIntent), true);
+  assert.equal(executed.replayIntent.commandId, cmdId);
+  assert.equal(executed.replayIntent.idempotencyKey, 'replay-elec-01');
+  assert.equal(executed.replayIntent.rulesetVersion, CAUSAL_RULESET_VERSION);
+  assert.deepEqual(executed.replayIntent.args, { serviceId: 'electricity' });
+
+  const outbox = createInitialCausalSyncOutbox();
+  const enq = enqueueCommittedCausalResult(outbox, executed);
+  assert.equal(enq.ok, true);
+  assert.ok(enq.entry);
+  assert.equal(enq.entry.commandId, cmdId);
+  assert.equal(enq.entry.clientFingerprintAlgorithm, CAUSAL_CLIENT_FINGERPRINT_ALGORITHM);
+
+  const wire = toSupabaseSyncCommand(outbox, enq.entry);
+  const payload = wire.payload as Record<string, unknown>;
+  assert.equal(payload.actionId, 'build_essential_facility');
+  assert.equal(payload.rulesetVersion, CAUSAL_RULESET_VERSION);
+  assert.equal(payload.actionVersion, 1);
+  assert.deepEqual(payload.args, { serviceId: 'electricity' });
+  assert.deepEqual(payload.clientFingerprint, {
+    algorithm: 'fnv1a-64-dual',
+    value: enq.entry.payloadHash,
+    authoritative: false,
+  });
+});
+
+test('Replay Contract 12: Cross-algorithm ACK (64-char SHA-256 vs 16-char FNV-1a-64) NEVER falsely equates hashes', async () => {
+  const clientFnv = computeCausalPayloadHash('test-payload'); // 16 hex chars
+  const serverSha256 = 'a'.repeat(64); // 64 hex chars
+
+  // Without explicit idempotency_verified -> MUST fail closed as MALFORMED
+  const unverified = parseCommandAckResponse(
+    { status: 'duplicate', payload_hash: serverSha256 },
+    clientFnv
+  );
+  assert.equal(unverified.outcome, 'MALFORMED');
+
+  // With explicit idempotency_verified: true -> accepted safely
+  const verified = parseCommandAckResponse(
+    { status: 'duplicate', payload_hash: serverSha256, idempotency_verified: true },
+    clientFnv
+  );
+  assert.equal(verified.outcome, 'SUBMITTED');
+
+  // Same check inside flushCausalSyncOutbox fail-closed classifier
+  const cmdRes = enqueueCommittedCausalResult(
+    createInitialCausalSyncOutbox(),
+    makeCommittedStub('buy_business', 9, 'tx-sha-09'),
+    { businessId: 'cafe', count: 1 },
+    1_700_000_000_000,
+    { ownerUserId: 'user-alpha' }
+  );
+  assert.ok(cmdRes.entry);
+
+  const badShaAck = await flushCausalSyncOutbox(
+    cmdRes.outbox,
+    async () => ({ status: 'duplicate', payload_hash: serverSha256 }),
+    1_700_000_005_000,
+    25,
+    { activeOwnerUserId: 'user-alpha', requireOwner: true }
+  );
+  assert.equal(badShaAck.submitted, 0);
+  assert.equal(badShaAck.failed, 1);
+  assert.equal(badShaAck.outbox.entries[0].lastErrorCode, 'DUPLICATE_HASH_ALGORITHM_MISMATCH');
+
+  const okShaAck = await flushCausalSyncOutbox(
+    cmdRes.outbox,
+    async () => ({ status: 'duplicate', payload_hash: serverSha256, idempotency_verified: true }),
+    1_700_000_010_000,
+    25,
+    { activeOwnerUserId: 'user-alpha', requireOwner: true }
+  );
+  assert.equal(okShaAck.submitted, 1);
+  assert.equal(okShaAck.failed, 0);
+  assert.equal(okShaAck.outbox.entries[0].serverPayloadSha256, serverSha256);
+});
+
+test('Replay Contract 13: App.tsx handleConfirmTransaction never builds outbox payloads from cashDelta or title', () => {
+  const appSrc = fs.readFileSync('src/App.tsx', 'utf8');
+  const start = appSrc.indexOf('const handleConfirmTransaction = useCallback');
+  const end = appSrc.indexOf('const cashText =', start);
+  assert.ok(start > 0 && end > start, 'Could not locate handleConfirmTransaction block');
+  const block = appSrc.slice(start, end);
+  assert.equal(block.includes('title: pendingTransaction.title'), false);
+  assert.equal(block.includes('cashDelta: cashDelta.toString()'), false);
+  assert.equal(block.includes('causalResult.replayIntent?.args'), true);
+});
+

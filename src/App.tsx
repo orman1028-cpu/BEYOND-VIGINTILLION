@@ -111,14 +111,18 @@ import {
 } from './engine/gameEngine';
 import {
   advanceCivilizationCausality,
+  buildDomainCommandEnvelope,
   causalRegistry,
   enqueueCommittedCausalResult,
+  enqueueDomainCommandEnvelope,
   executeCausalActionAsResult,
   executeGuardedBankingMutation,
+  generateCausalUuidV4,
   loadCausalSyncOutbox,
   recordCausalDomainAudit,
   retryDeadLetterEvents,
   saveCausalSyncOutbox,
+  type StructuredCausalExecutionResult,
 } from './engine/causal';
 import {
   cancelChronoOverclock,
@@ -380,8 +384,9 @@ const GlobalTaxonomyView = lazy(async () => ({ default: (await import('./compone
 const ShopView = lazy(async () => ({ default: (await import('./components/ShopView')).ShopView }));
 
 type PendingTransaction = {
+  commandId: string;
   title: string;
-  execute: (state: GameState) => ActionResult;
+  execute: (state: GameState) => ActionResult & { causalResult?: StructuredCausalExecutionResult<GameState> };
   sound?: 'purchase' | 'upgrade';
 };
 
@@ -648,6 +653,32 @@ export default function App({ initialLoadOverride }: AppProps) {
       }
       return rebasedResult.state;
     });
+
+    // Enqueue replayable core click batch (intent args ONLY — zero client cashDelta).
+    try {
+      const clickState = stateRef.current;
+      const clickCtxVer = clickState.causalEngine?.contextVersion ?? 0;
+      const clickTs = getWorldTimeSnapshot(clickState.worldTime).calendarTimestamp;
+      const commandId = generateCausalUuidV4();
+      const envelope = buildDomainCommandEnvelope({
+        commandId,
+        actionId: 'core_click_batch',
+        moduleId: 'bv.core',
+        actorId: 'player',
+        idempotencyKey: `core-click:${commandId}`,
+        contextVersion: clickCtxVer,
+        txSequence: clickCtxVer,
+        createdAt: clickTs,
+        args: { clickCount },
+      });
+      const enq = enqueueDomainCommandEnvelope(loadCausalSyncOutbox(), envelope);
+      if (enq.ok && !enq.duplicate && enq.entry) {
+        saveCausalSyncOutbox(enq.outbox);
+        void getUnifiedLeaderboardController().enqueueDomainCommand(enq.entry);
+      }
+    } catch {
+      // Non-fatal: click state is already committed locally.
+    }
 
     // Audio is intentionally outside the React updater so Strict Mode cannot replay it.
     if (baseState.settings.soundEnabled) {
@@ -1847,9 +1878,46 @@ export default function App({ initialLoadOverride }: AppProps) {
     notify,
   ]);
 
+  const enqueueReplayableAction = useCallback((
+    nextState: GameState,
+    params: {
+      actionId: string;
+      moduleId?: string;
+      args?: Record<string, unknown>;
+      commandId?: string;
+      idempotencyKey?: string;
+      timestamp?: number;
+    }
+  ) => {
+    try {
+      const ctxVer = nextState.causalEngine?.contextVersion ?? 0;
+      const commandId = params.commandId ?? generateCausalUuidV4();
+      const timestamp = params.timestamp ?? getWorldTimeSnapshot(nextState.worldTime).calendarTimestamp;
+      const idempotencyKey = params.idempotencyKey ?? `${params.actionId}:${commandId}`;
+      const envelope = buildDomainCommandEnvelope({
+        commandId,
+        actionId: params.actionId,
+        moduleId: params.moduleId ?? 'bv.core',
+        actorId: 'player',
+        idempotencyKey,
+        contextVersion: ctxVer,
+        txSequence: ctxVer,
+        createdAt: timestamp,
+        args: params.args ?? {},
+      });
+      const enq = enqueueDomainCommandEnvelope(loadCausalSyncOutbox(), envelope);
+      if (enq.ok && !enq.duplicate && enq.entry) {
+        saveCausalSyncOutbox(enq.outbox);
+        void getUnifiedLeaderboardController().enqueueDomainCommand(enq.entry);
+      }
+    } catch {
+      // Keep local game action non-blocking; invalid/oversized actions are rejected fail-closed.
+    }
+  }, []);
+
   const requestTransaction = useCallback((
     title: string,
-    execute: (current: GameState) => ActionResult,
+    execute: (current: GameState) => ActionResult & { causalResult?: StructuredCausalExecutionResult<GameState> },
     sound?: 'purchase' | 'upgrade'
   ) => {
     if (isEmploymentOnboardingGateLocked(stateRef.current)) {
@@ -1868,7 +1936,7 @@ export default function App({ initialLoadOverride }: AppProps) {
       if (validation.message) notify(validation.message, { tone: 'warning' });
       return;
     }
-    setPendingTransaction({ title, execute, sound });
+    setPendingTransaction({ commandId: generateCausalUuidV4(), title, execute, sound });
   }, [state, notify, triggerFx]);
 
   const pendingPreview = useMemo(() => {
@@ -1925,52 +1993,22 @@ export default function App({ initialLoadOverride }: AppProps) {
       return;
     }
 
-    // Record committed causal audit entry in the durable offline-first outbox.
-    const latestAudit = result.state.causalEngine?.auditLog?.[result.state.causalEngine.auditLog.length - 1];
-    if (latestAudit?.ok && latestAudit.actionId) {
+    // Record committed replayable domain command envelope from original player intent args ONLY.
+    // Never enqueue derived outcomes (`title`, `cashDelta`, `wealth`, `score`, `rank`) as authoritative facts.
+    const causalResult = result.causalResult;
+    if (causalResult?.ok && causalResult.executionStatus === 'COMMITTED') {
       const outbox = loadCausalSyncOutbox();
-      const ctxVer = result.state.causalEngine?.contextVersion ?? 1;
       const enq = enqueueCommittedCausalResult(
         outbox,
+        causalResult,
+        causalResult.replayIntent?.args,
+        causalResult.replayIntent?.timestamp ?? causalResult.trace.timestamp,
         {
-          ok: true,
-          duplicate: false,
-          actionId: latestAudit.actionId,
-          moduleId: latestAudit.moduleId ?? 'bv.core',
-          actorId: latestAudit.actorId ?? 'player',
-          domain: latestAudit.domain,
-          executionStatus: 'COMMITTED',
-          code: latestAudit.code,
-          message: latestAudit.reason,
-          state: result.state,
-          currentStateSummary: 'Committed offline-first state',
-          requiredStateSummary: 'Causal preconditions satisfied',
-          resourceShortage: [],
-          transactionReference: latestAudit.transactionRef,
-          auditReference: latestAudit.id,
-          auditRecord: latestAudit,
-          publishedEvents: [],
-          trace: {
-            traceId: latestAudit.id,
-            actionId: latestAudit.actionId,
-            moduleId: latestAudit.moduleId ?? 'bv.core',
-            actorId: latestAudit.actorId ?? 'player',
-            timestamp: latestAudit.timestamp,
-            contextVersion: ctxVer,
-            contextHash: result.state.causalEngine?.lastContextHash ?? '',
-            evaluatedPrerequisites: [],
-            dependencyChain: [],
-            complianceResult: { ok: true, code: latestAudit.code, message: latestAudit.reason },
-            resourceResult: { ok: true, missingResources: [] },
-            decisionResult: 'AUTHORIZED',
-            executionResult: 'COMMITTED',
-            postconditionResult: { ok: true },
-            triggeredEventIds: [],
-            downstreamEffects: latestAudit.downstreamEffects,
-          },
-        },
-        { title: pendingTransaction.title, cashDelta: cashDelta.toString(), contextVersion: ctxVer },
-        latestAudit.timestamp
+          commandId: pendingTransaction.commandId,
+          idempotencyKey: causalResult.replayIntent?.idempotencyKey,
+          actionVersion: causalResult.replayIntent?.actionVersion,
+          rulesetVersion: causalResult.replayIntent?.rulesetVersion,
+        }
       );
       if (enq.ok && !enq.duplicate && enq.entry) {
         saveCausalSyncOutbox(enq.outbox);
@@ -3340,6 +3378,11 @@ export default function App({ initialLoadOverride }: AppProps) {
           if (saved.ok) {
             saveFailureNotifiedRef.current = false;
             setLastSavedAt(saved.savedAt);
+            enqueueReplayableAction(res.state, {
+              actionId: 'perform_ascension',
+              moduleId: 'bv.prestige',
+              args: { confirmed: true },
+            });
             notify(res.message ?? 'Ascension complete', { tone: 'success' });
           } else {
             notify('Ascension completed in this session, but its save failed. Do not close the game until Save Now succeeds.', {
@@ -3368,7 +3411,7 @@ export default function App({ initialLoadOverride }: AppProps) {
         return res.state;
       });
     },
-    [notify, triggerFx, showCelebration]
+    [enqueueReplayableAction, notify, triggerFx, showCelebration]
   );
 
   const handleShopPurchase = useCallback((offerId: string, accountCode: string, targetId?: string) => {
@@ -3382,6 +3425,11 @@ export default function App({ initialLoadOverride }: AppProps) {
       notify(message, { tone: 'error', category: 'system' });
       return { ok: false, message };
     }
+    enqueueReplayableAction(result.state, {
+      actionId: 'purchase_shop_offer',
+      moduleId: 'bv.shop',
+      args: { offerId, accountCode, targetId: targetId ?? null },
+    });
     triggerFx({
       text: 'SHOP PURCHASE',
       tone: 'gold',
@@ -3391,7 +3439,7 @@ export default function App({ initialLoadOverride }: AppProps) {
     });
     notify(result.message, { tone: 'success', category: 'system' });
     return { ok: true, message: result.message };
-  }, [notify, persistStateCheckpoint, triggerFx]);
+  }, [enqueueReplayableAction, notify, persistStateCheckpoint, triggerFx]);
 
   const handleOpenChronoConsole = useCallback((tab: 'command' | 'settlement' = 'command') => {
     setChronoModalTab(tab);
@@ -3409,6 +3457,11 @@ export default function App({ initialLoadOverride }: AppProps) {
       notify(message, { tone: 'error', category: 'system' });
       return { ok: false, message, settlement: result.settlement };
     }
+    enqueueReplayableAction(result.state, {
+      actionId: 'run_chrono_action',
+      moduleId: 'bv.chrono',
+      args: { tierId, accountCode: accountCode ?? null },
+    });
     triggerFx({
       text: result.settlement ? 'CHRONO WARP' : 'CHRONO OVERCLOCK',
       tone: 'gold',
@@ -3418,15 +3471,20 @@ export default function App({ initialLoadOverride }: AppProps) {
     });
     notify(result.message, { tone: 'success', category: 'system' });
     return { ok: true, message: result.message, settlement: result.settlement };
-  }, [notify, persistStateCheckpoint, triggerFx]);
+  }, [enqueueReplayableAction, notify, persistStateCheckpoint, triggerFx]);
 
   const handleCancelChronoOverclock = useCallback(() => {
     const result = cancelChronoOverclock(stateRef.current, Date.now());
     if (!result.ok) return { ok: false, message: result.message };
     persistStateCheckpoint(result.state);
+    enqueueReplayableAction(result.state, {
+      actionId: 'cancel_chrono_overclock',
+      moduleId: 'bv.chrono',
+      args: {},
+    });
     notify(result.message, { tone: 'info', category: 'system' });
     return { ok: true, message: result.message };
-  }, [notify, persistStateCheckpoint]);
+  }, [enqueueReplayableAction, notify, persistStateCheckpoint]);
 
   const handleShopInventoryActivation = useCallback((itemId: string) => {
     const result = activateShopInventoryItem(stateRef.current, itemId, advanceTick);
@@ -3525,7 +3583,10 @@ export default function App({ initialLoadOverride }: AppProps) {
     notify(itemId ? 'Founder cosmetic equipped.' : 'Founder cosmetic unequipped.', { tone: 'success', category: 'system' });
   }, [notify, persistStateCheckpoint]);
 
-  const executeCareerAction = useCallback((action: (current: GameState) => ActionResult) => {
+  const executeCareerAction = useCallback((
+    action: (current: GameState) => ActionResult,
+    replaySpec?: { actionId: string; args?: Record<string, unknown> }
+  ) => {
     const current = stateRef.current;
     if (isEmploymentOnboardingGateLocked(current)) {
       setMode('employment_gate');
@@ -3537,7 +3598,7 @@ export default function App({ initialLoadOverride }: AppProps) {
       const audited = recordCausalDomainAudit(current, {
         domain: 'career',
         moduleId: 'bv.personal_career',
-        actionId: 'career:action',
+        actionId: replaySpec?.actionId ?? 'career:action',
         ok: false,
         code: 'CAREER_ACTION_DENIED',
         failureCategory: 'PRECONDITION_UNMET',
@@ -3551,14 +3612,21 @@ export default function App({ initialLoadOverride }: AppProps) {
     const audited = recordCausalDomainAudit(result.state, {
       domain: 'career',
       moduleId: 'bv.personal_career',
-      actionId: 'career:action',
+      actionId: replaySpec?.actionId ?? 'career:action',
       ok: true,
       code: 'CAREER_ACTION_COMMITTED',
       reason: result.message || 'TXT career action completed.',
     });
     if (!persistStateCheckpoint(audited)) return;
+    if (replaySpec) {
+      enqueueReplayableAction(audited, {
+        actionId: replaySpec.actionId,
+        moduleId: 'bv.personal_career',
+        args: replaySpec.args ?? {},
+      });
+    }
     notify(result.message || 'TXT career action completed.', { tone: 'success', category: 'system' });
-  }, [notify, persistStateCheckpoint]);
+  }, [enqueueReplayableAction, notify, persistStateCheckpoint]);
 
   const executeDigitalBankingAction = useCallback((
     action: (current: GameState) => DigitalBankingCommandResult
@@ -3792,7 +3860,8 @@ export default function App({ initialLoadOverride }: AppProps) {
   }, [notify]);
 
   const executeBankingAction = useCallback((
-    action: (current: GameState) => ReturnType<typeof openBankAccount>
+    action: (current: GameState) => ReturnType<typeof openBankAccount>,
+    replaySpec?: { actionId: string; idempotencyKey?: string; args?: Record<string, unknown> }
   ): boolean => {
     const current = stateRef.current;
     const outcome = executeGuardedBankingMutation({
@@ -3835,6 +3904,14 @@ export default function App({ initialLoadOverride }: AppProps) {
     const saved = saveCurrentGameToStorage(outcome.state);
     if (saved.ok) {
       setLastSavedAt(saved.savedAt);
+      if (replaySpec) {
+        enqueueReplayableAction(outcome.state, {
+          actionId: replaySpec.actionId,
+          moduleId: 'bv.banking_core',
+          idempotencyKey: replaySpec.idempotencyKey,
+          args: replaySpec.args,
+        });
+      }
       notify(outcome.message || 'Perubahan rekening berhasil disimpan.', {
         tone: 'success',
         category: 'system',
@@ -3846,49 +3923,65 @@ export default function App({ initialLoadOverride }: AppProps) {
       });
     }
     return true;
-  }, [notify]);
+  }, [enqueueReplayableAction, notify]);
 
   const handleOpenBankAccount = useCallback((
     requestKey: string,
     institutionId: string,
     productId: string,
     consentAccepted: boolean
-  ) => executeBankingAction((current) => openBankAccount(
-    current.personalFinance,
-    current.banking ?? createInitialBankingState(),
-    {
-      idempotencyKey: requestKey,
-      institutionId,
-      productId,
-      postedAt: getWorldTimeSnapshot(current.worldTime).calendarTimestamp,
-      consentAccepted,
-    }
-  )), [executeBankingAction]);
-
-  const handleSetPrimaryBankAccount = useCallback((accountId: string) =>
-    executeBankingAction((current) => setPrimaryReceivingAccount(
+  ) => executeBankingAction(
+    (current) => openBankAccount(
       current.personalFinance,
       current.banking ?? createInitialBankingState(),
-      accountId
-    )), [executeBankingAction]);
+      {
+        idempotencyKey: requestKey,
+        institutionId,
+        productId,
+        postedAt: getWorldTimeSnapshot(current.worldTime).calendarTimestamp,
+        consentAccepted,
+      }
+    ),
+    {
+      actionId: 'open_bank_account',
+      idempotencyKey: requestKey,
+      args: { institutionId, productId, consentAccepted },
+    }
+  ), [executeBankingAction]);
+
+  const handleSetPrimaryBankAccount = useCallback((accountId: string) =>
+    executeBankingAction(
+      (current) => setPrimaryReceivingAccount(
+        current.personalFinance,
+        current.banking ?? createInitialBankingState(),
+        accountId
+      ),
+      { actionId: 'set_primary_bank_account', args: { accountId } }
+    ), [executeBankingAction]);
 
   const handleSetBankAccountStatus = useCallback((
     accountId: string,
     status: 'ACTIVE' | 'FROZEN'
-  ) => executeBankingAction((current) => setBankAccountStatus(
-    current.personalFinance,
-    current.banking ?? createInitialBankingState(),
-    accountId,
-    status
-  )), [executeBankingAction]);
-
-  const handleCloseBankAccount = useCallback((accountId: string) =>
-    executeBankingAction((current) => closeBankAccount(
+  ) => executeBankingAction(
+    (current) => setBankAccountStatus(
       current.personalFinance,
       current.banking ?? createInitialBankingState(),
       accountId,
-      getWorldTimeSnapshot(current.worldTime).calendarTimestamp
-    )), [executeBankingAction]);
+      status
+    ),
+    { actionId: 'set_bank_account_status', args: { accountId, status } }
+  ), [executeBankingAction]);
+
+  const handleCloseBankAccount = useCallback((accountId: string) =>
+    executeBankingAction(
+      (current) => closeBankAccount(
+        current.personalFinance,
+        current.banking ?? createInitialBankingState(),
+        accountId,
+        getWorldTimeSnapshot(current.worldTime).calendarTimestamp
+      ),
+      { actionId: 'close_bank_account', args: { accountId } }
+    ), [executeBankingAction]);
 
   const handleFxAction = useCallback((payload: BpeFxActionPayload) => {
     const current = stateRef.current;
@@ -3924,6 +4017,15 @@ export default function App({ initialLoadOverride }: AppProps) {
       stateRef.current = next;
       setState(next);
       saveCurrentGameToStorage(next);
+      if (!res.duplicate) {
+        enqueueReplayableAction(next, {
+          actionId: 'bpe:fx_open_vault',
+          moduleId: 'bv.banking_core',
+          idempotencyKey,
+          timestamp: nowMs,
+          args: { currency: payload.currency },
+        });
+      }
       notify(res.message, { tone: res.duplicate ? 'info' : 'success', category: 'system' });
       return;
     }
@@ -3976,6 +4078,18 @@ export default function App({ initialLoadOverride }: AppProps) {
       stateRef.current = next;
       setState(next);
       saveCurrentGameToStorage(next);
+      enqueueReplayableAction(next, {
+        actionId: `fx_convert_${(payload.direction ?? 'USD_TO_FX').toLowerCase()}`,
+        moduleId: 'bv.banking_core',
+        idempotencyKey,
+        timestamp: nowMs,
+        args: {
+          direction: payload.direction ?? 'USD_TO_FX',
+          currency: payload.currency,
+          bankAccountCode: payload.bankAccountCode,
+          amountMinor: payload.amountMinor.toString(),
+        },
+      });
       notify(res.message, { tone: 'success', category: 'system' });
       return;
     }
@@ -4010,9 +4124,20 @@ export default function App({ initialLoadOverride }: AppProps) {
       stateRef.current = next;
       setState(next);
       saveCurrentGameToStorage(next);
+      enqueueReplayableAction(next, {
+        actionId: 'bpe:fx_remit',
+        moduleId: 'bv.banking_core',
+        idempotencyKey,
+        timestamp: nowMs,
+        args: {
+          currency: payload.currency,
+          corridorRegion: payload.corridorRegion ?? 'Global Corridor',
+          amountMinor: payload.amountMinor.toString(),
+        },
+      });
       notify(res.message, { tone: 'success', category: 'system' });
     }
-  }, [notify]);
+  }, [enqueueReplayableAction, notify]);
 
   const handlePfmAction = useCallback((payload: BpePfmActionPayload) => {
     const current = stateRef.current;
@@ -4036,6 +4161,12 @@ export default function App({ initialLoadOverride }: AppProps) {
       stateRef.current = next;
       setState(next);
       saveCurrentGameToStorage(next);
+      enqueueReplayableAction(next, {
+        actionId: 'pfm:preset',
+        moduleId: 'bv.personal_career',
+        timestamp: nowMs,
+        args: { preset: payload.preset },
+      });
       notify(`Budget plan updated to ${payload.preset.toLowerCase()}.`, { tone: 'success', category: 'system' });
       return;
     }
@@ -4055,6 +4186,16 @@ export default function App({ initialLoadOverride }: AppProps) {
       stateRef.current = next;
       setState(next);
       saveCurrentGameToStorage(next);
+      enqueueReplayableAction(next, {
+        actionId: 'pfm:custom_budget',
+        moduleId: 'bv.personal_career',
+        timestamp: nowMs,
+        args: {
+          needsPct: payload.needsPct ?? 50,
+          wantsPct: payload.wantsPct ?? 30,
+          savingsPct: payload.savingsPct ?? 20,
+        },
+      });
       notify('Custom budget rule applied.', { tone: 'success', category: 'system' });
       return;
     }
@@ -4085,6 +4226,15 @@ export default function App({ initialLoadOverride }: AppProps) {
       stateRef.current = next;
       setState(next);
       saveCurrentGameToStorage(next);
+      enqueueReplayableAction(next, {
+        actionId: 'pfm:update_envelope',
+        moduleId: 'bv.personal_career',
+        timestamp: nowMs,
+        args: {
+          envelopeId: payload.envelopeId,
+          allocatedMinor: payload.allocatedMinor.toString(),
+        },
+      });
       notify(res.message, { tone: 'success', category: 'system' });
       return;
     }
@@ -4109,9 +4259,18 @@ export default function App({ initialLoadOverride }: AppProps) {
       stateRef.current = next;
       setState(next);
       saveCurrentGameToStorage(next);
+      enqueueReplayableAction(next, {
+        actionId: 'pfm:add_goal',
+        moduleId: 'bv.personal_career',
+        timestamp: nowMs,
+        args: {
+          goalName: payload.goalName,
+          targetMinor: payload.targetMinor.toString(),
+        },
+      });
       notify(`Savings goal "${payload.goalName}" added.`, { tone: 'success', category: 'system' });
     }
-  }, [notify]);
+  }, [enqueueReplayableAction, notify]);
 
   const handleOwnerPayout = useCallback((kind: OwnerPayoutKind, amountMinor: MinorUnits) => {
     const current = stateRef.current;
@@ -4152,8 +4311,15 @@ export default function App({ initialLoadOverride }: AppProps) {
     stateRef.current = audited;
     setState(audited);
     saveCurrentGameToStorage(audited);
+    enqueueReplayableAction(audited, {
+      actionId: 'owner_payout',
+      moduleId: 'bv.personal_career',
+      idempotencyKey,
+      timestamp: nowMs,
+      args: { kind, amountMinor: amountMinor.toString() },
+    });
     notify(res.message, { tone: 'success', category: 'system' });
-  }, [notify]);
+  }, [enqueueReplayableAction, notify]);
 
   const handleBankAccountTransfer = useCallback((
     fromAccountId: string,
@@ -4166,19 +4332,27 @@ export default function App({ initialLoadOverride }: AppProps) {
       return false;
     }
     const normalizedAmount = Math.round(amountUsd * 100) / 100;
-    return executeBankingAction((current) => transferBankAccountFunds(
-      current.personalFinance,
-      current.banking ?? createInitialBankingState(),
+    const transferKey = 'bank-transfer:' + stateRef.current.personalFinance.transactions.length +
+      ':' + fromAccountId + ':' + toAccountId;
+    return executeBankingAction(
+      (prev) => transferBankAccountFunds(
+        prev.personalFinance,
+        prev.banking ?? createInitialBankingState(),
+        {
+          idempotencyKey: transferKey,
+          fromAccountId,
+          toAccountId,
+          amount: fromNumber(normalizedAmount),
+          postedAt: getWorldTimeSnapshot(prev.worldTime).calendarTimestamp,
+          description: 'Transfer internal antar rekening milik pemain',
+        }
+      ),
       {
-        idempotencyKey: 'bank-transfer:' + current.personalFinance.transactions.length +
-          ':' + fromAccountId + ':' + toAccountId,
-        fromAccountId,
-        toAccountId,
-        amount: fromNumber(normalizedAmount),
-        postedAt: getWorldTimeSnapshot(current.worldTime).calendarTimestamp,
-        description: 'Transfer internal antar rekening milik pemain',
+        actionId: 'transfer_bank_funds',
+        idempotencyKey: transferKey,
+        args: { fromAccountId, toAccountId, amountUsd: normalizedAmount },
       }
-    ));
+    );
   }, [executeBankingAction, notify]);
 
   const handleAcceptTxtEmployment = useCallback(
@@ -4240,6 +4414,17 @@ export default function App({ initialLoadOverride }: AppProps) {
         stateRef.current = checkpoint;
         setState(checkpoint);
         setLastSavedAt(saved.savedAt);
+        enqueueReplayableAction(checkpoint, {
+          actionId: 'accept_employment_offer',
+          moduleId: 'bv.personal_career',
+          idempotencyKey: result.offerReferenceNumber ?? `accept-employment:${now}`,
+          timestamp: now,
+          args: {
+            offerReferenceNumber: result.offerReferenceNumber ?? null,
+            effectiveDate: result.effectiveDate ?? null,
+            accepted: true,
+          },
+        });
         setAppointmentError(null);
         setMode('playing');
         document.body.dataset.state = 'playing';
@@ -4260,26 +4445,26 @@ export default function App({ initialLoadOverride }: AppProps) {
         acceptingEmploymentRef.current = false;
       }
     },
-    [notify, saveCurrentGameToStorage]
+    [enqueueReplayableAction, notify, saveCurrentGameToStorage]
   );
   const handleJoinLegacyTxtCareer = useCallback(
-    () => executeCareerAction(startTxtCareerFromLegacy),
+    () => executeCareerAction(startTxtCareerFromLegacy, { actionId: 'start_txt_career' }),
     [executeCareerAction]
   );
   const handleTxtClockIn = useCallback(
-    () => executeCareerAction(clockInTxtShift),
+    () => executeCareerAction(clockInTxtShift, { actionId: 'clock_in_txt_shift' }),
     [executeCareerAction]
   );
   const handleTxtOvertime = useCallback(
-    () => executeCareerAction(startTxtOvertime),
+    () => executeCareerAction(startTxtOvertime, { actionId: 'start_txt_overtime' }),
     [executeCareerAction]
   );
   const handleTxtCancelOvertime = useCallback(
-    () => executeCareerAction(cancelTxtOvertime),
+    () => executeCareerAction(cancelTxtOvertime, { actionId: 'cancel_txt_overtime' }),
     [executeCareerAction]
   );
   const handleTxtClockOut = useCallback(
-    () => executeCareerAction(clockOutTxtShift),
+    () => executeCareerAction(clockOutTxtShift, { actionId: 'clock_out_txt_shift' }),
     [executeCareerAction]
   );
   const handleTxtMission = useCallback(
@@ -4296,63 +4481,110 @@ export default function App({ initialLoadOverride }: AppProps) {
           explanation: result.explanation,
         };
       }
+      enqueueReplayableAction(result.state, {
+        actionId: 'claim_txt_daily_mission',
+        moduleId: 'bv.personal_career',
+        args: { missionId, answerId },
+      });
       notify(result.message || 'TXT assignment settled.', { tone: 'success', category: 'system' });
       return { ok: true, message: result.message, explanation: result.explanation };
     },
-    [notify, persistStateCheckpoint]
+    [enqueueReplayableAction, notify, persistStateCheckpoint]
   );
   const handleTxtJurisdictionChange = useCallback(
     (jurisdictionId: 'GLOBAL-REF' | 'ID-JKT' | 'US') =>
-      executeCareerAction((current) => setTxtCareerJurisdiction(current, jurisdictionId)),
+      executeCareerAction(
+        (current) => setTxtCareerJurisdiction(current, jurisdictionId),
+        { actionId: 'set_txt_jurisdiction', args: { jurisdictionId } }
+      ),
     [executeCareerAction]
   );
   const handleTxtShiftSlotChange = useCallback(
     (slotId: 'morning' | 'midday' | 'evening' | 'night' | 'flexible') =>
-      executeCareerAction((current) => setTxtShiftSlot(current, slotId)),
+      executeCareerAction(
+        (current) => setTxtShiftSlot(current, slotId),
+        { actionId: 'set_txt_shift_slot', args: { slotId } }
+      ),
     [executeCareerAction]
   );
   const handleCreatorAccountCreate = useCallback(
-    (platformId: CreatorPlatformId) => executeCareerAction((current) => createCreatorAccount(current, platformId)),
+    (platformId: CreatorPlatformId) =>
+      executeCareerAction(
+        (current) => createCreatorAccount(current, platformId),
+        { actionId: 'create_creator_account', args: { platformId } }
+      ),
     [executeCareerAction]
   );
   const handleCreatorActivity = useCallback(
-    (platformId: CreatorPlatformId, activityId: CreatorActivityId) => executeCareerAction((current) => runCreatorActivity(current, platformId, activityId)),
+    (platformId: CreatorPlatformId, activityId: CreatorActivityId) =>
+      executeCareerAction(
+        (current) => runCreatorActivity(current, platformId, activityId),
+        { actionId: 'run_creator_activity', args: { platformId, activityId } }
+      ),
     [executeCareerAction]
   );
   const handleCreatorPayout = useCallback(
-    () => executeCareerAction(claimCreatorPayout),
+    () => executeCareerAction(claimCreatorPayout, { actionId: 'claim_creator_payout' }),
     [executeCareerAction]
   );
   const handleFreelanceAccept = useCallback(
-    (opportunityId: string) => executeCareerAction((current) => acceptFreelanceOpportunity(current, opportunityId)),
+    (opportunityId: string) =>
+      executeCareerAction(
+        (current) => acceptFreelanceOpportunity(current, opportunityId),
+        { actionId: 'accept_freelance_opportunity', args: { opportunityId } }
+      ),
     [executeCareerAction]
   );
   const handleFreelanceCatalogueAccept = useCallback(
-    (templateId: string) => executeCareerAction((current) => acceptFreelanceCatalogueProject(current, templateId)),
+    (templateId: string) =>
+      executeCareerAction(
+        (current) => acceptFreelanceCatalogueProject(current, templateId),
+        { actionId: 'accept_freelance_catalogue_project', args: { templateId } }
+      ),
     [executeCareerAction]
   );
   const handleFreelancePause = useCallback(
-    (contractId: string) => executeCareerAction((current) => pauseFreelanceContract(current, contractId)),
+    (contractId: string) =>
+      executeCareerAction(
+        (current) => pauseFreelanceContract(current, contractId),
+        { actionId: 'pause_freelance_contract', args: { contractId } }
+      ),
     [executeCareerAction]
   );
   const handleFreelanceResume = useCallback(
-    (contractId: string) => executeCareerAction((current) => resumeFreelanceContract(current, contractId)),
+    (contractId: string) =>
+      executeCareerAction(
+        (current) => resumeFreelanceContract(current, contractId),
+        { actionId: 'resume_freelance_contract', args: { contractId } }
+      ),
     [executeCareerAction]
   );
   const handleFreelanceAdvance = useCallback(
-    (contractId: string) => executeCareerAction((current) => advanceFreelanceContract(current, contractId)),
+    (contractId: string) =>
+      executeCareerAction(
+        (current) => advanceFreelanceContract(current, contractId),
+        { actionId: 'advance_freelance_contract', args: { contractId } }
+      ),
     [executeCareerAction]
   );
   const handleFreelanceSubmit = useCallback(
-    (contractId: string) => executeCareerAction((current) => submitFreelanceContract(current, contractId)),
+    (contractId: string) =>
+      executeCareerAction(
+        (current) => submitFreelanceContract(current, contractId),
+        { actionId: 'submit_freelance_contract', args: { contractId } }
+      ),
     [executeCareerAction]
   );
   const handleFreelanceCancel = useCallback(
-    (contractId: string) => executeCareerAction((current) => cancelFreelanceContract(current, contractId)),
+    (contractId: string) =>
+      executeCareerAction(
+        (current) => cancelFreelanceContract(current, contractId),
+        { actionId: 'cancel_freelance_contract', args: { contractId } }
+      ),
     [executeCareerAction]
   );
   const handleFreelanceRefresh = useCallback(
-    () => executeCareerAction(refreshFreelanceOpportunityBoard),
+    () => executeCareerAction(refreshFreelanceOpportunityBoard, { actionId: 'refresh_freelance_board' }),
     [executeCareerAction]
   );
   const handleResignAndBuyRestaurant = useCallback(
@@ -4364,7 +4596,7 @@ export default function App({ initialLoadOverride }: AppProps) {
     [requestTransaction]
   );
   const handleResignTxtEmployment = useCallback(
-    () => executeCareerAction(resignTxtEmployment),
+    () => executeCareerAction(resignTxtEmployment, { actionId: 'resign_txt_employment' }),
     [executeCareerAction]
   );
 
@@ -4532,14 +4764,17 @@ export default function App({ initialLoadOverride }: AppProps) {
             },
             message: res.message,
           };
-        }),
+        }, { actionId: 'settle_workforce_payroll', args: { runId } }),
       onBuyRestaurantKeepJob: () =>
-        executeCareerAction((current) => buyFirstRestaurantWhileEmployed(current)),
+        executeCareerAction(
+          (current) => buyFirstRestaurantWhileEmployed(current),
+          { actionId: 'buy_first_restaurant_while_employed' }
+        ),
       onSetRestaurantMode: (mode, reservePct) =>
         executeCareerAction((current) => {
           const { policy, nowMs } = getPolicy(current);
           return commitPolicy(current, setRestaurantOperatingMode(policy, 'restaurant', mode, reservePct, nowMs));
-        }),
+        }, { actionId: 'set_restaurant_operating_mode', args: { mode, reservePct } }),
       onSubmitDisclosure: (input) =>
         executeCareerAction((current) => {
           const { policy, nowMs } = getPolicy(current);
@@ -4609,7 +4844,7 @@ export default function App({ initialLoadOverride }: AppProps) {
             },
             message: res.message,
           };
-        }),
+        }, { actionId: 'complete_offboarding', args: { caseId } }),
       onMarkOutboxSynced: () =>
         executeCareerAction((current) => {
           const { policy } = getPolicy(current);
@@ -4671,6 +4906,13 @@ export default function App({ initialLoadOverride }: AppProps) {
           );
           if (!pending) return commitDual(current, req);
           return commitDual(current, activateManagerAppointment(req.state, pending.appointmentId, nowMs));
+        }, {
+          actionId: 'appoint_business_manager',
+          args: {
+            entityId: input.entityId,
+            managerKind: input.managerKind,
+            monthlyCompensationUsd: input.monthlyCompensationUsd,
+          },
         }),
       onRevokeManager: (appointmentId, status) =>
         executeCareerAction((current) => {
@@ -4679,7 +4921,7 @@ export default function App({ initialLoadOverride }: AppProps) {
             current,
             revokeOrResignManagerAppointment(policy, appointmentId, status, `Manager ${status.toLowerCase()} recorded by owner`, nowMs)
           );
-        }),
+        }, { actionId: 'revoke_business_manager', args: { appointmentId, status } }),
       onChangeOperatingMode: (entityId, targetMode, automationLevel) =>
         executeCareerAction((current) => {
           const { policy, nowMs } = getPolicy(current);
@@ -4690,7 +4932,7 @@ export default function App({ initialLoadOverride }: AppProps) {
               maintenanceMonthlyUsd: targetMode === 'AUTONOMOUS' ? 9_200 : undefined,
             })
           );
-        }),
+        }, { actionId: 'change_business_operating_mode', args: { entityId, targetMode, automationLevel } }),
       onGrantExecutiveAppointment: (input) =>
         executeCareerAction((current) => {
           const { policy, nowMs } = getPolicy(current);
@@ -4706,7 +4948,7 @@ export default function App({ initialLoadOverride }: AppProps) {
               nowMs
             )
           );
-        }),
+        }, { actionId: 'grant_executive_appointment', args: { entityId: input.entityId, executiveTitle: input.executiveTitle } }),
       onTerminateExecutiveAppointment: (appointmentId) =>
         executeCareerAction((current) => {
           const { policy, nowMs } = getPolicy(current);
@@ -4714,7 +4956,7 @@ export default function App({ initialLoadOverride }: AppProps) {
             current,
             terminateExecutiveAppointment(policy, appointmentId, 'Executive appointment terminated by governance decision', nowMs)
           );
-        }),
+        }, { actionId: 'terminate_executive_appointment', args: { appointmentId } }),
       onOpenCareerTab: handleOpenCareerTab,
       onNavigate: handleNavigateTab,
     };

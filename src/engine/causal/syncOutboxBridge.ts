@@ -7,8 +7,11 @@
  *
  * GUARANTEES:
  *   - `commandId` is strictly RFC-4122 UUID v4 (stable across retries).
- *   - `commandType` strictly uses dot namespace: `causal.<action_id>` (never `causal:`).
- *   - `payloadHash` uses deterministic 64-bit dual FNV-1a hex digest.
+ *   - `commandType` strictly uses dot namespace: `causal.<action_id>` (never `causal:`),
+ *     with DB max length = 80 chars (`causal.` = 7 + suffix <= 73). NO silent truncation!
+ *   - `payloadHash` is a NON-CRYPTOGRAPHIC local client fingerprint (64-bit dual FNV-1a, 16 hex chars).
+ *     It MUST NEVER be compared directly to or treated as equivalent to server-side SHA-256 (64 hex chars).
+ *   - Payloads represent immutable player intent (`args`) ONLY — never derived outcomes (`cashDelta`, `wealth`, `score`, `rank`).
  *   - Account Ownership: anonymous events (`ownerUserId: null`) are NEVER transmitted
  *     under an arbitrary account; claiming requires explicit `claimAnonymousCausalEntries()`.
  *   - Fail-closed ACK handling: `received`/`accepted`/`duplicate_pending` => `SUBMITTED`.
@@ -42,9 +45,52 @@ export const CAUSAL_OUTBOX_SCHEMA_VERSION = 2;
 export const CAUSAL_OUTBOX_LEGACY_SCHEMA_VERSION = 1;
 export const CAUSAL_OUTBOX_MAX_ENTRIES = 500;
 export const CAUSAL_COMMAND_TYPE_PREFIX = 'causal.';
+export const CAUSAL_COMMAND_TYPE_MAX_LENGTH = 80;
+export const CAUSAL_COMMAND_SUFFIX_MAX_LENGTH =
+  CAUSAL_COMMAND_TYPE_MAX_LENGTH - CAUSAL_COMMAND_TYPE_PREFIX.length; // 73
+export const CAUSAL_DEFAULT_ACTION_VERSION = 1;
+export const CAUSAL_RULESET_VERSION = 'bv-ruleset-v31';
+export const CAUSAL_CLIENT_FINGERPRINT_ALGORITHM = 'fnv1a-64-dual' as const;
 export const CAUSAL_UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 export const CAUSAL_MAX_PAYLOAD_BYTES = 32_768;
+
+/**
+ * Explicit canonical mapping table for legacy or alias action IDs that map to a
+ * fixed dot-namespaced Supabase command type (<= 80 chars).
+ * Oversized unmapped action IDs are REJECTED (never silently truncated).
+ */
+export const CAUSAL_COMMAND_TYPE_EXPLICIT_MAP: Readonly<Record<string, string>> = Object.freeze({
+  'career:action': 'causal.career_action',
+  'career:accept_offer': 'causal.accept_employment_offer',
+  'bpe:fx_open_vault': 'causal.bpe_fx_open_vault',
+  'bpe:fx_remit': 'causal.bpe_fx_remit',
+  'pfm:preset': 'causal.pfm_preset',
+  'pfm:custom_budget': 'causal.pfm_custom_budget',
+  'pfm:update_envelope': 'causal.pfm_update_envelope',
+  'pfm:add_goal': 'causal.pfm_add_goal',
+});
+
+/**
+ * Top-level keys forbidden inside domain replay `args` because they represent
+ * client-derived authoritative outcomes rather than player intent.
+ */
+export const FORBIDDEN_AUTHORITATIVE_RESULT_KEYS: ReadonlySet<string> = new Set([
+  'cashDelta',
+  'cashAfter',
+  'finalBalance',
+  'endingBalance',
+  'balanceAfter',
+  'revenueAfter',
+  'wealth',
+  'totalWealth',
+  'netEquity',
+  'netIncomePerSec',
+  'score',
+  'empireScore',
+  'leaderboardScore',
+  'rank',
+]);
 
 export const CAUSAL_RETRY_BACKOFF_SCHEDULE_MS: readonly number[] = [
   5_000,
@@ -54,6 +100,26 @@ export const CAUSAL_RETRY_BACKOFF_SCHEDULE_MS: readonly number[] = [
   300_000,
 ];
 
+/**
+ * Typed immutable domain-command envelope capturing original player intent
+ * and parameters at action execution time for deterministic backend replay.
+ */
+export interface DomainCommandEnvelope {
+  readonly commandId: string;
+  readonly commandType: string;
+  readonly actionId: string;
+  readonly moduleId: string;
+  readonly actorId: string;
+  readonly idempotencyKey: string;
+  readonly schemaVersion: number;
+  readonly actionVersion: number;
+  readonly rulesetVersion: string;
+  readonly contextVersion: number;
+  readonly txSequence: number;
+  readonly createdAt: number;
+  readonly args: Json;
+}
+
 export interface CausalSyncOutboxEntry {
   commandId: string;
   commandType: string;
@@ -61,8 +127,15 @@ export interface CausalSyncOutboxEntry {
   moduleId: string;
   actorId: string;
   idempotencyKey: string;
+  /** Non-cryptographic local client fingerprint (fnv1a-64-dual, 16 hex chars). NOT SHA-256. */
   payloadHash: string;
+  clientFingerprintAlgorithm: typeof CAUSAL_CLIENT_FINGERPRINT_ALGORITHM;
+  /** Optional server-computed SHA-256 digest returned by backend (64 hex chars). */
+  serverPayloadSha256?: string | null;
   contextVersion: number;
+  txSequence: number;
+  actionVersion: number;
+  rulesetVersion: string;
   schemaVersion: number;
   ownerUserId: string | null;
   ownerClaimedAt: number | null;
@@ -145,7 +218,13 @@ function fnv1aHex(input: string, seed: number): string {
 }
 
 /**
- * Deterministic 64-bit dual FNV-1a integrity fingerprint (16 lowercase hex chars).
+ * NON-CRYPTOGRAPHIC deterministic 64-bit dual FNV-1a local integrity fingerprint
+ * (16 lowercase hex chars).
+ *
+ * IMPORTANT SECURITY SEMANTICS:
+ *   - Used solely for local offline duplicate/conflict detection inside IndexedDB.
+ *   - NOT a cryptographic proof and NOT equivalent to Supabase SHA-256 (64 hex chars).
+ *   - NEVER compare this value for equality with a server SHA-256 digest.
  */
 export function computeCausalPayloadHash(input: string): string {
   const hi = fnv1aHex(input, 0x811c9dc5);
@@ -154,26 +233,158 @@ export function computeCausalPayloadHash(input: string): string {
 }
 
 /**
- * Converts any action identifier into canonical dot-namespaced Supabase command type:
- *   e.g. `buy_business` => `causal.buy_business`
- *        `causal:buy_business` => `causal.buy_business`
+ * Safely validates and normalizes an action identifier into the canonical
+ * dot-namespaced Supabase command type (`causal.<suffix>`).
+ *
+ * DB constraint: TOTAL length <= 80 chars (`causal.` = 7 chars, suffix <= 73 chars).
+ * ZERO SILENT TRUNCATION: oversized or invalid action IDs are rejected explicitly
+ * so two distinct action IDs can never collide after truncation.
+ */
+export function tryFormatCausalCommandType(
+  actionId: string
+): { ok: true; commandType: string } | { ok: false; error: string } {
+  if (typeof actionId !== 'string') {
+    return { ok: false, error: 'Action ID must be a string.' };
+  }
+  const trimmed = actionId.trim();
+  if (!trimmed) {
+    return { ok: false, error: 'Action ID cannot be empty.' };
+  }
+  const loweredKey = trimmed.toLowerCase();
+  const explicitMapped = CAUSAL_COMMAND_TYPE_EXPLICIT_MAP[loweredKey];
+  if (explicitMapped) {
+    if (!isValidCausalCommandType(explicitMapped)) {
+      return {
+        ok: false,
+        error: `Explicit mapping '${explicitMapped}' violates 80-char command type contract.`,
+      };
+    }
+    return { ok: true, commandType: explicitMapped };
+  }
+
+  const stripped = loweredKey.replace(/^causal[:.]/, '');
+  const sanitized = stripped.replace(/:/g, '_').replace(/[^a-z0-9._-]+/g, '_');
+  if (!sanitized || !/^[a-z0-9][a-z0-9._-]*$/.test(sanitized)) {
+    return {
+      ok: false,
+      error: `Invalid action ID '${trimmed}': suffix must start with alphanumeric and contain only [a-z0-9._-].`,
+    };
+  }
+  if (sanitized.length > CAUSAL_COMMAND_SUFFIX_MAX_LENGTH) {
+    return {
+      ok: false,
+      error: `Action ID '${trimmed}' exceeds DB command_type limit (${CAUSAL_COMMAND_TYPE_PREFIX.length + sanitized.length} > ${CAUSAL_COMMAND_TYPE_MAX_LENGTH} chars). Add an explicit canonical mapping instead of truncating.`,
+    };
+  }
+  const candidate = `${CAUSAL_COMMAND_TYPE_PREFIX}${sanitized}`;
+  if (!isValidCausalCommandType(candidate)) {
+    return {
+      ok: false,
+      error: `Command type '${candidate}' failed canonical validation.`,
+    };
+  }
+  return { ok: true, commandType: candidate };
+}
+
+/**
+ * Converts an action identifier into canonical dot-namespaced Supabase command type.
+ * Throws if invalid or exceeds 80 chars total (NO silent truncation).
  */
 export function formatCausalCommandType(actionId: string): string {
-  const stripped = actionId.trim().replace(/^causal[:.]/i, '');
-  const sanitized = stripped
-    .toLowerCase()
-    .replace(/[^a-z0-9._-]+/g, '_')
-    .replace(/^_+|_+$/g, '')
-    .slice(0, 96);
-  return `${CAUSAL_COMMAND_TYPE_PREFIX}${sanitized || 'unknown_action'}`;
+  const res = tryFormatCausalCommandType(actionId);
+  if (!res.ok) {
+    throw new Error(res.error);
+  }
+  return res.commandType;
 }
 
 export function isValidCausalCommandType(value: unknown): value is string {
   return (
     typeof value === 'string' &&
+    value.length <= CAUSAL_COMMAND_TYPE_MAX_LENGTH &&
     value.startsWith(CAUSAL_COMMAND_TYPE_PREFIX) &&
-    /^causal\.[a-z0-9][a-z0-9._-]{0,95}$/.test(value)
+    /^causal\.[a-z0-9][a-z0-9._-]{0,72}$/.test(value)
   );
+}
+
+/**
+ * Ensures replay `args` do not carry top-level client-derived authoritative outcomes
+ * (such as `cashDelta`, `finalBalance`, `wealth`, `score`, or `rank`).
+ */
+export function validateReplayArgsClean(
+  args: Json
+): { ok: true } | { ok: false; forbiddenKey: string } {
+  if (!args || typeof args !== 'object' || Array.isArray(args)) {
+    return { ok: true };
+  }
+  for (const key of Object.keys(args)) {
+    if (FORBIDDEN_AUTHORITATIVE_RESULT_KEYS.has(key)) {
+      return { ok: false, forbiddenKey: key };
+    }
+  }
+  return { ok: true };
+}
+
+/**
+ * Builds a frozen, immutable `DomainCommandEnvelope` from player intent parameters.
+ */
+export function buildDomainCommandEnvelope(params: {
+  commandId?: string;
+  actionId: string;
+  moduleId: string;
+  actorId: string;
+  idempotencyKey: string;
+  actionVersion?: number;
+  rulesetVersion?: string;
+  contextVersion: number;
+  txSequence?: number;
+  createdAt: number;
+  args: unknown;
+}): DomainCommandEnvelope {
+  const commandType = formatCausalCommandType(params.actionId);
+  const safeArgs = canonicalJson(params.args ?? {});
+  const cleanCheck = validateReplayArgsClean(safeArgs);
+  if (!cleanCheck.ok) {
+    throw new Error(
+      `Replay command args must not include derived authoritative field '${cleanCheck.forbiddenKey}'.`
+    );
+  }
+  const encoded = JSON.stringify(safeArgs);
+  if (encoded.length > CAUSAL_MAX_PAYLOAD_BYTES) {
+    throw new Error(`Domain command args exceed ${CAUSAL_MAX_PAYLOAD_BYTES} bytes limit.`);
+  }
+  const commandId = isValidCausalUuid(params.commandId)
+    ? params.commandId.trim().toLowerCase()
+    : generateCausalUuidV4();
+  const contextVersion = Math.max(0, Math.floor(params.contextVersion));
+  const txSequence =
+    typeof params.txSequence === 'number' && Number.isFinite(params.txSequence) && params.txSequence >= 0
+      ? Math.floor(params.txSequence)
+      : contextVersion;
+  const actionVersion =
+    typeof params.actionVersion === 'number' && Number.isInteger(params.actionVersion) && params.actionVersion >= 1
+      ? params.actionVersion
+      : CAUSAL_DEFAULT_ACTION_VERSION;
+  const rulesetVersion =
+    typeof params.rulesetVersion === 'string' && params.rulesetVersion.trim()
+      ? params.rulesetVersion.trim().slice(0, 64)
+      : CAUSAL_RULESET_VERSION;
+
+  return Object.freeze({
+    commandId,
+    commandType,
+    actionId: params.actionId.trim(),
+    moduleId: params.moduleId.trim(),
+    actorId: params.actorId.trim(),
+    idempotencyKey: params.idempotencyKey.trim(),
+    schemaVersion: CAUSAL_OUTBOX_SCHEMA_VERSION,
+    actionVersion,
+    rulesetVersion,
+    contextVersion,
+    txSequence,
+    createdAt: Math.floor(params.createdAt),
+    args: safeArgs,
+  });
 }
 
 export function computeCausalRetryBackoffMs(attempts: number): number {
@@ -268,9 +479,14 @@ export function validateCausalOutboxEntry(value: unknown): CausalSyncOutboxEntry
     return null;
   }
 
-  const commandType = isValidCausalCommandType(raw.commandType)
-    ? raw.commandType
-    : formatCausalCommandType(raw.actionId);
+  let commandType: string;
+  if (isValidCausalCommandType(raw.commandType)) {
+    commandType = raw.commandType;
+  } else {
+    const formatted = tryFormatCausalCommandType(raw.actionId);
+    if (!formatted.ok) return null;
+    commandType = formatted.commandType;
+  }
 
   let safePayload: Json;
   try {
@@ -281,6 +497,20 @@ export function validateCausalOutboxEntry(value: unknown): CausalSyncOutboxEntry
     return null;
   }
 
+  const contextVersion = Math.max(0, Math.floor(raw.contextVersion));
+  const txSequence =
+    typeof raw.txSequence === 'number' && Number.isFinite(raw.txSequence) && raw.txSequence >= 0
+      ? Math.floor(raw.txSequence)
+      : contextVersion;
+  const actionVersion =
+    typeof raw.actionVersion === 'number' && Number.isInteger(raw.actionVersion) && raw.actionVersion >= 1
+      ? raw.actionVersion
+      : CAUSAL_DEFAULT_ACTION_VERSION;
+  const rulesetVersion =
+    typeof raw.rulesetVersion === 'string' && raw.rulesetVersion.trim()
+      ? raw.rulesetVersion.trim().slice(0, 64)
+      : CAUSAL_RULESET_VERSION;
+
   return {
     commandId: raw.commandId.trim().toLowerCase(),
     commandType,
@@ -289,7 +519,15 @@ export function validateCausalOutboxEntry(value: unknown): CausalSyncOutboxEntry
     actorId: raw.actorId.trim().slice(0, 128),
     idempotencyKey: raw.idempotencyKey.trim().slice(0, 180),
     payloadHash: raw.payloadHash.trim().toLowerCase(),
-    contextVersion: Math.max(0, Math.floor(raw.contextVersion)),
+    clientFingerprintAlgorithm: CAUSAL_CLIENT_FINGERPRINT_ALGORITHM,
+    serverPayloadSha256:
+      typeof raw.serverPayloadSha256 === 'string' && /^[0-9a-f]{64}$/i.test(raw.serverPayloadSha256)
+        ? raw.serverPayloadSha256.toLowerCase()
+        : null,
+    contextVersion,
+    txSequence,
+    actionVersion,
+    rulesetVersion,
     schemaVersion: CAUSAL_OUTBOX_SCHEMA_VERSION,
     ownerUserId: normalizeOwnerUserId(raw.ownerUserId),
     ownerClaimedAt:
@@ -362,18 +600,36 @@ export function migrateLegacyCausalEntry(raw: unknown): CausalSyncOutboxEntry | 
     ? originalCmdId.toLowerCase()
     : deterministicUuidV4FromSeed(`${originalCmdId}:${e.idempotencyKey}:${payloadHash}`);
 
+  const formattedCmdType = tryFormatCausalCommandType(e.actionId);
+  if (!formattedCmdType.ok) return null;
+
   return validateCausalOutboxEntry({
     commandId: upgradedCommandId,
-    commandType: formatCausalCommandType(e.actionId),
+    commandType: formattedCmdType.commandType,
     actionId: e.actionId,
     moduleId: typeof e.moduleId === 'string' ? e.moduleId : 'bv.core',
     actorId: typeof e.actorId === 'string' ? e.actorId : 'player',
     idempotencyKey: e.idempotencyKey,
     payloadHash,
+    clientFingerprintAlgorithm: CAUSAL_CLIENT_FINGERPRINT_ALGORITHM,
     contextVersion:
       typeof e.contextVersion === 'number' && Number.isFinite(e.contextVersion)
         ? Math.floor(e.contextVersion)
         : 0,
+    txSequence:
+      typeof e.txSequence === 'number' && Number.isFinite(e.txSequence)
+        ? Math.floor(e.txSequence)
+        : typeof e.contextVersion === 'number' && Number.isFinite(e.contextVersion)
+          ? Math.floor(e.contextVersion)
+          : 0,
+    actionVersion:
+      typeof e.actionVersion === 'number' && Number.isInteger(e.actionVersion) && e.actionVersion >= 1
+        ? e.actionVersion
+        : CAUSAL_DEFAULT_ACTION_VERSION,
+    rulesetVersion:
+      typeof e.rulesetVersion === 'string' && e.rulesetVersion.trim()
+        ? e.rulesetVersion.trim()
+        : CAUSAL_RULESET_VERSION,
     schemaVersion: CAUSAL_OUTBOX_SCHEMA_VERSION,
     ownerUserId: normalizeOwnerUserId(e.ownerUserId),
     ownerClaimedAt:
@@ -421,31 +677,48 @@ export interface EnqueueCausalOutboxResult {
 }
 
 /**
- * Enqueues a committed gateway transaction into the offline-first causal outbox.
- * Rejects payload hash mismatches on identical idempotency keys (no silent overwrite).
- * Rejects binary blobs and oversized payloads.
+ * Enqueues an immutable `DomainCommandEnvelope` into the offline-first outbox.
+ * Rejects oversized command types (>80 chars), binary blobs, oversized payloads,
+ * forbidden derived outcome fields, and idempotency hash conflicts.
  */
-export function enqueueCommittedCausalResult(
+export function enqueueDomainCommandEnvelope(
   outbox: CausalSyncOutboxState,
-  result: StructuredCausalExecutionResult<GameState>,
-  rawPayload: unknown,
-  nowMs = result.trace.timestamp,
-  options: { ownerUserId?: string | null; commandId?: string } = {}
+  envelope: DomainCommandEnvelope,
+  options: { ownerUserId?: string | null } = {}
 ): EnqueueCausalOutboxResult {
-  if (!result.ok || result.executionStatus !== 'COMMITTED') {
+  if (!isValidCausalCommandType(envelope.commandType)) {
     return {
       ok: false,
       duplicate: false,
       conflict: false,
       outbox,
-      reason: 'Only COMMITTED causal execution results may enter the sync outbox.',
+      reason: `Invalid commandType '${envelope.commandType}' (max ${CAUSAL_COMMAND_TYPE_MAX_LENGTH} chars).`,
+    };
+  }
+  if (!isValidCausalUuid(envelope.commandId)) {
+    return {
+      ok: false,
+      duplicate: false,
+      conflict: false,
+      outbox,
+      reason: 'Domain command requires a valid RFC-4122 UUID commandId.',
     };
   }
 
   let normalizedPayload: Json;
   let serializedPayload: string;
   try {
-    normalizedPayload = canonicalJson(rawPayload ?? {});
+    normalizedPayload = canonicalJson(envelope.args ?? {});
+    const clean = validateReplayArgsClean(normalizedPayload);
+    if (!clean.ok) {
+      return {
+        ok: false,
+        duplicate: false,
+        conflict: false,
+        outbox,
+        reason: `Replay command args must not include derived authoritative field '${clean.forbiddenKey}'.`,
+      };
+    }
     serializedPayload = JSON.stringify(normalizedPayload);
   } catch (err) {
     return {
@@ -468,11 +741,7 @@ export function enqueueCommittedCausalResult(
   }
 
   const payloadHash = computeCausalPayloadHash(serializedPayload);
-  const idempotencyKey =
-    result.transactionReference?.split('#')[0] ||
-    `${result.actionId}:${result.actorId}:${result.trace.contextVersion}`;
-
-  const existing = outbox.entries.find((e) => e.idempotencyKey === idempotencyKey);
+  const existing = outbox.entries.find((e) => e.idempotencyKey === envelope.idempotencyKey);
   if (existing) {
     if (existing.payloadHash !== payloadHash) {
       return {
@@ -481,7 +750,7 @@ export function enqueueCommittedCausalResult(
         conflict: true,
         outbox,
         entry: existing,
-        reason: `Outbox idempotency conflict for key '${idempotencyKey}'.`,
+        reason: `Outbox idempotency conflict for key '${envelope.idempotencyKey}'.`,
       };
     }
     return {
@@ -494,18 +763,23 @@ export function enqueueCommittedCausalResult(
   }
 
   const ownerUserId = normalizeOwnerUserId(options.ownerUserId);
-  const safeNow = Number.isFinite(nowMs) && nowMs > 0 ? Math.floor(nowMs) : Date.now();
+  const safeNow = Number.isFinite(envelope.createdAt) && envelope.createdAt > 0
+    ? Math.floor(envelope.createdAt)
+    : Date.now();
   const entry: CausalSyncOutboxEntry = {
-    commandId: isValidCausalUuid(options.commandId)
-      ? options.commandId.trim().toLowerCase()
-      : generateCausalUuidV4(),
-    commandType: formatCausalCommandType(result.actionId),
-    actionId: result.actionId,
-    moduleId: result.moduleId,
-    actorId: result.actorId,
-    idempotencyKey,
+    commandId: envelope.commandId.trim().toLowerCase(),
+    commandType: envelope.commandType,
+    actionId: envelope.actionId,
+    moduleId: envelope.moduleId,
+    actorId: envelope.actorId,
+    idempotencyKey: envelope.idempotencyKey,
     payloadHash,
-    contextVersion: result.trace.contextVersion,
+    clientFingerprintAlgorithm: CAUSAL_CLIENT_FINGERPRINT_ALGORITHM,
+    serverPayloadSha256: null,
+    contextVersion: Math.max(0, Math.floor(envelope.contextVersion)),
+    txSequence: Math.max(0, Math.floor(envelope.txSequence)),
+    actionVersion: Math.max(1, Math.floor(envelope.actionVersion)),
+    rulesetVersion: envelope.rulesetVersion || CAUSAL_RULESET_VERSION,
     schemaVersion: CAUSAL_OUTBOX_SCHEMA_VERSION,
     ownerUserId,
     ownerClaimedAt: ownerUserId ? safeNow : null,
@@ -555,6 +829,64 @@ export function enqueueCommittedCausalResult(
 }
 
 /**
+ * Enqueues a committed gateway transaction into the offline-first causal outbox.
+ * Prefers `result.replayIntent.args` (original player intent parameters) over any fallback.
+ * Rejects oversized command types (>80 chars), payload hash mismatches, binary blobs,
+ * and forbidden client-derived outcome keys.
+ */
+export function enqueueCommittedCausalResult(
+  outbox: CausalSyncOutboxState,
+  result: StructuredCausalExecutionResult<GameState>,
+  rawPayload?: unknown,
+  nowMs = result.replayIntent?.timestamp ?? result.trace.timestamp,
+  options: { ownerUserId?: string | null; commandId?: string; actionVersion?: number; rulesetVersion?: string; idempotencyKey?: string } = {}
+): EnqueueCausalOutboxResult {
+  if (!result.ok || result.executionStatus !== 'COMMITTED') {
+    return {
+      ok: false,
+      duplicate: false,
+      conflict: false,
+      outbox,
+      reason: 'Only COMMITTED causal execution results may enter the sync outbox.',
+    };
+  }
+
+  const intentArgs = rawPayload !== undefined ? rawPayload : (result.replayIntent?.args ?? {});
+  const idempotencyKey =
+    options.idempotencyKey?.trim() ||
+    result.replayIntent?.idempotencyKey ||
+    result.transactionReference?.split('#')[0] ||
+    `${result.actionId}:${result.actorId}:${result.trace.contextVersion}`;
+
+  let envelope: DomainCommandEnvelope;
+  try {
+    envelope = buildDomainCommandEnvelope({
+      commandId: options.commandId ?? result.replayIntent?.commandId,
+      actionId: result.actionId,
+      moduleId: result.moduleId,
+      actorId: result.actorId,
+      idempotencyKey,
+      actionVersion: options.actionVersion ?? result.replayIntent?.actionVersion,
+      rulesetVersion: options.rulesetVersion ?? result.replayIntent?.rulesetVersion,
+      contextVersion: result.replayIntent?.contextVersion ?? result.trace.contextVersion,
+      txSequence: result.replayIntent?.txSequence ?? result.trace.contextVersion,
+      createdAt: Number.isFinite(nowMs) && nowMs > 0 ? Math.floor(nowMs) : Date.now(),
+      args: intentArgs,
+    });
+  } catch (err) {
+    return {
+      ok: false,
+      duplicate: false,
+      conflict: false,
+      outbox,
+      reason: err instanceof Error ? err.message : 'Domain command envelope validation failed.',
+    };
+  }
+
+  return enqueueDomainCommandEnvelope(outbox, envelope, { ownerUserId: options.ownerUserId });
+}
+
+/**
  * Explicit local claim rule for anonymous domain events created before first sign-in.
  * - Claims ONLY entries with `ownerUserId === null`.
  * - NEVER reassigns entries already owned by another account.
@@ -587,7 +919,11 @@ export function claimAnonymousCausalEntries(
 /**
  * Formats a queued domain outbox entry into the exact `SyncCommandInput` contract expected
  * by `enqueueSyncCommand` (`bv_enqueue_command` Supabase RPC).
- * Never embeds client-computed leaderboard scores or binary image blobs.
+ *
+ * - Carries full immutable replay envelope (`actionId`, `moduleId`, `actorId`, `idempotencyKey`,
+ *   `actionVersion`, `rulesetVersion`, `contextVersion`, `txSequence`, `createdAt`, `args`).
+ * - Labels client FNV-1a-64-dual fingerprint as non-authoritative (NOT SHA-256).
+ * - Never embeds client-computed balances, deltas, leaderboard scores, or binary image blobs.
  */
 export function toSupabaseSyncCommand(
   outboxOrDeviceId: CausalSyncOutboxState | string,
@@ -595,21 +931,29 @@ export function toSupabaseSyncCommand(
 ): SyncCommandInput {
   const deviceId =
     typeof outboxOrDeviceId === 'string' ? outboxOrDeviceId : outboxOrDeviceId.deviceId;
+  const commandType = isValidCausalCommandType(entry.commandType)
+    ? entry.commandType
+    : formatCausalCommandType(entry.actionId);
   return {
     deviceId,
     commandId: entry.commandId,
-    commandType: isValidCausalCommandType(entry.commandType)
-      ? entry.commandType
-      : formatCausalCommandType(entry.actionId),
+    commandType,
     schemaVersion: entry.schemaVersion,
     payload: {
       actionId: entry.actionId,
       moduleId: entry.moduleId,
       actorId: entry.actorId,
       idempotencyKey: entry.idempotencyKey,
-      payloadHash: entry.payloadHash,
+      actionVersion: entry.actionVersion ?? CAUSAL_DEFAULT_ACTION_VERSION,
+      rulesetVersion: entry.rulesetVersion ?? CAUSAL_RULESET_VERSION,
       contextVersion: entry.contextVersion,
+      txSequence: entry.txSequence ?? entry.contextVersion,
       createdAt: entry.createdAt,
+      clientFingerprint: {
+        algorithm: CAUSAL_CLIENT_FINGERPRINT_ALGORITHM,
+        value: entry.payloadHash,
+        authoritative: false,
+      },
       args: entry.payload,
     },
   };
@@ -624,6 +968,7 @@ function classifyCausalAckFailClosed(
   eventSeq: string | null;
   errorCode: string | null;
   message: string | null;
+  serverPayloadSha256?: string | null;
 } {
   if (!raw || typeof raw !== 'object') {
     return {
@@ -673,8 +1018,45 @@ function classifyCausalAckFailClosed(
       message: message ?? 'Server rejected domain command.',
     };
   }
-  if (obj.duplicate === true) {
-    if (!serverHash || serverHash !== expectedPayloadHash.toLowerCase()) {
+  if (obj.duplicate === true || statusStr === 'duplicate' || statusStr === 'duplicate_pending') {
+    const rawAlgo =
+      typeof obj.payload_hash_algorithm === 'string'
+        ? obj.payload_hash_algorithm.trim().toLowerCase()
+        : typeof obj.payloadHashAlgorithm === 'string'
+          ? obj.payloadHashAlgorithm.trim().toLowerCase()
+          : '';
+    const serverVerified = obj.idempotency_verified === true || obj.payloadVerified === true;
+    const expectedNorm = expectedPayloadHash.toLowerCase();
+    const isCrossAlgorithm =
+      serverHash !== null &&
+      ((rawAlgo.includes('sha') && expectedNorm.length === 16) ||
+        (serverHash.length === 64 && expectedNorm.length === 16));
+    const serverSha256 =
+      serverHash !== null && /^[0-9a-f]{64}$/.test(serverHash) ? serverHash : null;
+
+    if (isCrossAlgorithm) {
+      // NEVER compare server SHA-256 directly to client FNV-1a-64!
+      if (!serverVerified) {
+        return {
+          outcome: 'MALFORMED',
+          serverStatus: 'MALFORMED',
+          eventSeq,
+          errorCode: 'DUPLICATE_HASH_ALGORITHM_MISMATCH',
+          message: 'Server SHA-256 cannot be compared directly to client FNV-1a-64 without server verification flag.',
+          serverPayloadSha256: serverSha256,
+        };
+      }
+      return {
+        outcome: obj.processed === true || statusStr === 'confirmed' ? 'CONFIRMED' : 'SUBMITTED',
+        serverStatus: obj.processed === true || statusStr === 'confirmed' ? 'CONFIRMED' : 'DUPLICATE_PENDING',
+        eventSeq,
+        errorCode: null,
+        message,
+        serverPayloadSha256: serverSha256,
+      };
+    }
+
+    if (!serverHash || serverHash !== expectedNorm) {
       return {
         outcome: 'MALFORMED',
         serverStatus: 'MALFORMED',
@@ -786,6 +1168,7 @@ export async function flushCausalSyncOutbox(
         submitted += 1;
         nextEntries.push({
           ...entry,
+          ...(ack.serverPayloadSha256 ? { serverPayloadSha256: ack.serverPayloadSha256 } : {}),
           status: 'SUBMITTED',
           serverProcessingStatus: ack.serverStatus,
           attempts: entry.attempts + 1,
@@ -799,6 +1182,7 @@ export async function flushCausalSyncOutbox(
         confirmed += 1;
         nextEntries.push({
           ...entry,
+          ...(ack.serverPayloadSha256 ? { serverPayloadSha256: ack.serverPayloadSha256 } : {}),
           status: 'CONFIRMED',
           serverProcessingStatus: 'CONFIRMED',
           attempts: entry.attempts + 1,
