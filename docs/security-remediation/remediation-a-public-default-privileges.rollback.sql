@@ -8,8 +8,8 @@
 --     * Global EXECUTE on future postgres-created functions for PUBLIC.
 --   Run only as an intentional rollback, after reviewing changes made since
 --   Remediation A. This does not modify grants on existing objects.
-
-BEGIN;
+--
+-- Execute as a single reviewed rollback operation as postgres.
 
 DO $preflight$
 BEGIN
@@ -36,5 +36,3 @@ ALTER DEFAULT PRIVILEGES FOR ROLE postgres
 
 -- No sequence privileges and no schema-scoped function grants existed for
 -- these API roles in the audited baseline, so the rollback does not add them.
-
-COMMIT;
