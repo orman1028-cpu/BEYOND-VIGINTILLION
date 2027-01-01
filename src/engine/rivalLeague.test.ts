@@ -15,6 +15,11 @@ import {
 } from './saveManager';
 import {
   advanceRivalLeague,
+  appendLeaderboardHistorySnapshot,
+  captureLeaderboardHistoryIfDue,
+  createLeaderboardHistorySnapshot,
+  LEADERBOARD_HISTORY_INTERVAL_SECONDS,
+  LEADERBOARD_HISTORY_MAX_SNAPSHOTS,
   buildLeaderboardEntries,
   calculateEmpirePowerRating,
   calculateComparableWorkforceCoveragePct,
@@ -400,4 +405,62 @@ test('player and AI workforce coverage share the same headcount benchmark', () =
   assert.equal(calculateComparableWorkforceCoveragePct(100, 1, 1), 50);
   assert.equal(calculateComparableWorkforceCoveragePct(500, 1, 1), 100);
   assert.equal(calculateComparableWorkforceCoveragePct(0, 0, 0), 0);
+});
+
+
+test('leaderboard history snapshots cover all ranking categories and preserve employee eligibility', () => {
+  const initial = createInitialState(1_800_000_000_000);
+  const employeeState = { ...initial, career: { ...initial.career!, status: 'ACTIVE' as const } };
+  const employeeEconomy = computeEconomy(employeeState);
+  const league = {
+    ...createInitialRivalLeague(initial.createdAt),
+    simulatedSeconds: LEADERBOARD_HISTORY_INTERVAL_SECONDS,
+  };
+
+  const snapshot = createLeaderboardHistorySnapshot(employeeState, employeeEconomy, league, 1_800_000_000_123);
+
+  assert.equal(snapshot.algorithmVersion, 'empire-power-v1');
+  assert.equal(snapshot.id, 'leaderboard:empire-power-v1:1');
+  assert.equal(snapshot.rankings.overall.length, 9);
+  assert.equal(snapshot.rankings.overall[0].id, 'twenty-8-corporation');
+  assert.equal(snapshot.rankings.overall[0].rank, 1);
+  assert.equal(snapshot.rankings.overall.some((entry) => entry.id === 'local-player'), false);
+  assert.deepEqual(
+    Object.keys(snapshot.rankings).sort(),
+    ['industrial', 'innovation', 'mastery', 'overall', 'population', 'prestige', 'profitability', 'scale', 'wealth'].sort()
+  );
+});
+
+test('leaderboard history capture is bucket-idempotent and keeps at most 96 records', () => {
+  const initial = createInitialState(1_800_000_000_000);
+  const economy = computeEconomy(initial);
+  const base = createInitialRivalLeague(initial.createdAt);
+  const due = {
+    ...base,
+    simulatedSeconds: LEADERBOARD_HISTORY_INTERVAL_SECONDS,
+  };
+  const captured = captureLeaderboardHistoryIfDue(initial, economy, due, 1_800_000_000_000);
+
+  assert.equal(captured.history?.length, 1);
+  assert.equal(captureLeaderboardHistoryIfDue(initial, economy, captured, 1_800_000_000_100), captured);
+
+  let rolling = base;
+  const template = createLeaderboardHistorySnapshot(
+    initial,
+    economy,
+    { ...base, simulatedSeconds: LEADERBOARD_HISTORY_INTERVAL_SECONDS },
+    1_800_000_000_000
+  );
+  for (let index = 1; index <= LEADERBOARD_HISTORY_MAX_SNAPSHOTS + 4; index += 1) {
+    rolling = appendLeaderboardHistorySnapshot(rolling, {
+      ...template,
+      id: `history-test-${index}`,
+      capturedAt: 1_800_000_000_000 + index,
+      simulatedSeconds: index * LEADERBOARD_HISTORY_INTERVAL_SECONDS,
+    });
+  }
+
+  assert.equal(rolling.history?.length, LEADERBOARD_HISTORY_MAX_SNAPSHOTS);
+  assert.equal(rolling.history?.[0].id, 'history-test-5');
+  assert.equal(rolling.history?.at(-1)?.id, `history-test-${LEADERBOARD_HISTORY_MAX_SNAPSHOTS + 4}`);
 });

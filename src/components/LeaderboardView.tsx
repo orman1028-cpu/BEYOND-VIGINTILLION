@@ -3,6 +3,7 @@ import {
   BrainCircuit,
   Crown,
   Factory,
+  History,
   Layers,
   Medal,
   ShieldCheck,
@@ -88,6 +89,10 @@ export function LeaderboardView({ state, economy, league }: LeaderboardViewProps
   const entries = useMemo(
     () => buildLeaderboardEntries(state, economy, league, category),
     [state, economy, league, category]
+  );
+  const historySnapshots = useMemo(
+    () => [...(league.history ?? [])].slice(-6).reverse(),
+    [league.history]
   );
   const components = useMemo(() => getPlayerEmpireScore(state, economy), [state, economy]);
   const player = entries.find((entry) => entry.kind === 'player');
@@ -586,6 +591,75 @@ export function LeaderboardView({ state, economy, league }: LeaderboardViewProps
           </div>
         </aside>
       </div>
+
+
+      <section className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3">
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <History className="h-4 w-4 text-[var(--accent-gold)]" aria-hidden="true" />
+            <h2 className="text-xs font-semibold uppercase tracking-[0.12em] text-[var(--text-primary)]">
+              Historical Ranking
+            </h2>
+          </div>
+          <span className="text-[9px] uppercase tracking-wider text-[var(--text-muted)]">
+            Local snapshots · 15-minute intervals · max 96
+          </span>
+        </div>
+        {historySnapshots.length === 0 ? (
+          <p className="rounded-md border border-white/[0.06] bg-[var(--bg-inset)] px-3 py-3 text-[11px] text-[var(--text-muted)]">
+            Historical rankings will appear after the first 15 minutes of simulated gameplay.
+          </p>
+        ) : (
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
+            {historySnapshots.map((snapshot) => {
+              const historicalEntries = snapshot.rankings[category] ?? [];
+              const historicalPlayer = historicalEntries.find((entry) => entry.id === 'local-player');
+              return (
+                <article
+                  key={snapshot.id}
+                  className="min-w-0 rounded-md border border-white/[0.07] bg-[var(--bg-inset)] p-2.5"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="font-mono text-[10px] font-semibold tabular-nums text-[var(--accent-champagne)]">
+                        T+{formatDuration(Math.round(snapshot.simulatedSeconds))}
+                      </div>
+                      <div className="mt-0.5 text-[9px] text-[var(--text-muted)]">
+                        {new Date(snapshot.capturedAt).toLocaleString()}
+                      </div>
+                    </div>
+                    <span className="shrink-0 rounded border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-1.5 py-0.5 text-[8px] uppercase tracking-wider text-[var(--accent-gold)]">
+                      {snapshot.algorithmVersion}
+                    </span>
+                  </div>
+                  <div className="mt-2 flex items-center justify-between gap-2 border-t border-white/[0.06] pt-2">
+                    <span className="text-[9px] uppercase tracking-wider text-[var(--text-muted)]">Your position</span>
+                    <span className="font-mono text-xs font-semibold tabular-nums text-[var(--text-primary)]">
+                      {historicalPlayer ? `#${historicalPlayer.rank}` : 'Not eligible'}
+                    </span>
+                  </div>
+                  <div className="mt-1.5 space-y-1">
+                    {historicalEntries.slice(0, 3).map((entry) => (
+                      <div key={entry.id} className="flex items-center justify-between gap-2 text-[10px]">
+                        <span className="min-w-0 truncate text-[var(--text-secondary)]">
+                          <span className="mr-1 font-mono text-[var(--accent-gold)]">#{entry.rank}</span>
+                          {entry.name}
+                        </span>
+                        <span className="shrink-0 font-mono tabular-nums text-[var(--text-muted)]">
+                          {formatScore(entry.score)}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        )}
+        <p className="mt-2 text-[9px] leading-relaxed text-[var(--text-muted)]">
+          These records are stored with this device's offline game save. They are not cross-account global rankings.
+        </p>
+      </section>
 
       <p className="text-center text-[9.5px] text-[var(--text-muted)]">
         Local Rival League · Rival progress is stored locally in this browser.
