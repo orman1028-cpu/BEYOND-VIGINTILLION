@@ -628,7 +628,7 @@ export function LeaderboardView({ state, economy, league }: LeaderboardViewProps
                         {new Date(snapshot.capturedAt).toLocaleString()}
                       </div>
                     </div>
-                    <span className="shrink-0 rounded border border-[#D4AF37]/25 bg-[#D4AF37]/[0.06] px-1.5 py-0.5 text-[8px] uppercase tracking-wider text-[var(--accent-gold)]">
+                    <span className="shrink-0 rounded border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-1.5 py-0.5 text-[8px] uppercase tracking-wider text-[var(--accent-gold)]">
                       {snapshot.algorithmVersion}
                     </span>
                   </div>
