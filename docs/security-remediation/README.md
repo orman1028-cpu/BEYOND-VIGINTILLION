@@ -1,66 +1,73 @@
 # Remediation A — Public Default Privilege Hardening
 
-**Status: draft prepared; not applied to Production.**
+**Status: canonical migration restored and prepared; not applied to Production.**  
+**Plan policy: Supabase Free only. No paid project, branch, or add-on has been created.**
+
+## Canonical migration chain
+
+The five original applied SQL migrations were recovered exactly from the live remote table `supabase_migrations.schema_migrations`, column `statements`. All five rows contained one non-null SQL statement string. The repository files were compared byte-for-byte against those remote statement values.
+
+| Version | Migration | Bytes | MD5 of recovered SQL |
+|---|---|---:|---|
+| `20261230052837` | `001_offline_first_sync_foundation` | 7,862 | `ac8858434cb640d5b77a400287083aa5` |
+| `20261230052856` | `002_sync_foreign_key_indexes` | 375 | `242ab13d0adfbcffdaa4db8a3d4a3504` |
+| `20261230052904` | `003_private_snapshot_storage` | 1,244 | `59aa1399061cda764491e8b2debccc4a` |
+| `20261230052922` | `004_authenticated_offline_sync_rpc` | 7,926 | `f41c485e5c985fe7a8791269e90eea26` |
+| `20261230053009` | `005_string_safe_sync_cursors` | 3,841 | `e9ddba35a75ea957b44ecab3ef4f736d` |
+
+The historical rows have no rollback array. No remote migration history was altered during recovery.
+
+The new canonical migration is:
+
+`supabase/migrations/20270102015808_remediation_a_public_default_privileges.sql`
+
+It changes defaults for future objects created by role `postgres`; it does not alter existing objects, the private schema defaults, Storage defaults, or the four current offline-first RPCs.
 
 ## Files
 
-- `remediation-a-public-default-privileges.sql`: proposed forward migration.
-- `remediation-a-public-default-privileges.rollback.sql`: explicit restoration of the audited pre-change defaults.
-- `remediation-a-public-default-privileges.verify.sql`: transactional behavioural test of the forward migration, four existing RPCs, and rollback.
+- `supabase/migrations/`: six ordered migration files, five recovered from remote history and one new Remediation A migration.
+- `docs/security-remediation/LIVE_DEPENDENCY_AUDIT.md`: read-only privilege/dependency findings, four RPC hashes, and analysis of the workforce SQL blueprint.
+- `docs/security-remediation/remediation-a-public-default-privileges.rollback.sql`: explicit restoration of the audited pre-change defaults.
+- `docs/security-remediation/remediation-a-public-default-privileges.verify.sql`: transaction-scoped behavioural check for new table/sequence/function defaults, four RPC grants and definition hashes, and rollback.
+
+The similarly named SQL path in this documentation folder is only a pointer to the canonical migration; do not maintain a duplicate SQL body.
 
 ## Audited baseline
 
-Project: `knqzcuzjfdwyglfdxhxy` (PostgreSQL 17.12).
+Project: `knqzcuzjfdwyglfdxhxy`, PostgreSQL `17.12.0.012`.
 
-A fresh catalog query confirmed `pg_default_acl` for creator role `postgres`:
+- No application tables or sequences currently exist in `public`.
+- Five application tables exist only in `bv_private`, RLS enabled, direct browser access closed by schema privileges and grants.
+- The four RPCs are SECURITY DEFINER with an empty `search_path`; only `authenticated` can execute them.
+- The current default ACL for future public tables grants `MAINTAIN`, `REFERENCES`, `TRIGGER`, and `TRUNCATE` to `anon`, `authenticated`, and `service_role`.
+- The current schema-specific default ACL for public sequences grants none of the API roles.
+- PostgreSQL's global default grants `EXECUTE` on new functions to `PUBLIC`; the new migration revokes that global default for future functions created by `postgres`.
 
-- `public` tables: `anon`, `authenticated`, and `service_role` inherit `TRUNCATE`, `REFERENCES`, `TRIGGER`, and PostgreSQL 17 `MAINTAIN`.
-- `public` sequences: no default API-role grants.
-- `public` functions: the schema-specific ACL contains `postgres` only, but PostgreSQL's global default grants `EXECUTE` to `PUBLIC` unless that global default is revoked.
-- Five application tables exist only in `bv_private`; no application tables or sequences currently exist in `public`.
-- All five `bv_private` tables are owned by `postgres`, have RLS enabled, and are not directly accessible by `anon` or `authenticated`.
-- Four `bv_*` RPCs are SECURITY DEFINER, use an empty search_path, and have explicit EXECUTE for `authenticated` only. This draft does not alter their object ACLs or definitions.
+See [LIVE_DEPENDENCY_AUDIT.md](./LIVE_DEPENDENCY_AUDIT.md) for detailed dependencies and cross-schema impact.
 
-## Design
+## Free-plan verification path — no hosted branch charge
 
-The forward migration modifies default ACLs only for **future objects created by role `postgres`**. It does not issue table/function GRANT or REVOKE commands against existing objects.
+No Supabase development branch has been created. Use a local Supabase stack (Docker) to replay the six-file chain and run the transaction-scoped verification script. Keep local commands pointed only at the local stack; never use `--remote` on a reset command.
 
-The global `PUBLIC EXECUTE` revocation is intentionally called out: PostgreSQL does not let a schema-scoped default-privilege REVOKE remove an inherited global default. This statement affects future functions created by `postgres` in every schema, not just `public`. Existing per-schema grants remain in place (for example, Storage's separately configured schema defaults). Any new API-callable function must receive an explicit GRANT in the same reviewed migration.
+Recommended local checks once a controlled checkout and Docker runtime are available:
 
-The migration does not change the `bv_private` default ACLs, the service_role grants on existing private tables/sequences, Storage policies, Auth settings, or the four existing offline-first RPCs.
+1. `supabase start`
+2. `supabase migration list` and inspect the six chronological files.
+3. `supabase db reset` against the local stack only, to replay all migrations from empty state.
+4. Run the verification SQL against that local database.
+5. Confirm the verification's final `ROLLBACK` leaves no probe tables, sequences, functions, or privilege changes.
+6. Inspect the local effective grants and all four RPC source hashes.
 
-## Critical repository integration gap
+No local PostgreSQL/Supabase CLI/Docker runtime was available in the current execution environment. Therefore the recovered files have passed remote equality checks and static inspection, but the local replay and SQL runtime test are still pending.
 
-The current `main` branch does **not** contain a `supabase/` directory or the five source migration files represented in the remote migration history:
+## Production release gates
 
-- `20261230052837_001_offline_first_sync_foundation`
-- `20261230052856_002_sync_foreign_key_indexes`
-- `20261230052904_003_private_snapshot_storage`
-- `20261230052922_004_authenticated_offline_sync_rpc`
-- `20261230053009_005_string_safe_sync_cursors`
-
-Therefore, these files are stored under `docs/security-remediation/` as a reviewed draft, **not** under `supabase/migrations/`. Do not run `supabase db push` or apply this migration until the canonical five migration sources are recovered and the repository's migration history is reconciled. This prevents creating a misleading/incomplete migration source of truth.
-
-## Required validation before Production
-
-1. Recover and commit the five original migration source files in the canonical migration directory.
-2. Obtain approval for an isolated Supabase development branch. The latest branch quote was **US$0.01344/hour**; no branch was created because that incurs cost and explicit approval is required.
-3. Apply the forward migration on that isolated branch.
-4. Run `remediation-a-public-default-privileges.verify.sql` on the branch. It tests new table, sequence, and function effective privileges; verifies `authenticated` can still execute the four existing `bv_*` RPCs while `anon` and `service_role` cannot; and performs an in-transaction rollback drill.
-5. Inspect `pg_default_acl` and all four RPC ACLs after the migration.
-6. Confirm backup/recovery readiness before Production. The organization is on Supabase Free, so do not assume automatic backups or PITR are available.
-7. Only after all gates pass, place the reviewed SQL in `supabase/migrations/` and apply through the approved migration workflow.
-
-## Additional live dependency audit
-
-See [LIVE_DEPENDENCY_AUDIT.md](./LIVE_DEPENDENCY_AUDIT.md) for the read-only review of public schema reachability, all four live RPC source hashes and function dependencies, complete `postgres` default ACL scope, the existing workforce SQL blueprint, and the effects of the global function EXECUTE change.
-
-The repository's `docs/supabase_workforce_policy_migration.sql` is only a future SQL specification, not an applied migration. It proposes six `public.txt_*` tables with SELECT-own RLS policies but no explicit GRANT statements; a policy does not itself grant table access. Keep this file unexecuted until its intended RPC/server-side access model, minimum grants, and policies are designed together.
-
-## Migration transaction handling
-
-Supabase Branching runs each migration file inside a single transaction. The forward and rollback migration files therefore omit explicit `BEGIN`/`COMMIT` statements. The verification script deliberately opens one transaction and ends with `ROLLBACK` because its purpose is to test both states without persisting probe objects or default-ACL changes.
+1. Review the local replay and transaction verification result.
+2. Confirm a current manual Free-plan backup and recovery evidence. Do not assume automatic daily backups or PITR are available.
+3. Run migration-list comparison against Production and confirm versions `20261230052837` through `20270102015808` are aligned; do not run `migration repair` or `db pull` without a separately reviewed reason.
+4. Apply through the approved migration mechanism only after all checks pass.
+5. Recheck `pg_default_acl`, the four RPC definition hashes, execute grants, schema USAGE, and RLS after applying.
 
 ## Rollback warning
 
-The rollback deliberately restores the weaker baseline: the four table privileges for API roles and global function EXECUTE for `PUBLIC`. Use it only when necessary, after considering any later changes to defaults. It does not remove grants on existing objects because the forward migration never changed existing object ACLs.
+The rollback deliberately restores the weaker baseline: `MAINTAIN`, `REFERENCES`, `TRIGGER`, and `TRUNCATE` defaults for API roles on new public tables, plus global `PUBLIC EXECUTE` for future functions created by `postgres`. Use only as a deliberate rollback after assessing any newer default privilege changes. Existing object ACLs are not modified by this remediation.
