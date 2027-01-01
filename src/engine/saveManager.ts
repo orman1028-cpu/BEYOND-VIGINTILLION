@@ -1257,9 +1257,15 @@ export async function initializeBrowserSaveStorage(
       return bundle ? { savedAt: bundle.state.lastSavedTimestamp } : null;
     },
   });
+  const load = loadFromRawSnapshots(result.primaryRaw, result.backupRaw);
   return {
     access: result.access,
-    load: loadFromRawSnapshots(result.primaryRaw, result.backupRaw),
+    load: {
+      ...load,
+      // IndexedDB promotes a valid backup into the primary slot during recovery.
+      // Preserve the recovery origin after promotion so the UI and tests can report it accurately.
+      recoveredFromBackup: result.recoveredFromBackup || load.recoveredFromBackup,
+    },
     migratedFromLocalStorage: result.migratedFromLocalStorage,
   };
 }
