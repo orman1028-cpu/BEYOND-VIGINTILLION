@@ -142,24 +142,6 @@ test('application-wide forensic gate detects zero foreign colors, dual-theme pre
     '#000', '#fff',
   ]);
 
-  // These exact colors are retained by established components on main as semantic status
-  // colors, legacy neutral surfaces, or talent-tier accents. Keep them allowed only in
-  // their existing files; do not broaden the shared application palette implicitly.
-  const legacyComponentHexAllowlist: Record<string, ReadonlySet<string>> = {
-    'components/career/DualRoleProfilePanels.tsx': new Set(['#d97706', '#16a34a', '#dc2626']),
-    'components/career/PolicyWorkspacePanels.tsx': new Set(['#16a34a', '#d97706', '#dc2626']),
-    'components/npc/NpcContactsView.tsx': new Set(['#d4d4d8']),
-    'components/npc/NpcPortrait.tsx': new Set(['#18191c']),
-    'components/npc/NpcProfileDetail.tsx': new Set(['#d4d4d8', '#0a0a0c', '#e4e4e7']),
-    'components/talent/TalentAcquisitionHub.tsx': new Set(['#f5df9a', '#0a0b0d', '#191a1d', '#d4d4d8']),
-    'components/talent/TalentGachaPanel.tsx': new Set(['#0a0b0d', '#d4d4d8', '#17191e', '#f5df9a', '#191a1d']),
-    'components/talent/TalentProfileModal.tsx': new Set(['#0a0b0d', '#f5f5f5', '#191a1d', '#d4d4d8', '#e4e4e7', '#f5df9a']),
-    'engine/talent/talentCatalog.ts': new Set(['#8a8d93', '#b4b8c0', '#e4e4e7', '#c9b37e', '#dfbe5c', '#f5df9a']),
-  };
-  const legacySemanticUtilityAllowlist: Record<string, ReadonlySet<string>> = {
-    'components/npc/NpcContactsView.tsx': new Set(['text-red-300', 'border-red-500/40']),
-    'components/npc/NpcProfileDetail.tsx': new Set(['border-red-500/50']),
-  };
   const googleSignInMarkAllowlist = new Set(['#4285f4', '#34a853', '#fbbc05', '#ea4335', '#1f1f1f']);
   const reChroma = /\b(?:bg|text|border|ring|from|to|via|stroke|fill|shadow|accent|decoration|outline)-(?:green|emerald|lime|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose|red|orange|amber|yellow|slate|gray)(?:-\d+)?(?:\/\d+)?\b/g;
   const reDark = /\bdark:[^\s"'`]+/g;
@@ -174,7 +156,6 @@ test('application-wide forensic gate detects zero foreign colors, dual-theme pre
     const lines = readFileSync(file, 'utf8').split('\n');
     lines.forEach((line, idx) => {
       for (const m of line.match(reChroma) ?? []) {
-        if (legacySemanticUtilityAllowlist[rel]?.has(m)) continue;
         violations.push(`${rel}:${idx + 1} foreign color ${m}`);
       }
       for (const m of line.match(reDark) ?? []) violations.push(`${rel}:${idx + 1} dual-theme prefix ${m}`);
@@ -183,7 +164,6 @@ test('application-wide forensic gate detects zero foreign colors, dual-theme pre
       for (const h of line.match(reHex) ?? []) {
         const lower = h.toLowerCase();
         if (approvedHex.has(lower)) continue;
-        if (legacyComponentHexAllowlist[rel]?.has(lower)) continue;
         if (rel === 'components/TitleScreen.tsx' && googleSignInMarkAllowlist.has(lower)) continue;
         violations.push(`${rel}:${idx + 1} unapproved hex ${h}`);
       }

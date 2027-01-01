@@ -288,7 +288,7 @@ export function NpcContactsView({
                   className={`md:hidden inline-flex items-center gap-1.5 px-3 py-2 text-xs rounded-sm border whitespace-nowrap shrink-0 cursor-pointer ${
                     mobileFiltersOpen
                       ? 'border-[#735D24] bg-[#D4AF37]/15 text-[#E8C875]'
-                      : 'border-[#3F3F46] bg-[#101114] text-[#D4D4D8]'
+                      : 'border-[#3F3F46] bg-[#101114] text-[var(--text-secondary)]'
                   }`}
                 >
                   <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
@@ -349,7 +349,7 @@ export function NpcContactsView({
                   aria-label="Filter by region"
                   value={filters.region}
                   onChange={(e) => updateFilter('region', e.target.value)}
-                  className="w-full md:w-auto bg-[#101114] border border-[#292929] rounded-sm px-2.5 py-1.5 text-xs text-[#D4D4D8] focus:outline-none focus:border-[#D4AF37]"
+                  className="w-full md:w-auto bg-[#101114] border border-[#292929] rounded-sm px-2.5 py-1.5 text-xs text-[var(--text-primary)] focus:outline-none focus:border-[#D4AF37]"
                 >
                   <option value="all">All Regions</option>
                   {NPC_UNIQUE_REGIONS.map((region) => (
@@ -363,7 +363,7 @@ export function NpcContactsView({
                   aria-label="Filter by organization"
                   value={filters.organization}
                   onChange={(e) => updateFilter('organization', e.target.value)}
-                  className="w-full md:w-auto bg-[#101114] border border-[#292929] rounded-sm px-2.5 py-1.5 text-xs text-[#D4D4D8] md:max-w-[220px] focus:outline-none focus:border-[#D4AF37]"
+                  className="w-full md:w-auto bg-[#101114] border border-[#292929] rounded-sm px-2.5 py-1.5 text-xs text-[var(--text-primary)] md:max-w-[220px] focus:outline-none focus:border-[#D4AF37]"
                 >
                   <option value="all">All Organizations</option>
                   {NPC_UNIQUE_ORGANIZATIONS.map((org) => (
@@ -379,7 +379,7 @@ export function NpcContactsView({
                   onChange={(e) =>
                     updateFilter('portraitStatus', e.target.value as 'all' | 'verified' | 'pending')
                   }
-                  className="w-full md:w-auto bg-[#101114] border border-[#292929] rounded-sm px-2.5 py-1.5 text-xs text-[#D4D4D8] focus:outline-none focus:border-[#D4AF37]"
+                  className="w-full md:w-auto bg-[#101114] border border-[#292929] rounded-sm px-2.5 py-1.5 text-xs text-[var(--text-primary)] focus:outline-none focus:border-[#D4AF37]"
                 >
                   <option value="all">All Portraits</option>
                   <option value="verified">Verified Portraits ({VERIFIED_PORTRAIT_COUNT})</option>
@@ -473,7 +473,7 @@ export function NpcContactsView({
                         onClick={() => (saved ? onRemoveContact(npc.id) : onSaveContact(npc.id))}
                         aria-label={saved ? `Remove ${npc.fullName} from contacts` : `Save ${npc.fullName} to contacts`}
                         className={`inline-flex items-center gap-1 text-xs transition-colors cursor-pointer ${
-                          saved ? 'text-[#E8C875] hover:text-red-300' : 'text-[#A1A1AA] hover:text-[#D4AF37]'
+                          saved ? 'text-[#E8C875] hover:text-[var(--status-danger)]' : 'text-[#A1A1AA] hover:text-[#D4AF37]'
                         }`}
                       >
                         {saved ? (
@@ -669,7 +669,7 @@ export function NpcContactsView({
                       <button
                         type="button"
                         onClick={() => onRemoveContact(profile.id)}
-                        className="px-3 py-1.5 text-xs border border-[#292929] rounded-sm text-[#A1A1AA] hover:text-red-300 hover:border-red-500/40 cursor-pointer"
+                        className="px-3 py-1.5 text-xs border border-[#292929] rounded-sm text-[#A1A1AA] hover:text-[var(--status-danger)] hover:border-[var(--status-danger-border)] cursor-pointer"
                       >
                         Remove
                       </button>
@@ -735,7 +735,7 @@ export function NpcContactsView({
                         <button
                           type="button"
                           onClick={() => onRespondAgency(profile.id, 'deferred')}
-                          className="px-3 py-1.5 text-xs rounded-sm border border-[#3F3F46] text-[#D4D4D8] hover:text-[#FFFFFF] cursor-pointer"
+                          className="px-3 py-1.5 text-xs rounded-sm border border-[#3F3F46] text-[var(--text-secondary)] hover:text-[#FFFFFF] cursor-pointer"
                         >
                           Later
                         </button>

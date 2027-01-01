@@ -656,9 +656,14 @@ export function LeaderboardView({ state, economy, league }: LeaderboardViewProps
             })}
           </div>
         )}
-        <p className="mt-2 text-[9px] leading-relaxed text-[var(--text-muted)]">
-          These records are stored with this device's offline game save. They are not cross-account global rankings.
-        </p>
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.06] pt-2 text-[9.5px] leading-relaxed text-[var(--text-muted)]">
+          <span>
+            Local Historical Ranking is active on this device. Cross-account global rankings remain offline until server-authoritative replay validation is enabled.
+          </span>
+          <span className="shrink-0 rounded border border-dashed border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] px-1.5 py-0.5 text-[8.5px] uppercase tracking-wider text-[var(--status-warning)]">
+            Global Backend Pending
+          </span>
+        </div>
       </section>
 
       <p className="text-center text-[9.5px] text-[var(--text-muted)]">

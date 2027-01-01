@@ -57,17 +57,17 @@ const fmtWhole = (n: number) => `$${Math.max(0, Math.round(n)).toLocaleString('e
 
 const MODE_LABEL: Record<DualRoleOperatingModeState, { text: string; tone: string }> = {
   OWNER_OPERATED: { text: 'Owner-Operated', tone: 'text-[var(--accent-gold-bright)]' },
-  MANAGER_APPOINTMENT_PENDING: { text: 'Manager Pending', tone: 'text-[#d97706]' },
-  MANAGER_OPERATED: { text: 'Manager-Operated', tone: 'text-[#16a34a]' },
-  MANAGER_GAP: { text: 'Manager Gap', tone: 'text-[#dc2626]' },
+  MANAGER_APPOINTMENT_PENDING: { text: 'Manager Pending', tone: 'text-[var(--status-warning)]' },
+  MANAGER_OPERATED: { text: 'Manager-Operated', tone: 'text-[var(--status-success)]' },
+  MANAGER_GAP: { text: 'Manager Gap', tone: 'text-[var(--status-danger)]' },
   AUTONOMOUS: { text: 'Autonomous', tone: 'text-[var(--accent-gold-bright)]' },
 };
 
 const COI_BADGE: Record<string, { text: string; cls: string }> = {
-  GREEN: { text: 'GREEN · Cleared', cls: 'border-[#16a34a]/50 bg-[#16a34a]/10 text-[#16a34a]' },
-  AMBER: { text: 'AMBER · Review', cls: 'border-[#d97706]/50 bg-[#d97706]/10 text-[#d97706]' },
-  RED: { text: 'RED · Recusal', cls: 'border-[#dc2626]/50 bg-[#dc2626]/10 text-[#dc2626]' },
-  UNASSESSED: { text: 'Unassessed', cls: 'border-[var(--border-subtle)] bg-[var(--bg-inset)] text-[var(--text-muted)]' },
+  GREEN: { text: 'GREEN · Cleared', cls: 'border-[var(--status-success-border)] bg-[var(--status-success-bg)] text-[var(--status-success)]' },
+  AMBER: { text: 'AMBER · Review', cls: 'border-dashed border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] text-[var(--status-warning)]' },
+  RED: { text: 'RED · Recusal', cls: 'border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] text-[var(--status-danger)]' },
+  UNASSESSED: { text: 'Unassessed', cls: 'border-[var(--status-neutral-border)] bg-[var(--status-neutral-bg)] text-[var(--text-muted)]' },
 };
 
 export function DualRoleProfileShell({
@@ -138,7 +138,7 @@ export function DualRoleProfileShell({
               <ShieldCheck className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span>Dual-Role Identity · Active Employee &amp; Business Owner</span>
               {dual.pendingSyncCount > 0 && (
-                <span className="border border-[#d97706]/50 px-1.5 py-0.5 text-[#d97706]">
+                <span className="border border-dashed border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] px-1.5 py-0.5 text-[var(--status-warning)]">
                   {dual.pendingSyncCount} Pending Sync
                 </span>
               )}
@@ -162,7 +162,7 @@ export function DualRoleProfileShell({
               variant="obsidian"
               size="sm"
               onClick={() => handlers.onOpenCareerTab('exit')}
-              className="min-h-9 border-[#dc2626]/60 text-[#dc2626] whitespace-nowrap"
+              className="min-h-9 border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] text-[var(--status-danger)] whitespace-nowrap"
             >
               <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Resign TXT</span>
@@ -271,7 +271,7 @@ function BusinessOwnerProfilePanel({
       <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <div className="border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3.5">
           <div className="text-[10px] uppercase tracking-[0.14em] text-[var(--text-muted)]">1 · Employment</div>
-          <div className="mt-1 text-sm font-semibold text-[#16a34a]">
+          <div className="mt-1 text-sm font-semibold text-[var(--status-success)]">
             {dual.hasActiveEmployment ? 'ACTIVE' : dual.employmentLifecycleState}
           </div>
           <div className="mt-0.5 text-[11px] text-[var(--text-secondary)]">
@@ -311,15 +311,15 @@ function BusinessOwnerProfilePanel({
       <section
         className={`flex flex-wrap items-start justify-between gap-3 border p-3.5 text-xs ${
           scheduleCheck.hasConflict
-            ? 'border-[#d97706]/60 bg-[#d97706]/10'
+            ? 'border-dashed border-[var(--status-warning-border)] bg-[var(--status-warning-bg)]'
             : 'border-[var(--border-subtle)] bg-[var(--bg-surface)]'
         }`}
       >
         <div className="flex min-w-0 items-start gap-2.5">
           {scheduleCheck.hasConflict ? (
-            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#d97706]" aria-hidden="true" />
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[var(--status-warning)]" aria-hidden="true" />
           ) : (
-            <CalendarClock className="mt-0.5 h-4 w-4 shrink-0 text-[#16a34a]" aria-hidden="true" />
+            <CalendarClock className="mt-0.5 h-4 w-4 shrink-0 text-[var(--status-success)]" aria-hidden="true" />
           )}
           <div className="min-w-0">
             <div className="font-semibold text-[var(--text-primary)]">
@@ -402,7 +402,7 @@ function BusinessOwnerProfilePanel({
                 </div>
 
                 {biz.managerGap && (
-                  <div className="flex items-center gap-2 border border-[#dc2626]/50 bg-[#dc2626]/10 px-3 py-2 text-[11px] text-[#dc2626]">
+                  <div className="flex items-center gap-2 border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] px-3 py-2 text-[11px] text-[var(--status-danger)]">
                     <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                     <span>MANAGER_GAP active: business entity remains intact. Appoint a replacement manager or switch operating mode.</span>
                   </div>
@@ -413,7 +413,7 @@ function BusinessOwnerProfilePanel({
                     <button
                       type="button"
                       onClick={() => handlers.onRevokeManager(biz.activeManager!.appointmentId, 'RESIGNED')}
-                      className="inline-flex min-h-9 cursor-pointer items-center gap-1.5 border border-[#dc2626]/60 px-2.5 text-[11px] font-medium text-[#dc2626] hover:bg-[#dc2626]/10"
+                      className="inline-flex min-h-9 cursor-pointer items-center gap-1.5 border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] px-2.5 text-[11px] font-medium text-[var(--status-danger)] hover:bg-[var(--bg-elevated)]"
                     >
                       <UserMinus className="h-3.5 w-3.5" aria-hidden="true" />
                       <span>Record Manager Resignation</span>
@@ -445,7 +445,7 @@ function BusinessOwnerProfilePanel({
                             monthlyCompensationUsd: managerCost,
                           })
                         }
-                        className="inline-flex min-h-9 cursor-pointer items-center gap-1.5 border border-[#16a34a]/70 bg-[#16a34a]/10 px-2.5 text-[11px] font-medium text-[#16a34a] hover:bg-[#16a34a]/20"
+                        className="inline-flex min-h-9 cursor-pointer items-center gap-1.5 border border-[var(--status-success-border)] bg-[var(--status-success-bg)] px-2.5 text-[11px] font-medium text-[var(--status-success)] hover:border-[var(--status-success)]"
                       >
                         <UserPlus className="h-3.5 w-3.5" aria-hidden="true" />
                         <span>Appoint Manager</span>
@@ -495,7 +495,7 @@ function BusinessOwnerProfilePanel({
           </div>
           <span className="inline-flex items-center gap-1.5 text-xs text-[var(--text-secondary)]">
             {dual.showExecutiveProfile ? (
-              <><UserCheck className="h-4 w-4 text-[#16a34a]" aria-hidden="true" /> <span>Executive Profile Unlocked</span></>
+              <><UserCheck className="h-4 w-4 text-[var(--status-success)]" aria-hidden="true" /> <span>Executive Profile Unlocked</span></>
             ) : (
               <><Lock className="h-4 w-4 text-[var(--text-muted)]" aria-hidden="true" /> <span>No Active Executive Appointment</span></>
             )}
@@ -518,7 +518,7 @@ function BusinessOwnerProfilePanel({
                 <button
                   type="button"
                   onClick={() => handlers.onTerminateExecutiveAppointment(exec.appointmentId)}
-                  className="min-h-8 cursor-pointer border border-[#dc2626]/60 px-2.5 text-[11px] text-[#dc2626] hover:bg-[#dc2626]/10"
+                  className="min-h-8 cursor-pointer border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] px-2.5 text-[11px] text-[var(--status-danger)] hover:bg-[var(--bg-elevated)]"
                 >
                   Terminate Appointment
                 </button>

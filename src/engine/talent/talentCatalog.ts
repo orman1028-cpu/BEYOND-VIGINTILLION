@@ -19,14 +19,14 @@ import { PERSONALITY_TRAITS, PROFESSIONAL_TRAITS, areTraitsCompatible } from './
  * Whole USD only.
  */
 export const CANONICAL_TALENT_TIERS: readonly CanonicalTalentTierDef[] = [
-  { id: 'emerging', rank: 1, numeral: 'I', name: 'Emerging', targetCount: 180, baseProbabilityPct: 36, recruitmentFeeUsd: 2_500, salaryBaseAnnualUsd: 42_000, color: '#8A8D93', summary: 'Foundational operators with focused upside and accessible entry cost.' },
-  { id: 'skilled', rank: 2, numeral: 'II', name: 'Skilled', targetCount: 120, baseProbabilityPct: 24, recruitmentFeeUsd: 7_500, salaryBaseAnnualUsd: 68_000, color: '#B4B8C0', summary: 'Dependable practitioners who deliver cleanly in established workflows.' },
-  { id: 'professional', rank: 3, numeral: 'III', name: 'Professional', targetCount: 80, baseProbabilityPct: 16, recruitmentFeeUsd: 20_000, salaryBaseAnnualUsd: 105_000, color: '#E4E4E7', summary: 'Seasoned specialists capable of outperforming higher tiers in their niche.' },
-  { id: 'senior', rank: 4, numeral: 'IV', name: 'Senior', targetCount: 55, baseProbabilityPct: 11, recruitmentFeeUsd: 55_000, salaryBaseAnnualUsd: 160_000, color: '#C9B37E', summary: 'Cross-functional leads who run complex teams and defend margin discipline.' },
+  { id: 'emerging', rank: 1, numeral: 'I', name: 'Emerging', targetCount: 180, baseProbabilityPct: 36, recruitmentFeeUsd: 2_500, salaryBaseAnnualUsd: 42_000, color: '#A1A1AA', summary: 'Foundational operators with focused upside and accessible entry cost.' },
+  { id: 'skilled', rank: 2, numeral: 'II', name: 'Skilled', targetCount: 120, baseProbabilityPct: 24, recruitmentFeeUsd: 7_500, salaryBaseAnnualUsd: 68_000, color: '#A1A1AA', summary: 'Dependable practitioners who deliver cleanly in established workflows.' },
+  { id: 'professional', rank: 3, numeral: 'III', name: 'Professional', targetCount: 80, baseProbabilityPct: 16, recruitmentFeeUsd: 20_000, salaryBaseAnnualUsd: 105_000, color: '#FFFFFF', summary: 'Seasoned specialists capable of outperforming higher tiers in their niche.' },
+  { id: 'senior', rank: 4, numeral: 'IV', name: 'Senior', targetCount: 55, baseProbabilityPct: 11, recruitmentFeeUsd: 55_000, salaryBaseAnnualUsd: 160_000, color: '#A88932', summary: 'Cross-functional leads who run complex teams and defend margin discipline.' },
   { id: 'expert', rank: 5, numeral: 'V', name: 'Expert', targetCount: 32, baseProbabilityPct: 6.4, recruitmentFeeUsd: 150_000, salaryBaseAnnualUsd: 250_000, color: '#D4AF37', summary: 'Recognized authorities sought for turnaround mandates and strategic bets.' },
-  { id: 'distinguished', rank: 6, numeral: 'VI', name: 'Distinguished', targetCount: 18, baseProbabilityPct: 3.6, recruitmentFeeUsd: 400_000, salaryBaseAnnualUsd: 410_000, color: '#DFBE5C', summary: 'High-impact industry figures with verified multi-cycle track records.' },
+  { id: 'distinguished', rank: 6, numeral: 'VI', name: 'Distinguished', targetCount: 18, baseProbabilityPct: 3.6, recruitmentFeeUsd: 400_000, salaryBaseAnnualUsd: 410_000, color: '#D4AF37', summary: 'High-impact industry figures with verified multi-cycle track records.' },
   { id: 'elite', rank: 7, numeral: 'VII', name: 'Elite', targetCount: 10, baseProbabilityPct: 2, recruitmentFeeUsd: 1_000_000, salaryBaseAnnualUsd: 680_000, color: '#E8C875', summary: 'Rare executive and technical architects capable of shaping entire markets.' },
-  { id: 'luminary', rank: 8, numeral: 'VIII', name: 'Luminary', targetCount: 5, baseProbabilityPct: 1, recruitmentFeeUsd: 2_500_000, salaryBaseAnnualUsd: 1_150_000, color: '#F5DF9A', summary: 'Generational civilization-scale leaders with global institutional reach.' },
+  { id: 'luminary', rank: 8, numeral: 'VIII', name: 'Luminary', targetCount: 5, baseProbabilityPct: 1, recruitmentFeeUsd: 2_500_000, salaryBaseAnnualUsd: 1_150_000, color: '#E8C875', summary: 'Generational civilization-scale leaders with global institutional reach.' },
 ] as const;
 
 export const CANONICAL_TIER_MAP: ReadonlyMap<CanonicalTalentTierId, CanonicalTalentTierDef> = new Map(

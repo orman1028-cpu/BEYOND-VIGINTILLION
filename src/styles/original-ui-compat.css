@@ -11,9 +11,11 @@
   --accent-ice:#D4AF37; --accent-ice-soft:#E8C875; --border-cool:#735D24;
   --accent-gold-bright:#E8C875; --accent-gold-soft:#E8C875; --accent-gold-hover:#E8C875; --accent-gold-active:#A88932; --bv-on-gold:#000000;
   --focus-ring:#E8C875; --control-surface:#1C1C1E; --control-hover:rgba(212,175,55,0.12);
-  --status-success:#D4AF37; --status-warning:#E8C875; --status-danger:#FFFFFF; --status-information:#A1A1AA;
+  --status-success:#D4AF37; --status-warning:#E8C875; --status-danger:#FFFFFF; --status-information:#A1A1AA; --status-neutral:#A1A1AA;
   --status-success-bg:rgba(212,175,55,.12); --status-warning-bg:rgba(232,200,117,.12);
-  --status-danger-bg:rgba(39,39,42,.92); --status-information-bg:rgba(28,28,30,.92);
+  --status-danger-bg:rgba(39,39,42,.92); --status-information-bg:rgba(28,28,30,.92); --status-neutral-bg:#1C1C1E;
+  --status-success-border:#735D24; --status-warning-border:#A88932;
+  --status-danger-border:#FFFFFF; --status-information-border:#3F3F46; --status-neutral-border:#292929;
   --led-operational:#D4AF37; --led-operational-bg:rgba(212,175,55,.12); --led-operational-border:#735D24;
   --led-warning:#E8C875; --led-warning-bg:rgba(232,200,117,.12); --led-warning-border:#A88932;
   --led-critical:#FFFFFF; --led-critical-bg:#1C1C1E; --led-critical-border:#FFFFFF;

@@ -132,11 +132,11 @@ export function TalentProfileModal({
       aria-modal="true"
       aria-label={`${talent.fullName} Talent Dossier`}
     >
-      <div className="relative flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-lg border border-[#D4AF37]/30 bg-[#0A0B0D] text-[#F5F5F5]">
+      <div className="relative flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-lg border border-[#D4AF37]/30 bg-[#09090B] text-[var(--text-primary)]">
         {/* Header */}
         <div className="flex items-start justify-between gap-3 border-b border-white/10 bg-[#101114] px-4 py-3.5 sm:px-5">
           <div className="flex items-center gap-3.5 min-w-0">
-            <div className="h-16 w-16 shrink-0 overflow-hidden bg-[#191a1d] sm:h-20 sm:w-20">
+            <div className="h-16 w-16 shrink-0 overflow-hidden bg-[#18181B] sm:h-20 sm:w-20">
               {(() => {
                 const npc = getNpcProfileById(talent.npcId);
                 return npc ? <NpcPortrait profile={npc} className="h-full w-full" eager /> : null;
@@ -150,7 +150,7 @@ export function TalentProfileModal({
               <p className="truncate text-xs text-[#A1A1AA]">
                 {talent.occupation} · {SPECIALIZATION_LABELS[talent.specialization]} · {talent.region}
               </p>
-              <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-[11px] font-mono text-[#D4D4D8]">
+              <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-[11px] font-mono text-[var(--text-secondary)]">
                 <span>Fee: <strong className="text-[#E8C875]">{fmtUsd(talent.recruitmentFeeUsd)}</strong></span>
                 <span>Expected: {fmtUsd(talent.expectedAnnualSalaryUsd)}/yr</span>
                 <span>NPC: {relationshipStage.replace('_', ' ')}</span>
@@ -161,7 +161,7 @@ export function TalentProfileModal({
             <button
               type="button"
               onClick={() => onToggleShortlist(talent.talentId)}
-              className="flex h-8 items-center gap-1 rounded-md border border-white/15 px-2.5 text-[11px] text-[#E4E4E7] hover:border-[#D4AF37]/50 cursor-pointer"
+              className="flex h-8 items-center gap-1 rounded-md border border-white/15 px-2.5 text-[11px] text-[var(--text-primary)] hover:border-[#D4AF37]/50 cursor-pointer"
               aria-label={isShortlisted ? 'Remove from shortlist' : 'Add to shortlist'}
             >
               <Bookmark className={isShortlisted ? 'h-3.5 w-3.5 text-[#D4AF37] fill-[#D4AF37]' : 'h-3.5 w-3.5'} />
@@ -205,12 +205,12 @@ export function TalentProfileModal({
           {/* Bio & Background */}
           <section className="rounded-md border border-white/10 bg-[#101114] p-3.5 space-y-2">
             <h3 className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#D4AF37]">Identity & Career Ambition</h3>
-            <p className="text-xs leading-relaxed text-[#D4D4D8]">{talent.biography}</p>
+            <p className="text-xs leading-relaxed text-[var(--text-secondary)]">{talent.biography}</p>
             <div className="grid gap-2 pt-1 text-[11px] sm:grid-cols-2">
               <div><span className="text-[#71717A]">Specialty:</span> <span className="text-white">{talent.professionalSpecialty}</span></div>
               <div><span className="text-[#71717A]">Current Org:</span> <span className="text-white">{talent.currentOrganization}</span></div>
               <div className="sm:col-span-2"><span className="text-[#71717A]">Ambition:</span> <span className="text-[#E8C875]">{talent.careerAmbition}</span></div>
-              <div className="sm:col-span-2"><span className="text-[#71717A]">Specialist Skills:</span> <span className="text-[#E4E4E7]">{talent.specialistSkills.join(' · ')}</span></div>
+              <div className="sm:col-span-2"><span className="text-[#71717A]">Specialist Skills:</span> <span className="text-[var(--text-primary)]">{talent.specialistSkills.join(' · ')}</span></div>
               <div className="sm:col-span-2"><span className="text-[#71717A]">Prior Organizations:</span> <span className="text-[#A1A1AA]">{talent.previousEmployers.join(', ')}</span></div>
             </div>
           </section>
@@ -229,10 +229,10 @@ export function TalentProfileModal({
                 return (
                   <div key={key} className="space-y-0.5">
                     <div className="flex justify-between text-[11px]">
-                      <span className={isCore ? 'font-medium text-[#E8C875]' : 'text-[#D4D4D8]'}>
+                      <span className={isCore ? 'font-medium text-[#E8C875]' : 'text-[var(--text-secondary)]'}>
                         {TALENT_CAPABILITY_LABELS[key]}
                       </span>
-                      <span className="font-mono text-[#F5F5F5]">
+                      <span className="font-mono text-[var(--text-primary)]">
                         {value}{bonus > 0 ? <span className="text-[#D4AF37]"> (+{bonus})</span> : ''}
                       </span>
                     </div>
@@ -258,7 +258,7 @@ export function TalentProfileModal({
             </div>
             <div className="grid gap-2.5 sm:grid-cols-2">
               {traits.map((trait) => (
-                <div key={trait.id} className="rounded-md border border-white/10 bg-[#0A0B0D] p-2.5 space-y-1">
+                <div key={trait.id} className="rounded-md border border-white/10 bg-[#09090B] p-2.5 space-y-1">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-semibold text-white">{trait.name}</span>
                     <span className="text-[9.5px] uppercase tracking-[0.1em] text-[#D4AF37]">
@@ -266,7 +266,7 @@ export function TalentProfileModal({
                     </span>
                   </div>
                   <p className="text-[11px] text-[#A1A1AA]">{trait.description}</p>
-                  <p className="text-[10.5px] text-[#D4D4D8]">+ {trait.positiveEffects[0]}</p>
+                  <p className="text-[10.5px] text-[var(--text-secondary)]">+ {trait.positiveEffects[0]}</p>
                   <p className="text-[10.5px] text-[#71717A]">− {trait.tradeoffs[0]}</p>
                 </div>
               ))}
@@ -281,7 +281,7 @@ export function TalentProfileModal({
             </div>
             <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
               {REPUTATION_LABELS.map((item) => (
-                <div key={item.key} className="rounded-md border border-white/10 bg-[#0A0B0D] p-2">
+                <div key={item.key} className="rounded-md border border-white/10 bg-[#09090B] p-2">
                   <div className="text-[10px] text-[#A1A1AA]">{item.label}</div>
                   <div className="mt-0.5 font-mono text-sm font-semibold text-white">{talent.reputation[item.key]}</div>
                 </div>
@@ -314,7 +314,7 @@ export function TalentProfileModal({
                     <select
                       value={trainCap}
                       onChange={(e) => setTrainCap(e.target.value as CapabilityKey)}
-                      className="mt-1 w-full rounded-md border border-white/15 bg-[#0A0B0D] px-2.5 py-1.5 text-xs text-white"
+                      className="mt-1 w-full rounded-md border border-white/15 bg-[#09090B] px-2.5 py-1.5 text-xs text-white"
                     >
                       {CAPABILITY_KEYS.map((k) => (
                         <option key={k} value={k}>
@@ -340,13 +340,13 @@ export function TalentProfileModal({
                       type="text"
                       value={terminationReason}
                       onChange={(e) => setTerminationReason(e.target.value)}
-                      className="mt-1 w-full rounded-md border border-white/15 bg-[#0A0B0D] px-2.5 py-1.5 text-xs text-white"
+                      className="mt-1 w-full rounded-md border border-white/15 bg-[#09090B] px-2.5 py-1.5 text-xs text-white"
                     />
                   </label>
                   <button
                     type="button"
                     onClick={() => onTerminate(activeContract.contractId, terminationReason)}
-                    className="h-9 w-full rounded-md border border-white/20 bg-white/5 text-xs font-medium text-[#E4E4E7] hover:bg-white/10 cursor-pointer"
+                    className="h-9 w-full rounded-md border border-white/20 bg-white/5 text-xs font-medium text-[var(--text-primary)] hover:bg-white/10 cursor-pointer"
                   >
                     Terminate Contract (NPC Relationship Kept)
                   </button>
@@ -356,8 +356,8 @@ export function TalentProfileModal({
           ) : pendingAcceptedOffer ? (
             <section className="rounded-md border border-[#D4AF37]/45 bg-[#D4AF37]/[0.06] p-3.5 space-y-2.5">
               <h3 className="text-xs font-semibold uppercase tracking-[0.12em] text-[#E8C875]">Offer Accepted — Ready to Sign</h3>
-              <p className="text-xs text-[#E4E4E7]">{pendingAcceptedOffer.decisionReason}</p>
-              <div className="flex flex-wrap justify-between gap-2 text-xs font-mono text-[#D4D4D8]">
+              <p className="text-xs text-[var(--text-primary)]">{pendingAcceptedOffer.decisionReason}</p>
+              <div className="flex flex-wrap justify-between gap-2 text-xs font-mono text-[var(--text-secondary)]">
                 <span>One-time Recruitment Fee: <strong className="text-[#E8C875]">{fmtUsd(pendingAcceptedOffer.recruitmentFeeUsd)}</strong></span>
                 <span>Annual Salary: {fmtUsd(pendingAcceptedOffer.offeredAnnualSalaryUsd)}/yr</span>
               </div>
@@ -365,7 +365,7 @@ export function TalentProfileModal({
                 type="button"
                 disabled={!canAffordSigning}
                 onClick={() => onConfirmHire(pendingAcceptedOffer.offerId)}
-                className="h-9 w-full rounded-md border border-[#D4AF37] bg-[#D4AF37]/20 text-xs font-semibold text-[#F5DF9A] hover:bg-[#D4AF37]/30 disabled:opacity-40 cursor-pointer"
+                className="h-9 w-full rounded-md border border-[#D4AF37] bg-[#D4AF37]/20 text-xs font-semibold text-[var(--accent-champagne)] hover:bg-[#D4AF37]/30 disabled:opacity-40 cursor-pointer"
               >
                 {canAffordSigning
                   ? `Confirm Hire & Pay ${fmtUsd(pendingAcceptedOffer.recruitmentFeeUsd)} Recruitment Fee`
@@ -386,7 +386,7 @@ export function TalentProfileModal({
                   <select
                     value={businessId}
                     onChange={(e) => setBusinessId(e.target.value)}
-                    className="mt-1 w-full rounded-md border border-white/15 bg-[#0A0B0D] px-2.5 py-1.5 text-xs text-white"
+                    className="mt-1 w-full rounded-md border border-white/15 bg-[#09090B] px-2.5 py-1.5 text-xs text-white"
                   >
                     {ownedBusinesses.length === 0 ? (
                       <option value="corporate_hq">Corporate HQ</option>
@@ -403,7 +403,7 @@ export function TalentProfileModal({
                     type="text"
                     value={roleLabel}
                     onChange={(e) => setRoleLabel(e.target.value)}
-                    className="mt-1 w-full rounded-md border border-white/15 bg-[#0A0B0D] px-2.5 py-1.5 text-xs text-white"
+                    className="mt-1 w-full rounded-md border border-white/15 bg-[#09090B] px-2.5 py-1.5 text-xs text-white"
                   />
                 </label>
                 <label className="block text-[10px] uppercase tracking-[0.1em] text-[#A1A1AA]">
@@ -413,7 +413,7 @@ export function TalentProfileModal({
                     inputMode="numeric"
                     value={salaryUsd}
                     onChange={(e) => setSalaryUsd(e.target.value)}
-                    className="mt-1 w-full rounded-md border border-white/15 bg-[#0A0B0D] px-2.5 py-1.5 font-mono text-xs text-white"
+                    className="mt-1 w-full rounded-md border border-white/15 bg-[#09090B] px-2.5 py-1.5 font-mono text-xs text-white"
                   />
                 </label>
                 <label className="block text-[10px] uppercase tracking-[0.1em] text-[#A1A1AA]">
@@ -421,7 +421,7 @@ export function TalentProfileModal({
                   <select
                     value={contractMonths}
                     onChange={(e) => setContractMonths(Number(e.target.value) as 12 | 24 | 36 | 48)}
-                    className="mt-1 w-full rounded-md border border-white/15 bg-[#0A0B0D] px-2.5 py-1.5 text-xs text-white"
+                    className="mt-1 w-full rounded-md border border-white/15 bg-[#09090B] px-2.5 py-1.5 text-xs text-white"
                   >
                     <option value={12}>12 months</option>
                     <option value={24}>24 months</option>
@@ -434,7 +434,7 @@ export function TalentProfileModal({
                   <select
                     value={benefitsTier}
                     onChange={(e) => setBenefitsTier(e.target.value as BenefitsTier)}
-                    className="mt-1 w-full rounded-md border border-white/15 bg-[#0A0B0D] px-2.5 py-1.5 text-xs text-white"
+                    className="mt-1 w-full rounded-md border border-white/15 bg-[#09090B] px-2.5 py-1.5 text-xs text-white"
                   >
                     <option value="standard">Standard (8%)</option>
                     <option value="competitive">Competitive (14%)</option>
@@ -446,7 +446,7 @@ export function TalentProfileModal({
                   <select
                     value={workConditions}
                     onChange={(e) => setWorkConditions(e.target.value as WorkConditionsTier)}
-                    className="mt-1 w-full rounded-md border border-white/15 bg-[#0A0B0D] px-2.5 py-1.5 text-xs text-white"
+                    className="mt-1 w-full rounded-md border border-white/15 bg-[#09090B] px-2.5 py-1.5 text-xs text-white"
                   >
                     <option value="onsite">On-site</option>
                     <option value="hybrid">Hybrid</option>
@@ -484,7 +484,7 @@ export function TalentProfileModal({
                     performanceBonusPct: bonusPct,
                   })
                 }
-                className="h-9 w-full rounded-md border border-[#D4AF37]/60 bg-[#D4AF37]/15 text-xs font-semibold text-[#F5DF9A] hover:bg-[#D4AF37]/25 cursor-pointer"
+                className="h-9 w-full rounded-md border border-[#D4AF37]/60 bg-[#D4AF37]/15 text-xs font-semibold text-[var(--accent-champagne)] hover:bg-[#D4AF37]/25 cursor-pointer"
               >
                 Submit Employment Offer ({acceptanceOdds}% Estimated Acceptance)
               </button>
