@@ -344,6 +344,8 @@ import {
   type LocalRivalLeagueState,
 } from './engine/rivalLeague';
 import { getUnifiedLeaderboardController } from './lib/unifiedLeaderboard';
+import { getCurrentSession, subscribeToAuthChanges } from './lib/supabaseAuth';
+import { isSupabaseConfigured } from './lib/supabaseClient';
 
 const AchievementsView = lazy(async () => ({ default: (await import('./components/AchievementsView')).AchievementsView }));
 const LeaderboardView = lazy(async () => ({ default: (await import('./components/LeaderboardView')).LeaderboardView }));
@@ -1406,6 +1408,50 @@ export default function App({ initialLoadOverride }: AppProps) {
       window.removeEventListener('pagehide', persistBackgroundCheckpoint);
     };
   }, [mode, notify, takePendingCoreClicks, saveCurrentGameToStorage]);
+
+  // Automatic Sync Coordinator: initialized once at app lifecycle level (never gated on LeaderboardView).
+  useEffect(() => {
+    const controller = getUnifiedLeaderboardController();
+    let cancelled = false;
+    let unsubscribeAuth: (() => void) | null = null;
+
+    const bootstrapCoordinator = async () => {
+      if (isSupabaseConfigured()) {
+        try {
+          const session = await getCurrentSession();
+          if (!cancelled) {
+            await controller.setAuthSession(
+              session?.user?.id ? { userId: session.user.id } : null
+            );
+          }
+        } catch {
+          if (!cancelled) {
+            await controller.setAuthSession(null);
+          }
+        }
+        if (!cancelled) {
+          try {
+            unsubscribeAuth = subscribeToAuthChanges((_event, nextSession) => {
+              void controller.setAuthSession(
+                nextSession?.user?.id ? { userId: nextSession.user.id } : null
+              );
+            });
+          } catch {
+            // Offline/unconfigured auth never interrupts local leaderboard operation.
+          }
+        }
+      }
+      if (!cancelled) {
+        await controller.start();
+      }
+    };
+
+    void bootstrapCoordinator();
+    return () => {
+      cancelled = true;
+      unsubscribeAuth?.();
+    };
+  }, []);
 
   useEffect(() => {
     if (mode !== 'playing' || offlineReport !== null) return;
@@ -4805,7 +4851,7 @@ export default function App({ initialLoadOverride }: AppProps) {
       }
     }
     clearLocalRivalLeague();
-    void getUnifiedLeaderboardController().clearLocalStore();
+    void getUnifiedLeaderboardController().resetLocalProjections();
     const rivalSaved = saveLocalRivalLeague(freshLeague);
     rivalLeagueRef.current = freshLeague;
     stateRef.current = fresh;

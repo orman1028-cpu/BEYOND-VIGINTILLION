@@ -57,19 +57,71 @@ test('parseGlobalLeaderboardRpcPayload rejects malformed payloads, invalid categ
   assert.equal(parseGlobalLeaderboardRpcPayload({ seasonId: 'season-1', category: 'wealth', algorithmVersion: 'v1', totalEntries: 0, entries: [] }, 'overall'), null);
   assert.equal(parseGlobalLeaderboardRpcPayload({ seasonId: 'season-1', category: 'overall', algorithmVersion: 'v1', totalEntries: -1, entries: [] }, 'overall'), null);
 
+  // Any malformed, out-of-range, duplicate, or invalid-date row MUST reject the entire payload (fail closed).
+  assert.equal(
+    parseGlobalLeaderboardRpcPayload(
+      {
+        seasonId: 'season-1',
+        category: 'overall',
+        algorithmVersion: 'empire-power-v1',
+        totalEntries: 2,
+        updatedAt: '2027-01-01T00:00:00.000Z',
+        entries: [
+          { entryKey: 'abc123', displayName: 'Atlas Corp', subtitle: 'Founder', rank: 1, score: 612.34, algorithmVersion: 'empire-power-v1', updatedAt: '2027-01-01T00:00:00Z' },
+          { entryKey: 'bad-score', displayName: 'Cheater', subtitle: 'Founder', rank: 2, score: 9999, algorithmVersion: 'empire-power-v1', updatedAt: null },
+        ],
+      },
+      'overall',
+      1000
+    ),
+    null
+  );
+  assert.equal(
+    parseGlobalLeaderboardRpcPayload(
+      {
+        seasonId: 'season-1',
+        category: 'overall',
+        algorithmVersion: 'empire-power-v1',
+        totalEntries: 2,
+        updatedAt: '2027-01-01T00:00:00.000Z',
+        entries: [
+          { entryKey: 'abc123', displayName: 'Atlas Corp', subtitle: 'Founder', rank: 1, score: 612.34, algorithmVersion: 'empire-power-v1', updatedAt: null },
+          { entryKey: 'abc123', displayName: 'Duplicate Key', subtitle: 'Founder', rank: 2, score: 500, algorithmVersion: 'empire-power-v1', updatedAt: null },
+        ],
+      },
+      'overall',
+      1000
+    ),
+    null
+  );
+  assert.equal(
+    parseGlobalLeaderboardRpcPayload(
+      {
+        seasonId: 'season-1',
+        category: 'overall',
+        algorithmVersion: 'empire-power-v1',
+        totalEntries: 1,
+        updatedAt: '2027-01-01T00:00:00.000Z',
+        entries: [
+          { entryKey: 'def456', displayName: 'Meridian Holdings', subtitle: 'Operator', rank: 1, score: 420.5, algorithmVersion: 'empire-power-v1', updatedAt: 'invalid-date' },
+        ],
+      },
+      'overall',
+      1000
+    ),
+    null
+  );
+
   const parsed = parseGlobalLeaderboardRpcPayload(
     {
       seasonId: 'season-1',
       category: 'overall',
       algorithmVersion: 'empire-power-v1',
-      totalEntries: 3,
+      totalEntries: 2,
       updatedAt: '2027-01-01T00:00:00.000Z',
       entries: [
         { entryKey: 'abc123', displayName: 'Atlas Corp\u0000', subtitle: 'Founder', rank: 1, score: 612.3456, algorithmVersion: 'empire-power-v1', updatedAt: '2027-01-01T00:00:00Z' },
-        { entryKey: 'bad-score', displayName: 'Cheater', subtitle: 'Founder', rank: 2, score: 9999, algorithmVersion: 'empire-power-v1', updatedAt: null },
-        { entryKey: 'abc123', displayName: 'Duplicate Key', subtitle: 'Founder', rank: 2, score: 500, algorithmVersion: 'empire-power-v1', updatedAt: null },
-        { entryKey: 'neg-score', displayName: 'Invalid Neg', subtitle: 'Founder', rank: 3, score: -5, algorithmVersion: 'empire-power-v1', updatedAt: null },
-        { entryKey: 'def456', displayName: 'Meridian Holdings', subtitle: 'Operator', rank: 2, score: 420.5, algorithmVersion: 'empire-power-v1', updatedAt: 'invalid-date' },
+        { entryKey: 'def456', displayName: 'Meridian Holdings', subtitle: 'Operator', rank: 2, score: 420.5, algorithmVersion: 'empire-power-v1', updatedAt: null },
       ],
     },
     'overall',

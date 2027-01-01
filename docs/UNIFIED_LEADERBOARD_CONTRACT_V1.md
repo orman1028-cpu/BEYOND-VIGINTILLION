@@ -1,42 +1,53 @@
-# UNIFIED LEADERBOARD — FRONTEND–BACKEND INTEGRATION CONTRACT (v1)
+# UNIFIED LEADERBOARD — FRONTEND–BACKEND INTEGRATION CONTRACT (v1.1)
 
-**Tahap**: Tahap Pertama — Gemini (Frontend Owner)  
-**Versi Kontrak**: `unified-leaderboard-v1`  
+**Tahap**: Correction Pass — Gemini (Frontend Owner)  
+**Baseline Audit**: `main` / `e3bad5ab647eee28645b763dfa7ec24a07e08754`  
+**Versi Kontrak**: `unified-leaderboard-v1` (skema penyimpanan lokal v2)  
 **Algoritma Skor Kanonik**: `empire-power-v1` (`src/engine/rivalLeague.ts`)  
-**Skema Penyimpanan Lokal**: `bv_unified_leaderboard_v1` (IndexedDB, v1)  
+**Skema Penyimpanan Lokal**: `bv_unified_leaderboard_v1` (IndexedDB, v2)  
 **Status Backend Saat Ini**: `BACKEND_PENDING` (Global Cross-Account Leaderboard belum aktif di produksi)
 
-Dokumen ini menjadi kontrak serah terima resmi dari Gemini (Tahap Pertama) untuk audit *read-only* oleh ChatGPT (Tahap Kedua) dan implementasi backend (Tahap Ketiga).
+Dokumen ini merefleksikan kontrak frontend terbaru pasca *Correction Pass*. Tidak ada tombol **Sync** manual; seluruh sinkronisasi, retry, pemulihan backend, dan pembaruan global berjalan **otomatis** melalui Automatic Sync Coordinator pada lifecycle aplikasi.
 
 ---
 
-## 1. Pembagian Sumber Kebenaran & Keamanan
+## 1. Prinsip Utama & Keamanan
 
 | Domain | Sumber Kebenaran | Catatan |
 |---|---|---|
 | Perhitungan 9 kategori lokal & kompetisi AI | `src/engine/rivalLeague.ts` | Deterministik (`empire-power-v1`), competition ranking `(1, 1, 3)` |
-| Persistensi lokal tahan banting | `src/lib/leaderboardStore.ts` (IndexedDB `bv_unified_leaderboard_v1`) | Multi-store atomic `readwrite` transaction + fallback memori aman |
-| Antrian sinkronisasi & reconnect | `src/lib/unifiedLeaderboard.ts` | Outbox idempoten, retry exponential backoff, auto-flush event `online` |
+| Satu pengalaman leaderboard | `src/components/LeaderboardView.tsx` | Tidak ada tab terpisah (`Unified`/`Local Live`/`Global Verified`) dan **tidak ada tombol Sync** |
+| Persistensi lokal tahan banting | `src/lib/leaderboardStore.ts` | IndexedDB `bv_unified_leaderboard_v1` (v2); fallback memori berlabel eksplisit **`memory-volatile` (NOT durable)** |
+| Automatic Sync Coordinator | `src/lib/unifiedLeaderboard.ts` | Single-flight lock, startup flush, auth isolation, `online`/`offline`, `pageshow`, `focus`, `visibilitychange`, retry backoff, backend recovery timer, global refresh loop |
 | Ranking lintas akun global | Backend server-authoritative (`bv_private` + RPC) | **Zero client score trust** — klien tidak pernah mengirim skor otoritatif |
 
-**Larangan Keamanan**:
-- Tidak ada fungsi atau RPC `submitScore`, `uploadScore`, `writeRank`, atau sejenisnya.
-- Server **wajib** menghitung ulang skor pemain dari replay perintah domain (`S(t+1) = F(S(t), A(t), R(v))`).
-- Klien hanya mengirim *checkpoint envelope* non-otoritatif (`leaderboard:projection_checkpoint`).
-- Cursor sinkronisasi wajib disimpan dan dikirim sebagai **string desimal** (`"0"` .. `"99999999999999999999"`) untuk mencegah hilangnya presisi int8.
+**Jaminan Keamanan**:
+- Tidak ada ekspor fungsi `submitScore`, `uploadScore`, `writeRank`, atau sejenisnya.
+- `device_id` dan `command_id` wajib **RFC-4122 UUID** (kompatibel kolom `uuid` Supabase).
+- `bv_register_device` dipanggil otomatis per pemilik akun sebelum `bv_enqueue_command`.
+- `payloadHash` adalah *fingerprint* integritas lokal saja — bukan kredensial atau otoritas skor.
+- Cursor sinkronisasi tetap **string desimal** (`"0"` .. `"99999999999999999999"`) untuk mencegah kehilangan presisi `int8`.
 
 ---
 
-## 2. Skema IndexedDB Lokal (`bv_unified_leaderboard_v1`, v1)
+## 2. Skema IndexedDB Lokal (`bv_unified_leaderboard_v1`, v2)
 
 | Object Store | Key Path | Indeks | Retensi |
 |---|---|---|---|
-| `projections` | `id` (`ulb:{seasonId}:{algorithmVersion}:{bucket}`) | `by_bucket`, `by_capturedAt` | Maks 96 snapshot (bucket 15 menit) |
-| `outbox` | `commandId` | `by_idempotencyKey` (unique), `by_status` | Maks 500 entri (hanya memangkas `CONFIRMED` tertua) |
-| `global_cache` | `cacheKey` (`{seasonId}:{category}`) | — | Cache offline TTL default 5 menit |
-| `sync_meta` | `key` (`'primary'`) | — | Cursor, timestamp save/sync, status error terakhir |
+| `projections` | `id` (`ulb:{seasonId}:{algorithmVersion}:{bucket}`) | `by_bucket`, `by_capturedAt` | Maks 96 bucket (15 menit); bebas diperbarui di bucket yang sama |
+| `outbox` | `commandId` (UUID v4) | `by_idempotencyKey` (unique), `by_status`, `by_ownerUserId` | Maks 500 entri (hanya memangkas `CONFIRMED` tertua; **tidak pernah** menghapus `PENDING_OFFLINE`, `SUBMITTED`, `FAILED`, atau `CONFLICT`) |
+| `global_cache` | `cacheKey` (`{seasonId}:{category}`) | — | Cache offline TTL default 5 menit; **seluruh** halaman ditolak bila ada satu baris malformed |
+| `sync_meta` | `key` (`'primary'` & `'owner:{userId}'`) | — | UUID perangkat stabil, `resetGeneration`, cursor & status registrasi perangkat terisolasi per akun |
 
-**Atomicity**: `commitProjectionWithOutbox` menjalankan validasi skema, cek konflik `idempotencyKey` + `payloadHash`, penulisan `projections`, pruning, penulisan `outbox`, dan pembaruan `sync_meta` dalam **satu transaksi `readwrite` IndexedDB**. Bila terjadi konflik hash idempotency, transaksi dibatalkan (`tx.abort()`).
+**Hard Empire Reset (`clearLocalProjectionsForReset`)**:
+- Hanya mengosongkan `projections`.
+- **Mempertahankan**: `outbox` (seluruh status), `global_cache`, `deviceId` (UUID), serta metadata sinkronisasi & akun.
+- Menaikkan `resetGeneration` dan mencatat `lastResetAt`.
+
+**Isolasi Akun**:
+- Setiap entri outbox membawa `ownerUserId: string | null`.
+- `flushOutboxInternal()` hanya memproses entri dengan `entry.ownerUserId === activeOwnerUserId`.
+- Saat tidak ada sesi sah, antrean dipertahankan lokal dan tidak dikirim (`AUTH_REQUIRED`).
 
 ---
 
@@ -44,119 +55,108 @@ Dokumen ini menjadi kontrak serah terima resmi dari Gemini (Tahap Pertama) untuk
 
 `overall`, `wealth`, `profitability`, `industrial`, `scale`, `population`, `innovation`, `prestige`, `mastery`.
 
-Tie-breaking deterministik:
-- Lokal (`rivalLeague.ts`): `score DESC, id ASC` (competition ranking `1, 1, 3`).
-- Global (`supabase_global_leaderboard_migration.sql` / `globalLeaderboard.ts`): `score DESC, source_event_seq ASC, player_id ASC` dengan competition ranking `1, 1, 3`.
+Competition ranking `(1, 1, 3)` identik antara lokal (`rivalLeague.ts`) dan merge global (`buildUnifiedLeaderboardEntries`).
 
 ---
 
-## 4. Kontrak Outbox → Backend RPC (`public.bv_enqueue_command`)
+## 4. Kontrak Registrasi Perangkat (`public.bv_register_device`)
 
-Menggunakan RPC intake yang sudah ada di `src/lib/supabaseSync.ts`.
+Dipanggil otomatis sebelum pengiriman command pertama per kombinasi `(ownerUserId, deviceId)`:
 
-### Request Parameters
 ```ts
 {
-  p_device_id: string;        // 1..64 chars
-  p_command_id: string;       // "cmd-ulb-{bucket}-{hash12}"
-  p_command_type: "leaderboard:projection_checkpoint";
-  p_schema_version: 1;
+  p_device_id: string;     // RFC-4122 UUID stabil & persisten
+  p_device_name: "Beyond Vigintillion Web Client";
+  p_platform: string;      // sanitized platform (max 48)
+  p_client_version: "1.0.0";
+}
+```
+
+---
+
+## 5. Kontrak Outbox → Backend RPC (`public.bv_enqueue_command`)
+
+```ts
+{
+  p_device_id: string;       // RFC-4122 UUID
+  p_command_id: string;      // RFC-4122 UUID (stabil & immutable lintas retry)
+  p_command_type: "leaderboard.projection_checkpoint";
+  p_schema_version: 2;
   p_payload: {
-    idempotencyKey: string;   // "ulb-ckpt:{seasonId}:{algorithmVersion}:{bucket}"
-    payloadHash: string;      // 16-char deterministic dual FNV-1a hex digest
+    idempotencyKey: string;  // "ulb-ckpt:{ownerTag}:{seasonId}:{algorithmVersion}:g{gen}:b{bucket}:r{rev}"
+    payloadHash: string;     // Fingerprint integritas lokal (16-char dual FNV-1a hex)
     contractVersion: "unified-leaderboard-v1";
-    createdAt: number;        // Unix ms
+    createdAt: number;       // Unix ms
     checkpoint: {
       contractVersion: "unified-leaderboard-v1";
       seasonId: string;
       algorithmVersion: "empire-power-v1";
       projectionId: string;
-      bucket: number;         // floor(simulatedSeconds / 900)
+      bucket: number;        // floor(simulatedSeconds / 900)
+      revision: number;      // Increment hanya saat contentHash berubah dalam bucket
+      resetGeneration: number;
       simulatedSeconds: number;
-      capturedAt: number;     // Unix ms
+      capturedAt: number;    // Unix ms
       hasRegisteredCompany: boolean;
-      projectionContentHash: string; // audit/divergence telemetry ONLY (NOT trusted score)
+      projectionContentHash: string;
       categoryCount: 9;
     }
   }
 }
 ```
 
-### Expected Ack Response (`LeaderboardCommandAckResponse`)
-```json
-{
-  "accepted": true,
-  "duplicate": false,
-  "eventSeq": "900719925474099312",
-  "serverStatus": "ACCEPTED",
-  "errorCode": null,
-  "message": null
-}
-```
-Nilai `serverStatus`: `'ACCEPTED' | 'DUPLICATE' | 'CONFLICT' | 'REJECTED'`.
-- `DUPLICATE` diperlakukan sebagai idempotent sukses (`CONFIRMED`).
-- `CONFLICT` menandai entri outbox sebagai `CONFLICT` (tidak di-overwrite dan tidak di-retry otomatis).
-- `REJECTED` atau kegagalan jaringan menandai entri sebagai `FAILED` dengan jadwal retry exponential backoff: `5s → 15s → 45s → 120s → 300s`.
+### Acknowledgement Fail-Closed (`parseCommandAckResponse`)
 
----
-
-## 5. Kontrak Read-Only Global Ranking (`public.bv_get_global_leaderboard`)
-
-### Request Parameters
-```ts
-{
-  p_category: LeaderboardCategory; // 1 of 9 canonical categories
-  p_season_id: string;             // /^[a-z0-9][a-z0-9_-]{0,63}$/i
-  p_limit: number;                 // clamped 1..100 (default 25)
-  p_offset: number;                // clamped 0..10000
-}
-```
-
-### Expected Response Schema (`GlobalLeaderboardPage` raw payload)
-```json
-{
-  "seasonId": "season-1",
-  "category": "overall",
-  "algorithmVersion": "empire-power-v1",
-  "totalEntries": 124,
-  "updatedAt": "2027-01-01T12:00:00.000Z",
-  "entries": [
-    {
-      "entryKey": "sha256-short-opaque-key",
-      "displayName": "Atlas Corp",
-      "subtitle": "Founder",
-      "rank": 1,
-      "score": 612.345,
-      "algorithmVersion": "empire-power-v1",
-      "updatedAt": "2027-01-01T12:00:00.000Z"
-    }
-  ]
-}
-```
-
----
-
-## 6. Kode Error Terstandar (`LeaderboardErrorCode`)
-
-| Kode | Asal | Retryable | Perilaku Frontend |
+| Respons Server | Outcome | Status Outbox | Memperbarui `lastSyncedAt`? |
 |---|---|---|---|
-| `RPC_MISSING` | `PGRST202` / `42883` | Tidak | Status `BACKEND_PENDING`, antrian outbox tetap disimpan aman |
-| `OFFLINE` | Offline / circuit breaker / fetch fail | Ya | Status `QUEUED_OFFLINE`, auto-flush saat event `online` |
-| `UNAUTHENTICATED` | `42501` / `PGRST301` / HTTP 401 | Tidak | Berhenti batch sementara, tidak menghapus outbox |
-| `CONFLICT_IDEMPOTENCY` | `23505` / HTTP 409 / hash mismatch | Tidak | Status `CONFLICT`, butuh resolusi eksplisit |
-| `RATE_LIMITED` | HTTP 429 | Ya | Jadwal retry exponential backoff |
-| `MALFORMED_PAYLOAD` | Validasi payload gagal | Tidak | Tolak payload, fallback ke cache tahan banting |
-| `NETWORK_ERROR` | Kegagalan jaringan umum | Ya | Jadwal retry exponential backoff |
-| `SCHEMA_MISMATCH` | Versi skema tidak didukung | Tidak | Fail closed tanpa merusak data lokal |
-| `STORAGE_ERROR` | Kegagalan IndexedDB | Tidak | Degradasi aman ke memory fallback |
+| `null`, non-object, kosong, status hilang/tidak dikenal | `MALFORMED` | `FAILED` (backoff retry) | **Tidak** |
+| `received` / `accepted` / `queued` / `pending` | `SUBMITTED` | `SUBMITTED` | **Tidak** (`lastSubmittedAt` saja) |
+| `duplicate` (tanpa bukti `payloadHash`) | `MALFORMED` | `FAILED` | **Tidak** |
+| `duplicate` (`payloadHash` tidak cocok) | `CONFLICT` | `CONFLICT` | **Tidak** |
+| `duplicate` (`payloadHash` cocok, belum selesai replay) | `SUBMITTED` | `SUBMITTED` | **Tidak** |
+| `duplicate` (`payloadHash` cocok + `processingStatus: "confirmed"`) | `CONFIRMED` | `CONFIRMED` | **Ya** |
+| `confirmed` / `processed` / `completed` / `applied` | `CONFIRMED` | `CONFIRMED` | **Ya** |
+| `conflict` | `CONFLICT` | `CONFLICT` | **Tidak** |
+| `rejected` | `REJECTED` | `FAILED` | **Tidak** |
+
+### Receipt Adapter (`parseCommandReceiptResponse`)
+Siap untuk integrasi polling/subscription status replay backend:
+
+```json
+{
+  "commandId": "11111111-1111-4111-8111-111111111111",
+  "processingStatus": "confirmed",
+  "payloadHash": "a1b2c3d4e5f67890",
+  "eventSeq": "900719925474099312",
+  "processedAt": "2027-01-01T12:00:00.000Z"
+}
+```
 
 ---
 
-## 7. Checklist Audit untuk Tahap Kedua (ChatGPT Read-Only)
+## 6. Kontrak Read-Only Global Ranking (`public.bv_get_global_leaderboard`)
 
-1. `src/lib/leaderboardContract.ts` — validasi tipe, regex, canonical hash, zero client score write.
-2. `src/lib/leaderboardStore.ts` — transaksi atomik multi-store IndexedDB, pruning aman (tidak pernah menghapus entri pending/failed/conflict), recovery saat IndexedDB terblokir.
-3. `src/lib/unifiedLeaderboard.ts` — penggabungan 9 kategori, provenance badge (`local-live`, `local-ai`, `global-verified`, `global-cached`), auto-reconnect, backoff, int8 string cursor.
-4. `src/components/LeaderboardView.tsx` — scope switcher (`Unified` / `Local Live` / `Global Verified`), status sinkronisasi jujur, kompatibilitas token AMOLED Black × Obsidian × Luxury Gold.
-5. `src/App.tsx` — integrasi non-blocking pada `synchronizeRivals` dan reset aman di `clearLocalStore`.
-6. `src/lib/unifiedLeaderboard.test.ts` — cakupan unit & integrasi kontrak.
+Request: `{ p_category, p_season_id, p_limit (1..100), p_offset (0..10000) }`.
+
+**Validasi Fail-Closed Utuh**: Jika **satu saja** baris dalam `entries` malformed, duplikat `entryKey`, skor di luar `[0, 1000]`, atau `updatedAt` tidak valid, seluruh payload ditolak (`null` → `status: 'error'`). Cache global valid terakhir **dipertahankan**.
+
+---
+
+## 7. Automatic Sync Lifecycle & Recovery
+
+- Diinisialisasi **satu kali** di root `src/App.tsx` (tidak menunggu `LeaderboardView` dibuka).
+- Pemicu otomatis (seluruhnya melalui *single-flight lock*):
+  1. `startup` (langsung memproses outbox lama bila online & authenticated).
+  2. `auth_recovery` (saat sesi autentikasi pulih / berganti).
+  3. `online` (koneksi pulih).
+  4. `pageshow`, `focus`, `visibilitychange` (tab/PWA kembali aktif).
+  5. `scheduled_retry` (exponential backoff `5s → 15s → 45s → 120s → 300s`).
+  6. `backend_recovery` (re-check otomatis tiap 30s bila `RPC_MISSING`).
+  7. `global_refresh` (background loop terkendali 60s saat tab aktif & online).
+  8. `invalidation` (seam `notifyGlobalInvalidation()` untuk push/event backend).
+
+---
+
+## 8. Kode Error Terstandar (`LeaderboardErrorCode`)
+
+`RPC_MISSING`, `OFFLINE`, `UNAUTHENTICATED`, `ACCOUNT_MISMATCH`, `CONFLICT_IDEMPOTENCY`, `MALFORMED_PAYLOAD`, `RATE_LIMITED`, `NETWORK_ERROR`, `SCHEMA_MISMATCH`, `STORAGE_ERROR`, `STORAGE_QUOTA_EXCEEDED`, `STORAGE_BLOCKED`, `DEVICE_REGISTRATION_FAILED`.

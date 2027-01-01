@@ -224,13 +224,15 @@ export function parseGlobalLeaderboardRpcPayload(
   const validated: GlobalLeaderboardEntry[] = [];
 
   for (const candidate of rawEntries) {
-    if (!isPlainRecord(candidate)) continue;
+    if (!isPlainRecord(candidate)) return null;
     const entryKey = sanitizeText(candidate.entryKey, 64);
     const displayName = sanitizeText(candidate.displayName, 60);
     const subtitle = sanitizeText(candidate.subtitle, 100) ?? 'Company Founder';
     const rank = candidate.rank;
     const score = candidate.score;
     const entryAlg = sanitizeText(candidate.algorithmVersion, 80) ?? algorithmVersion;
+    const rawUpdatedAt = candidate.updatedAt;
+    const parsedUpdatedAt = isValidIsoOrNull(rawUpdatedAt);
 
     if (
       !entryKey ||
@@ -243,9 +245,10 @@ export function parseGlobalLeaderboardRpcPayload(
       typeof score !== 'number' ||
       !Number.isFinite(score) ||
       score < 0 ||
-      score > 1000
+      score > 1000 ||
+      (rawUpdatedAt !== null && rawUpdatedAt !== undefined && parsedUpdatedAt === null)
     ) {
-      continue;
+      return null;
     }
 
     seenKeys.add(entryKey);
@@ -256,7 +259,7 @@ export function parseGlobalLeaderboardRpcPayload(
       rank,
       score: Number(score.toFixed(3)),
       algorithmVersion: entryAlg,
-      updatedAt: isValidIsoOrNull(candidate.updatedAt),
+      updatedAt: parsedUpdatedAt,
     });
   }
 

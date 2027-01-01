@@ -1,52 +1,79 @@
 /**
- * BEYOND VIGINTILLION — DURABLE INDEXEDDB LEADERBOARD STORE
+ * BEYOND VIGINTILLION — TRANSACTIONAL INDEXEDDB LEADERBOARD STORE
  *
  * Zero-dependency transactional IndexedDB persistence for Unified Leaderboard:
- *   - `projections`  : Durable Local Live Projection snapshots (max 96 buckets)
- *   - `outbox`       : Idempotent transactional outbox queue (max 500 entries)
+ *   - `projections`  : Local Live Projection snapshots (max 96 buckets; freely updatable per bucket)
+ *   - `outbox`       : Immutable idempotent outbox queue (max 500 entries; owner-isolated)
  *   - `global_cache` : Offline-readable cache of verified server global pages
- *   - `sync_meta`    : Last acknowledged cursor (string int8) and sync timestamps
+ *   - `sync_meta`    : Primary metadata + per-owner sync cursors & device registration flags
  *
- * All multi-store mutations (`commitProjectionWithOutbox`) run in ONE atomic
- * `readwrite` IndexedDB transaction so partial writes cannot corrupt state.
- * Falls back cleanly to an in-memory transactional backend in restricted contexts
- * (private browsing, SSR, Node.js test runtime) without breaking gameplay.
+ * DURABILITY GUARANTEE:
+ *   - IndexedDB mode (`'indexeddb'`) ONLY resolves writes AFTER `tx.oncomplete`.
+ *   - Memory fallback (`'memory-volatile'`) is EXPLICITLY labeled volatile (NOT durable).
+ *   - Handles `QuotaExceededError`, `AbortError`, and `onblocked` explicitly.
+ *   - `clearLocalProjectionsForReset()` NEVER clears pending/submitted/failed/conflict outbox,
+ *     verified global cache, device UUID, or sync metadata.
  */
 
 import {
   UNIFIED_LEADERBOARD_MAX_PROJECTIONS,
   UNIFIED_LEADERBOARD_OUTBOX_MAX_ENTRIES,
+  buildOwnerMetaKey,
+  createDefaultOwnerSyncState,
   createDefaultSyncState,
   validateGlobalCacheRecord,
   validateOutboxEntry,
+  validateOwnerSyncStateRecord,
   validateProjectionRecord,
   validateSyncStateRecord,
   type GlobalLeaderboardCacheRecord,
+  type LeaderboardErrorCode,
   type LeaderboardOutboxEntry,
+  type LeaderboardOwnerSyncStateRecord,
   type LeaderboardProjectionRecord,
   type LeaderboardSyncStateRecord,
 } from './leaderboardContract';
 
 export const LEADERBOARD_IDB_NAME = 'bv_unified_leaderboard_v1';
-export const LEADERBOARD_IDB_VERSION = 1;
+export const LEADERBOARD_IDB_VERSION = 2;
 
 const STORE_PROJECTIONS = 'projections';
 const STORE_OUTBOX = 'outbox';
 const STORE_GLOBAL_CACHE = 'global_cache';
 const STORE_SYNC_META = 'sync_meta';
 
-export type DurableStorageMode = 'indexeddb' | 'memory-fallback';
+export type DurableStorageMode = 'indexeddb' | 'memory-volatile';
+
+export interface StorageFailureInfo {
+  code: LeaderboardErrorCode;
+  message: string;
+}
 
 export interface CommitProjectionResult {
   committed: boolean;
   projectionStored: boolean;
   outboxOutcome: 'enqueued' | 'duplicate' | 'conflict' | 'skipped';
   entry: LeaderboardOutboxEntry | null;
+  errorCode?: LeaderboardErrorCode;
+  reason?: string;
+}
+
+export interface ResetProjectionsResult {
+  committed: boolean;
+  resetGeneration: number;
+  lastResetAt: number;
+  preservedOutboxCount: number;
+  errorCode?: LeaderboardErrorCode;
   reason?: string;
 }
 
 export interface LeaderboardStoreBackend {
   readonly mode: DurableStorageMode;
+  getLastStorageError(): StorageFailureInfo | null;
+  saveProjectionOnly(
+    projection: LeaderboardProjectionRecord,
+    metaPatch?: Partial<LeaderboardSyncStateRecord>
+  ): Promise<CommitProjectionResult>;
   commitProjectionWithOutbox(
     projection: LeaderboardProjectionRecord,
     outboxEntry: LeaderboardOutboxEntry | null,
@@ -54,16 +81,52 @@ export interface LeaderboardStoreBackend {
   ): Promise<CommitProjectionResult>;
   listProjections(limit?: number): Promise<LeaderboardProjectionRecord[]>;
   getLatestProjection(): Promise<LeaderboardProjectionRecord | null>;
-  listOutbox(): Promise<LeaderboardOutboxEntry[]>;
+  listOutbox(ownerFilter?: string | null): Promise<LeaderboardOutboxEntry[]>;
   updateOutboxEntryAndMeta(
     entry: LeaderboardOutboxEntry,
-    metaPatch?: Partial<LeaderboardSyncStateRecord>
+    metaPatch?: Partial<LeaderboardSyncStateRecord>,
+    ownerPatch?: { ownerUserId: string; patch: Partial<LeaderboardOwnerSyncStateRecord> }
   ): Promise<void>;
   putGlobalCache(record: GlobalLeaderboardCacheRecord): Promise<void>;
   getGlobalCache(cacheKey: string): Promise<GlobalLeaderboardCacheRecord | null>;
   getSyncState(fallbackDeviceId?: string): Promise<LeaderboardSyncStateRecord>;
-  patchSyncState(patch: Partial<LeaderboardSyncStateRecord>, fallbackDeviceId?: string): Promise<LeaderboardSyncStateRecord>;
+  patchSyncState(
+    patch: Partial<LeaderboardSyncStateRecord>,
+    fallbackDeviceId?: string
+  ): Promise<LeaderboardSyncStateRecord>;
+  getOwnerSyncState(
+    ownerUserId: string,
+    fallbackDeviceId?: string
+  ): Promise<LeaderboardOwnerSyncStateRecord>;
+  patchOwnerSyncState(
+    ownerUserId: string,
+    patch: Partial<LeaderboardOwnerSyncStateRecord>,
+    fallbackDeviceId?: string
+  ): Promise<LeaderboardOwnerSyncStateRecord>;
+  clearLocalProjectionsForReset(resetAtMs?: number): Promise<ResetProjectionsResult>;
   clearAll(): Promise<void>;
+}
+
+function classifyStorageError(err: unknown): StorageFailureInfo {
+  const rec = err && typeof err === 'object' ? (err as { name?: unknown; message?: unknown }) : {};
+  const name = typeof rec.name === 'string' ? rec.name : '';
+  const msg = typeof rec.message === 'string' ? rec.message.trim() : '';
+  if (name === 'QuotaExceededError' || /quota/i.test(msg)) {
+    return {
+      code: 'STORAGE_QUOTA_EXCEEDED',
+      message: msg || 'IndexedDB storage quota exceeded.',
+    };
+  }
+  if (/blocked/i.test(msg)) {
+    return {
+      code: 'STORAGE_BLOCKED',
+      message: msg || 'IndexedDB database is blocked by another open tab.',
+    };
+  }
+  return {
+    code: 'STORAGE_ERROR',
+    message: msg || name || 'IndexedDB transaction failed.',
+  };
 }
 
 function idbRequest<T>(req: IDBRequest<T>): Promise<T> {
@@ -91,9 +154,11 @@ function canUseIndexedDB(): boolean {
 
 function openLeaderboardDatabase(): Promise<IDBDatabase> {
   return new Promise<IDBDatabase>((resolve, reject) => {
+    let settled = false;
     const req = indexedDB.open(LEADERBOARD_IDB_NAME, LEADERBOARD_IDB_VERSION);
     req.onupgradeneeded = () => {
       const db = req.result;
+      const upgradeTx = req.transaction;
       if (!db.objectStoreNames.contains(STORE_PROJECTIONS)) {
         const store = db.createObjectStore(STORE_PROJECTIONS, { keyPath: 'id' });
         store.createIndex('by_bucket', 'bucket', { unique: false });
@@ -103,6 +168,12 @@ function openLeaderboardDatabase(): Promise<IDBDatabase> {
         const store = db.createObjectStore(STORE_OUTBOX, { keyPath: 'commandId' });
         store.createIndex('by_idempotencyKey', 'idempotencyKey', { unique: true });
         store.createIndex('by_status', 'status', { unique: false });
+        store.createIndex('by_ownerUserId', 'ownerUserId', { unique: false });
+      } else if (upgradeTx) {
+        const outboxStore = upgradeTx.objectStore(STORE_OUTBOX);
+        if (!outboxStore.indexNames.contains('by_ownerUserId')) {
+          outboxStore.createIndex('by_ownerUserId', 'ownerUserId', { unique: false });
+        }
       }
       if (!db.objectStoreNames.contains(STORE_GLOBAL_CACHE)) {
         db.createObjectStore(STORE_GLOBAL_CACHE, { keyPath: 'cacheKey' });
@@ -112,6 +183,15 @@ function openLeaderboardDatabase(): Promise<IDBDatabase> {
       }
     };
     req.onsuccess = () => {
+      if (settled) {
+        try {
+          req.result.close();
+        } catch {
+          // Ignore close errors.
+        }
+        return;
+      }
+      settled = true;
       const db = req.result;
       db.onversionchange = () => {
         try {
@@ -122,27 +202,86 @@ function openLeaderboardDatabase(): Promise<IDBDatabase> {
       };
       resolve(db);
     };
-    req.onerror = () => reject(req.error ?? new Error('Unable to open IndexedDB.'));
-    req.onblocked = () => reject(new Error('IndexedDB open blocked by another tab.'));
+    req.onerror = () => {
+      if (settled) return;
+      settled = true;
+      reject(req.error ?? new Error('Unable to open IndexedDB.'));
+    };
+    req.onblocked = () => {
+      if (settled) return;
+      settled = true;
+      reject(new Error('IndexedDB open blocked by another tab.'));
+    };
   });
 }
 
+function pruneProjectionsMap(projections: Map<string, LeaderboardProjectionRecord>): void {
+  if (projections.size <= UNIFIED_LEADERBOARD_MAX_PROJECTIONS) return;
+  const sorted = [...projections.values()].sort(
+    (a, b) => a.simulatedSeconds - b.simulatedSeconds || a.capturedAt - b.capturedAt
+  );
+  const dropCount = sorted.length - UNIFIED_LEADERBOARD_MAX_PROJECTIONS;
+  for (let i = 0; i < dropCount; i += 1) {
+    projections.delete(sorted[i].id);
+  }
+}
+
 /**
- * Pure transactional in-memory backend (used both as fallback in restricted browsers
- * and as a deterministic restart-surviving store in automated tests).
+ * Pure transactional in-memory backend (explicitly labeled `'memory-volatile'`, NOT durable).
+ * Used as fallback when IndexedDB is unavailable/blocked and in automated unit tests.
  */
-export function createMemoryLeaderboardBackend(): LeaderboardStoreBackend {
+export function createMemoryLeaderboardBackend(
+  initialError: StorageFailureInfo | null = null
+): LeaderboardStoreBackend {
   const projections = new Map<string, LeaderboardProjectionRecord>();
   const outbox = new Map<string, LeaderboardOutboxEntry>();
   const globalCache = new Map<string, GlobalLeaderboardCacheRecord>();
+  const ownerMeta = new Map<string, LeaderboardOwnerSyncStateRecord>();
   let syncMeta: LeaderboardSyncStateRecord = createDefaultSyncState();
+  let lastStorageError: StorageFailureInfo | null = initialError;
 
   function clone<T>(value: T): T {
     return JSON.parse(JSON.stringify(value)) as T;
   }
 
   return {
-    mode: 'memory-fallback',
+    mode: 'memory-volatile',
+
+    getLastStorageError() {
+      return lastStorageError ? { ...lastStorageError } : null;
+    },
+
+    async saveProjectionOnly(projection, metaPatch = {}) {
+      const validProjection = validateProjectionRecord(projection);
+      if (!validProjection) {
+        return {
+          committed: false,
+          projectionStored: false,
+          outboxOutcome: 'skipped',
+          entry: null,
+          errorCode: 'MALFORMED_PAYLOAD',
+          reason: 'Invalid projection record rejected.',
+        };
+      }
+      projections.set(validProjection.id, clone(validProjection));
+      pruneProjectionsMap(projections);
+      syncMeta = validateSyncStateRecord(
+        {
+          ...syncMeta,
+          ...metaPatch,
+          key: 'primary',
+          lastProjectionId: validProjection.id,
+          lastProjectionAt: validProjection.capturedAt,
+        },
+        syncMeta.deviceId
+      );
+      return {
+        committed: true,
+        projectionStored: true,
+        outboxOutcome: 'skipped',
+        entry: null,
+      };
+    },
 
     async commitProjectionWithOutbox(projection, outboxEntry, metaPatch) {
       const validProjection = validateProjectionRecord(projection);
@@ -152,11 +291,11 @@ export function createMemoryLeaderboardBackend(): LeaderboardStoreBackend {
           projectionStored: false,
           outboxOutcome: 'skipped',
           entry: null,
+          errorCode: 'MALFORMED_PAYLOAD',
           reason: 'Invalid projection record rejected.',
         };
       }
 
-      // Check idempotency conflict BEFORE mutating any store (atomic all-or-nothing).
       let outboxOutcome: CommitProjectionResult['outboxOutcome'] = 'skipped';
       let resultEntry: LeaderboardOutboxEntry | null = null;
       if (outboxEntry) {
@@ -167,6 +306,7 @@ export function createMemoryLeaderboardBackend(): LeaderboardStoreBackend {
             projectionStored: false,
             outboxOutcome: 'skipped',
             entry: null,
+            errorCode: 'MALFORMED_PAYLOAD',
             reason: 'Invalid outbox entry rejected.',
           };
         }
@@ -180,6 +320,7 @@ export function createMemoryLeaderboardBackend(): LeaderboardStoreBackend {
               projectionStored: false,
               outboxOutcome: 'conflict',
               entry: clone(existingByKey),
+              errorCode: 'CONFLICT_IDEMPOTENCY',
               reason: `Idempotency hash conflict for key '${validEntry.idempotencyKey}'.`,
             };
           }
@@ -192,15 +333,7 @@ export function createMemoryLeaderboardBackend(): LeaderboardStoreBackend {
       }
 
       projections.set(validProjection.id, clone(validProjection));
-      if (projections.size > UNIFIED_LEADERBOARD_MAX_PROJECTIONS) {
-        const sorted = [...projections.values()].sort(
-          (a, b) => a.simulatedSeconds - b.simulatedSeconds || a.capturedAt - b.capturedAt
-        );
-        const dropCount = sorted.length - UNIFIED_LEADERBOARD_MAX_PROJECTIONS;
-        for (let i = 0; i < dropCount; i += 1) {
-          projections.delete(sorted[i].id);
-        }
-      }
+      pruneProjectionsMap(projections);
 
       if (outboxOutcome === 'enqueued' && resultEntry) {
         outbox.set(resultEntry.commandId, clone(resultEntry));
@@ -218,14 +351,16 @@ export function createMemoryLeaderboardBackend(): LeaderboardStoreBackend {
         }
       }
 
-      syncMeta = validateSyncStateRecord({
-        ...syncMeta,
-        ...metaPatch,
-        key: 'primary',
-        schemaVersion: syncMeta.schemaVersion,
-        lastProjectionId: validProjection.id,
-        lastProjectionAt: validProjection.capturedAt,
-      }, syncMeta.deviceId);
+      syncMeta = validateSyncStateRecord(
+        {
+          ...syncMeta,
+          ...metaPatch,
+          key: 'primary',
+          lastProjectionId: validProjection.id,
+          lastProjectionAt: validProjection.capturedAt,
+        },
+        syncMeta.deviceId
+      );
 
       return {
         committed: true,
@@ -248,25 +383,41 @@ export function createMemoryLeaderboardBackend(): LeaderboardStoreBackend {
       return list[0] ?? null;
     },
 
-    async listOutbox() {
-      return [...outbox.values()]
-        .sort((a, b) => a.createdAt - b.createdAt)
-        .map(clone);
+    async listOutbox(ownerFilter) {
+      const all = [...outbox.values()].sort((a, b) => a.createdAt - b.createdAt);
+      if (ownerFilter === undefined) return all.map(clone);
+      const normalized = ownerFilter === null ? null : ownerFilter.trim().toLowerCase();
+      return all.filter((item) => item.ownerUserId === normalized).map(clone);
     },
 
-    async updateOutboxEntryAndMeta(entry, metaPatch) {
+    async updateOutboxEntryAndMeta(entry, metaPatch, ownerPatch) {
       const valid = validateOutboxEntry(entry);
       if (!valid) {
         throw new Error('Cannot persist malformed leaderboard outbox entry.');
       }
       outbox.set(valid.commandId, clone(valid));
       if (metaPatch) {
-        syncMeta = validateSyncStateRecord({
-          ...syncMeta,
-          ...metaPatch,
-          key: 'primary',
-          schemaVersion: syncMeta.schemaVersion,
-        }, syncMeta.deviceId);
+        syncMeta = validateSyncStateRecord(
+          {
+            ...syncMeta,
+            ...metaPatch,
+            key: 'primary',
+          },
+          syncMeta.deviceId
+        );
+      }
+      if (ownerPatch) {
+        const key = buildOwnerMetaKey(ownerPatch.ownerUserId);
+        const existing =
+          ownerMeta.get(key) ?? createDefaultOwnerSyncState(ownerPatch.ownerUserId, syncMeta.deviceId);
+        ownerMeta.set(
+          key,
+          validateOwnerSyncStateRecord(
+            { ...existing, ...ownerPatch.patch, key, ownerUserId: existing.ownerUserId },
+            existing.ownerUserId,
+            syncMeta.deviceId
+          )
+        );
       }
     },
 
@@ -281,32 +432,160 @@ export function createMemoryLeaderboardBackend(): LeaderboardStoreBackend {
       return raw ? validateGlobalCacheRecord(raw) : null;
     },
 
-    async getSyncState(fallbackDeviceId = 'local-device') {
-      return clone(validateSyncStateRecord(syncMeta, fallbackDeviceId));
+    async getSyncState(fallbackDeviceId) {
+      return clone(validateSyncStateRecord(syncMeta, fallbackDeviceId ?? syncMeta.deviceId));
     },
 
-    async patchSyncState(patch, fallbackDeviceId = 'local-device') {
-      syncMeta = validateSyncStateRecord({
-        ...syncMeta,
-        ...patch,
-        key: 'primary',
-        schemaVersion: syncMeta.schemaVersion,
-      }, fallbackDeviceId);
+    async patchSyncState(patch, fallbackDeviceId) {
+      syncMeta = validateSyncStateRecord(
+        {
+          ...syncMeta,
+          ...patch,
+          key: 'primary',
+        },
+        fallbackDeviceId ?? syncMeta.deviceId
+      );
       return clone(syncMeta);
+    },
+
+    async getOwnerSyncState(ownerUserId, fallbackDeviceId) {
+      const key = buildOwnerMetaKey(ownerUserId);
+      const raw = ownerMeta.get(key);
+      return clone(
+        validateOwnerSyncStateRecord(raw, ownerUserId, fallbackDeviceId ?? syncMeta.deviceId)
+      );
+    },
+
+    async patchOwnerSyncState(ownerUserId, patch, fallbackDeviceId) {
+      const key = buildOwnerMetaKey(ownerUserId);
+      const existing = ownerMeta.get(key);
+      const next = validateOwnerSyncStateRecord(
+        {
+          ...(existing ?? createDefaultOwnerSyncState(ownerUserId, fallbackDeviceId ?? syncMeta.deviceId)),
+          ...patch,
+          key,
+          ownerUserId: ownerUserId.trim().toLowerCase(),
+        },
+        ownerUserId,
+        fallbackDeviceId ?? syncMeta.deviceId
+      );
+      ownerMeta.set(key, clone(next));
+      return clone(next);
+    },
+
+    async clearLocalProjectionsForReset(resetAtMs = Date.now()) {
+      projections.clear();
+      const nextGeneration = syncMeta.resetGeneration + 1;
+      syncMeta = validateSyncStateRecord(
+        {
+          ...syncMeta,
+          resetGeneration: nextGeneration,
+          lastResetAt: resetAtMs,
+          lastProjectionId: null,
+          lastProjectionAt: null,
+          localLeagueUpdatedAt: null,
+        },
+        syncMeta.deviceId
+      );
+      return {
+        committed: true,
+        resetGeneration: nextGeneration,
+        lastResetAt: resetAtMs,
+        preservedOutboxCount: outbox.size,
+      };
     },
 
     async clearAll() {
       projections.clear();
       outbox.clear();
       globalCache.clear();
+      ownerMeta.clear();
       syncMeta = createDefaultSyncState(syncMeta.deviceId, syncMeta.seasonId);
+      lastStorageError = null;
     },
   };
 }
 
 function createIndexedDbBackend(getDb: () => Promise<IDBDatabase>): LeaderboardStoreBackend {
+  let lastStorageError: StorageFailureInfo | null = null;
+
   return {
     mode: 'indexeddb',
+
+    getLastStorageError() {
+      return lastStorageError ? { ...lastStorageError } : null;
+    },
+
+    async saveProjectionOnly(projection, metaPatch = {}) {
+      const validProjection = validateProjectionRecord(projection);
+      if (!validProjection) {
+        return {
+          committed: false,
+          projectionStored: false,
+          outboxOutcome: 'skipped',
+          entry: null,
+          errorCode: 'MALFORMED_PAYLOAD',
+          reason: 'Invalid projection record rejected.',
+        };
+      }
+
+      try {
+        const db = await getDb();
+        const tx = db.transaction([STORE_PROJECTIONS, STORE_SYNC_META], 'readwrite');
+        const projStore = tx.objectStore(STORE_PROJECTIONS);
+        const metaStore = tx.objectStore(STORE_SYNC_META);
+        const done = idbTransactionDone(tx);
+
+        projStore.put(validProjection);
+
+        const allProjRaw = await idbRequest(projStore.getAll());
+        const validAllProj = allProjRaw
+          .map((item) => validateProjectionRecord(item))
+          .filter((item): item is LeaderboardProjectionRecord => item !== null)
+          .sort((a, b) => a.simulatedSeconds - b.simulatedSeconds || a.capturedAt - b.capturedAt);
+        if (validAllProj.length > UNIFIED_LEADERBOARD_MAX_PROJECTIONS) {
+          const dropCount = validAllProj.length - UNIFIED_LEADERBOARD_MAX_PROJECTIONS;
+          for (let i = 0; i < dropCount; i += 1) {
+            projStore.delete(validAllProj[i].id);
+          }
+        }
+
+        const existingMetaRaw = await idbRequest(metaStore.get('primary'));
+        const existingMeta = validateSyncStateRecord(existingMetaRaw);
+        metaStore.put(
+          validateSyncStateRecord(
+            {
+              ...existingMeta,
+              ...metaPatch,
+              key: 'primary',
+              lastProjectionId: validProjection.id,
+              lastProjectionAt: validProjection.capturedAt,
+            },
+            existingMeta.deviceId
+          )
+        );
+
+        await done;
+        lastStorageError = null;
+        return {
+          committed: true,
+          projectionStored: true,
+          outboxOutcome: 'skipped',
+          entry: null,
+        };
+      } catch (err) {
+        const info = classifyStorageError(err);
+        lastStorageError = info;
+        return {
+          committed: false,
+          projectionStored: false,
+          outboxOutcome: 'skipped',
+          entry: null,
+          errorCode: info.code,
+          reason: info.message,
+        };
+      }
+    },
 
     async commitProjectionWithOutbox(projection, outboxEntry, metaPatch) {
       const validProjection = validateProjectionRecord(projection);
@@ -316,6 +595,7 @@ function createIndexedDbBackend(getDb: () => Promise<IDBDatabase>): LeaderboardS
           projectionStored: false,
           outboxOutcome: 'skipped',
           entry: null,
+          errorCode: 'MALFORMED_PAYLOAD',
           reason: 'Invalid projection record rejected.',
         };
       }
@@ -327,93 +607,112 @@ function createIndexedDbBackend(getDb: () => Promise<IDBDatabase>): LeaderboardS
           projectionStored: false,
           outboxOutcome: 'skipped',
           entry: null,
+          errorCode: 'MALFORMED_PAYLOAD',
           reason: 'Invalid outbox entry rejected.',
         };
       }
 
-      const db = await getDb();
-      const tx = db.transaction([STORE_PROJECTIONS, STORE_OUTBOX, STORE_SYNC_META], 'readwrite');
-      const projStore = tx.objectStore(STORE_PROJECTIONS);
-      const outboxStore = tx.objectStore(STORE_OUTBOX);
-      const metaStore = tx.objectStore(STORE_SYNC_META);
-      const done = idbTransactionDone(tx);
+      try {
+        const db = await getDb();
+        const tx = db.transaction([STORE_PROJECTIONS, STORE_OUTBOX, STORE_SYNC_META], 'readwrite');
+        const projStore = tx.objectStore(STORE_PROJECTIONS);
+        const outboxStore = tx.objectStore(STORE_OUTBOX);
+        const metaStore = tx.objectStore(STORE_SYNC_META);
+        const done = idbTransactionDone(tx);
 
-      let outboxOutcome: CommitProjectionResult['outboxOutcome'] = 'skipped';
-      let resultEntry: LeaderboardOutboxEntry | null = null;
+        let outboxOutcome: CommitProjectionResult['outboxOutcome'] = 'skipped';
+        let resultEntry: LeaderboardOutboxEntry | null = null;
 
-      if (validEntry) {
-        const idempIdx = outboxStore.index('by_idempotencyKey');
-        const existingRaw = await idbRequest(idempIdx.get(validEntry.idempotencyKey));
-        const existing = validateOutboxEntry(existingRaw);
-        if (existing) {
-          if (existing.payloadHash !== validEntry.payloadHash) {
-            tx.abort();
-            await done.catch(() => {});
-            return {
-              committed: false,
-              projectionStored: false,
-              outboxOutcome: 'conflict',
-              entry: existing,
-              reason: `Idempotency hash conflict for key '${validEntry.idempotencyKey}'.`,
-            };
+        if (validEntry) {
+          const idempIdx = outboxStore.index('by_idempotencyKey');
+          const existingRaw = await idbRequest(idempIdx.get(validEntry.idempotencyKey));
+          const existing = validateOutboxEntry(existingRaw);
+          if (existing) {
+            if (existing.payloadHash !== validEntry.payloadHash) {
+              tx.abort();
+              await done.catch(() => {});
+              return {
+                committed: false,
+                projectionStored: false,
+                outboxOutcome: 'conflict',
+                entry: existing,
+                errorCode: 'CONFLICT_IDEMPOTENCY',
+                reason: `Idempotency hash conflict for key '${validEntry.idempotencyKey}'.`,
+              };
+            }
+            outboxOutcome = 'duplicate';
+            resultEntry = existing;
+          } else {
+            outboxOutcome = 'enqueued';
+            resultEntry = validEntry;
+            outboxStore.put(validEntry);
           }
-          outboxOutcome = 'duplicate';
-          resultEntry = existing;
-        } else {
-          outboxOutcome = 'enqueued';
-          resultEntry = validEntry;
-          outboxStore.put(validEntry);
         }
-      }
 
-      projStore.put(validProjection);
+        projStore.put(validProjection);
 
-      // Prune projections beyond 96 rolling buckets atomically.
-      const allProjRaw = await idbRequest(projStore.getAll());
-      const validAllProj = allProjRaw
-        .map((item) => validateProjectionRecord(item))
-        .filter((item): item is LeaderboardProjectionRecord => item !== null)
-        .sort((a, b) => a.simulatedSeconds - b.simulatedSeconds || a.capturedAt - b.capturedAt);
-      if (validAllProj.length > UNIFIED_LEADERBOARD_MAX_PROJECTIONS) {
-        const dropCount = validAllProj.length - UNIFIED_LEADERBOARD_MAX_PROJECTIONS;
-        for (let i = 0; i < dropCount; i += 1) {
-          projStore.delete(validAllProj[i].id);
+        const allProjRaw = await idbRequest(projStore.getAll());
+        const validAllProj = allProjRaw
+          .map((item) => validateProjectionRecord(item))
+          .filter((item): item is LeaderboardProjectionRecord => item !== null)
+          .sort((a, b) => a.simulatedSeconds - b.simulatedSeconds || a.capturedAt - b.capturedAt);
+        if (validAllProj.length > UNIFIED_LEADERBOARD_MAX_PROJECTIONS) {
+          const dropCount = validAllProj.length - UNIFIED_LEADERBOARD_MAX_PROJECTIONS;
+          for (let i = 0; i < dropCount; i += 1) {
+            projStore.delete(validAllProj[i].id);
+          }
         }
-      }
 
-      // Prune oldest CONFIRMED outbox records if over cap (never drop pending/failed/conflict!).
-      const allOutboxRaw = await idbRequest(outboxStore.getAll());
-      if (allOutboxRaw.length > UNIFIED_LEADERBOARD_OUTBOX_MAX_ENTRIES) {
-        const dropCount = allOutboxRaw.length - UNIFIED_LEADERBOARD_OUTBOX_MAX_ENTRIES;
-        const confirmed = allOutboxRaw
-          .map((item) => validateOutboxEntry(item))
-          .filter((item): item is LeaderboardOutboxEntry => item !== null && item.status === 'CONFIRMED')
-          .sort((a, b) => a.createdAt - b.createdAt);
-        for (let i = 0; i < Math.min(dropCount, confirmed.length); i += 1) {
-          outboxStore.delete(confirmed[i].commandId);
+        // Only prune oldest CONFIRMED outbox records; NEVER drop pending/submitted/failed/conflict.
+        const allOutboxRaw = await idbRequest(outboxStore.getAll());
+        if (allOutboxRaw.length > UNIFIED_LEADERBOARD_OUTBOX_MAX_ENTRIES) {
+          const dropCount = allOutboxRaw.length - UNIFIED_LEADERBOARD_OUTBOX_MAX_ENTRIES;
+          const confirmed = allOutboxRaw
+            .map((item) => validateOutboxEntry(item))
+            .filter(
+              (item): item is LeaderboardOutboxEntry => item !== null && item.status === 'CONFIRMED'
+            )
+            .sort((a, b) => a.createdAt - b.createdAt);
+          for (let i = 0; i < Math.min(dropCount, confirmed.length); i += 1) {
+            outboxStore.delete(confirmed[i].commandId);
+          }
         }
+
+        const existingMetaRaw = await idbRequest(metaStore.get('primary'));
+        const existingMeta = validateSyncStateRecord(existingMetaRaw);
+        metaStore.put(
+          validateSyncStateRecord(
+            {
+              ...existingMeta,
+              ...metaPatch,
+              key: 'primary',
+              lastProjectionId: validProjection.id,
+              lastProjectionAt: validProjection.capturedAt,
+            },
+            existingMeta.deviceId
+          )
+        );
+
+        await done;
+        lastStorageError = null;
+        return {
+          committed: true,
+          projectionStored: true,
+          outboxOutcome,
+          entry: resultEntry,
+        };
+      } catch (err) {
+        const info = classifyStorageError(err);
+        lastStorageError = info;
+        return {
+          committed: false,
+          projectionStored: false,
+          outboxOutcome: 'skipped',
+          entry: null,
+          errorCode: info.code,
+          reason: info.message,
+        };
       }
-
-      const existingMetaRaw = await idbRequest(metaStore.get('primary'));
-      const existingMeta = validateSyncStateRecord(existingMetaRaw);
-      const nextMeta = validateSyncStateRecord({
-        ...existingMeta,
-        ...metaPatch,
-        key: 'primary',
-        schemaVersion: existingMeta.schemaVersion,
-        lastProjectionId: validProjection.id,
-        lastProjectionAt: validProjection.capturedAt,
-      }, existingMeta.deviceId);
-      metaStore.put(nextMeta);
-
-      await done;
-
-      return {
-        committed: true,
-        projectionStored: true,
-        outboxOutcome,
-        entry: resultEntry,
-      };
     },
 
     async listProjections(limit = UNIFIED_LEADERBOARD_MAX_PROJECTIONS) {
@@ -433,48 +732,81 @@ function createIndexedDbBackend(getDb: () => Promise<IDBDatabase>): LeaderboardS
       return list[0] ?? null;
     },
 
-    async listOutbox() {
+    async listOutbox(ownerFilter) {
       const db = await getDb();
       const tx = db.transaction(STORE_OUTBOX, 'readonly');
       const raw = await idbRequest(tx.objectStore(STORE_OUTBOX).getAll());
-      return raw
+      const valid = raw
         .map((item) => validateOutboxEntry(item))
         .filter((item): item is LeaderboardOutboxEntry => item !== null)
         .sort((a, b) => a.createdAt - b.createdAt);
+      if (ownerFilter === undefined) return valid;
+      const normalized = ownerFilter === null ? null : ownerFilter.trim().toLowerCase();
+      return valid.filter((item) => item.ownerUserId === normalized);
     },
 
-    async updateOutboxEntryAndMeta(entry, metaPatch) {
+    async updateOutboxEntryAndMeta(entry, metaPatch, ownerPatch) {
       const valid = validateOutboxEntry(entry);
       if (!valid) {
         throw new Error('Cannot persist malformed leaderboard outbox entry.');
       }
-      const db = await getDb();
-      const stores = metaPatch ? [STORE_OUTBOX, STORE_SYNC_META] : [STORE_OUTBOX];
-      const tx = db.transaction(stores, 'readwrite');
-      const done = idbTransactionDone(tx);
-      tx.objectStore(STORE_OUTBOX).put(valid);
-      if (metaPatch) {
-        const metaStore = tx.objectStore(STORE_SYNC_META);
-        const existingRaw = await idbRequest(metaStore.get('primary'));
-        const existing = validateSyncStateRecord(existingRaw);
-        metaStore.put(
-          validateSyncStateRecord(
-            { ...existing, ...metaPatch, key: 'primary', schemaVersion: existing.schemaVersion },
-            existing.deviceId
-          )
-        );
+      try {
+        const db = await getDb();
+        const stores = metaPatch || ownerPatch ? [STORE_OUTBOX, STORE_SYNC_META] : [STORE_OUTBOX];
+        const tx = db.transaction(stores, 'readwrite');
+        const done = idbTransactionDone(tx);
+        tx.objectStore(STORE_OUTBOX).put(valid);
+        if (metaPatch || ownerPatch) {
+          const metaStore = tx.objectStore(STORE_SYNC_META);
+          const existingRaw = await idbRequest(metaStore.get('primary'));
+          const existing = validateSyncStateRecord(existingRaw);
+          if (metaPatch) {
+            metaStore.put(
+              validateSyncStateRecord(
+                { ...existing, ...metaPatch, key: 'primary' },
+                existing.deviceId
+              )
+            );
+          }
+          if (ownerPatch) {
+            const ownerKey = buildOwnerMetaKey(ownerPatch.ownerUserId);
+            const existingOwnerRaw = await idbRequest(metaStore.get(ownerKey));
+            const existingOwner = validateOwnerSyncStateRecord(
+              existingOwnerRaw,
+              ownerPatch.ownerUserId,
+              existing.deviceId
+            );
+            metaStore.put(
+              validateOwnerSyncStateRecord(
+                { ...existingOwner, ...ownerPatch.patch, key: ownerKey },
+                ownerPatch.ownerUserId,
+                existing.deviceId
+              )
+            );
+          }
+        }
+        await done;
+        lastStorageError = null;
+      } catch (err) {
+        lastStorageError = classifyStorageError(err);
+        throw err;
       }
-      await done;
     },
 
     async putGlobalCache(record) {
       const valid = validateGlobalCacheRecord(record);
       if (!valid) return;
-      const db = await getDb();
-      const tx = db.transaction(STORE_GLOBAL_CACHE, 'readwrite');
-      const done = idbTransactionDone(tx);
-      tx.objectStore(STORE_GLOBAL_CACHE).put(valid);
-      await done;
+      try {
+        const db = await getDb();
+        const tx = db.transaction(STORE_GLOBAL_CACHE, 'readwrite');
+        const done = idbTransactionDone(tx);
+        tx.objectStore(STORE_GLOBAL_CACHE).put(valid);
+        await done;
+        lastStorageError = null;
+      } catch (err) {
+        lastStorageError = classifyStorageError(err);
+        throw err;
+      }
     },
 
     async getGlobalCache(cacheKey) {
@@ -484,27 +816,126 @@ function createIndexedDbBackend(getDb: () => Promise<IDBDatabase>): LeaderboardS
       return validateGlobalCacheRecord(raw);
     },
 
-    async getSyncState(fallbackDeviceId = 'local-device') {
+    async getSyncState(fallbackDeviceId) {
       const db = await getDb();
       const tx = db.transaction(STORE_SYNC_META, 'readonly');
       const raw = await idbRequest(tx.objectStore(STORE_SYNC_META).get('primary'));
       return validateSyncStateRecord(raw, fallbackDeviceId);
     },
 
-    async patchSyncState(patch, fallbackDeviceId = 'local-device') {
+    async patchSyncState(patch, fallbackDeviceId) {
+      try {
+        const db = await getDb();
+        const tx = db.transaction(STORE_SYNC_META, 'readwrite');
+        const done = idbTransactionDone(tx);
+        const metaStore = tx.objectStore(STORE_SYNC_META);
+        const existingRaw = await idbRequest(metaStore.get('primary'));
+        const existing = validateSyncStateRecord(existingRaw, fallbackDeviceId);
+        const next = validateSyncStateRecord(
+          { ...existing, ...patch, key: 'primary' },
+          existing.deviceId
+        );
+        metaStore.put(next);
+        await done;
+        lastStorageError = null;
+        return next;
+      } catch (err) {
+        lastStorageError = classifyStorageError(err);
+        throw err;
+      }
+    },
+
+    async getOwnerSyncState(ownerUserId, fallbackDeviceId) {
       const db = await getDb();
-      const tx = db.transaction(STORE_SYNC_META, 'readwrite');
-      const done = idbTransactionDone(tx);
+      const tx = db.transaction(STORE_SYNC_META, 'readonly');
       const metaStore = tx.objectStore(STORE_SYNC_META);
-      const existingRaw = await idbRequest(metaStore.get('primary'));
-      const existing = validateSyncStateRecord(existingRaw, fallbackDeviceId);
-      const next = validateSyncStateRecord(
-        { ...existing, ...patch, key: 'primary', schemaVersion: existing.schemaVersion },
-        existing.deviceId
-      );
-      metaStore.put(next);
-      await done;
-      return next;
+      const [primaryRaw, ownerRaw] = await Promise.all([
+        idbRequest(metaStore.get('primary')),
+        idbRequest(metaStore.get(buildOwnerMetaKey(ownerUserId))),
+      ]);
+      const primary = validateSyncStateRecord(primaryRaw, fallbackDeviceId);
+      return validateOwnerSyncStateRecord(ownerRaw, ownerUserId, primary.deviceId);
+    },
+
+    async patchOwnerSyncState(ownerUserId, patch, fallbackDeviceId) {
+      try {
+        const db = await getDb();
+        const tx = db.transaction(STORE_SYNC_META, 'readwrite');
+        const done = idbTransactionDone(tx);
+        const metaStore = tx.objectStore(STORE_SYNC_META);
+        const ownerKey = buildOwnerMetaKey(ownerUserId);
+        const [primaryRaw, ownerRaw] = await Promise.all([
+          idbRequest(metaStore.get('primary')),
+          idbRequest(metaStore.get(ownerKey)),
+        ]);
+        const primary = validateSyncStateRecord(primaryRaw, fallbackDeviceId);
+        const existing = validateOwnerSyncStateRecord(ownerRaw, ownerUserId, primary.deviceId);
+        const next = validateOwnerSyncStateRecord(
+          { ...existing, ...patch, key: ownerKey },
+          ownerUserId,
+          primary.deviceId
+        );
+        metaStore.put(next);
+        await done;
+        lastStorageError = null;
+        return next;
+      } catch (err) {
+        lastStorageError = classifyStorageError(err);
+        throw err;
+      }
+    },
+
+    async clearLocalProjectionsForReset(resetAtMs = Date.now()) {
+      try {
+        const db = await getDb();
+        const tx = db.transaction([STORE_PROJECTIONS, STORE_OUTBOX, STORE_SYNC_META], 'readwrite');
+        const done = idbTransactionDone(tx);
+        const projStore = tx.objectStore(STORE_PROJECTIONS);
+        const outboxStore = tx.objectStore(STORE_OUTBOX);
+        const metaStore = tx.objectStore(STORE_SYNC_META);
+
+        const [existingMetaRaw, outboxCount] = await Promise.all([
+          idbRequest(metaStore.get('primary')),
+          idbRequest(outboxStore.count()),
+        ]);
+        const existingMeta = validateSyncStateRecord(existingMetaRaw);
+        const nextGeneration = existingMeta.resetGeneration + 1;
+
+        // Clear ONLY local game projections; preserve outbox, global_cache, device UUID, and cursors.
+        projStore.clear();
+        metaStore.put(
+          validateSyncStateRecord(
+            {
+              ...existingMeta,
+              resetGeneration: nextGeneration,
+              lastResetAt: resetAtMs,
+              lastProjectionId: null,
+              lastProjectionAt: null,
+              localLeagueUpdatedAt: null,
+            },
+            existingMeta.deviceId
+          )
+        );
+        await done;
+        lastStorageError = null;
+        return {
+          committed: true,
+          resetGeneration: nextGeneration,
+          lastResetAt: resetAtMs,
+          preservedOutboxCount: outboxCount,
+        };
+      } catch (err) {
+        const info = classifyStorageError(err);
+        lastStorageError = info;
+        return {
+          committed: false,
+          resetGeneration: 0,
+          lastResetAt: resetAtMs,
+          preservedOutboxCount: 0,
+          errorCode: info.code,
+          reason: info.message,
+        };
+      }
     },
 
     async clearAll() {
@@ -519,6 +950,7 @@ function createIndexedDbBackend(getDb: () => Promise<IDBDatabase>): LeaderboardS
       tx.objectStore(STORE_GLOBAL_CACHE).clear();
       tx.objectStore(STORE_SYNC_META).clear();
       await done;
+      lastStorageError = null;
     },
   };
 }
@@ -527,12 +959,18 @@ let singletonPromise: Promise<LeaderboardStoreBackend> | null = null;
 let cachedFallback: LeaderboardStoreBackend | null = null;
 
 /**
- * Resolves the authoritative durable leaderboard store backend.
- * Uses IndexedDB when available; gracefully falls back to memory if unavailable or blocked.
+ * Resolves the authoritative leaderboard store backend.
+ * Uses IndexedDB (`'indexeddb'`) when available; otherwise degrades explicitly to
+ * `'memory-volatile'` (never falsely reported as durable).
  */
 export async function getLeaderboardStoreBackend(): Promise<LeaderboardStoreBackend> {
   if (!canUseIndexedDB()) {
-    if (!cachedFallback) cachedFallback = createMemoryLeaderboardBackend();
+    if (!cachedFallback) {
+      cachedFallback = createMemoryLeaderboardBackend({
+        code: 'STORAGE_ERROR',
+        message: 'IndexedDB is unavailable; using volatile in-memory storage.',
+      });
+    }
     return cachedFallback;
   }
 
@@ -540,10 +978,9 @@ export async function getLeaderboardStoreBackend(): Promise<LeaderboardStoreBack
     singletonPromise = (async () => {
       try {
         let dbInstance = await openLeaderboardDatabase();
-        // Verify schema integrity once on open.
         const getDb = async (): Promise<IDBDatabase> => {
           try {
-            // If database was closed during versionchange, reopen cleanly.
+            // Reopen cleanly if closed during a versionchange event.
             const _ = dbInstance.name;
             void _;
             return dbInstance;
@@ -553,8 +990,11 @@ export async function getLeaderboardStoreBackend(): Promise<LeaderboardStoreBack
           }
         };
         return createIndexedDbBackend(getDb);
-      } catch {
-        if (!cachedFallback) cachedFallback = createMemoryLeaderboardBackend();
+      } catch (err) {
+        const info = classifyStorageError(err);
+        if (!cachedFallback) {
+          cachedFallback = createMemoryLeaderboardBackend(info);
+        }
         return cachedFallback;
       }
     })();

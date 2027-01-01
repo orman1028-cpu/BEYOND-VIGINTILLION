@@ -9,7 +9,6 @@ import {
   History,
   Layers,
   Medal,
-  RefreshCw,
   ShieldCheck,
   Sparkles,
   Swords,
@@ -43,7 +42,7 @@ import {
   type UnifiedEntryProvenance,
   type UnifiedLeaderboardSyncSnapshot,
 } from '../lib/unifiedLeaderboard';
-import type { LeaderboardSyncStatus, UnifiedLeaderboardScope } from '../lib/leaderboardContract';
+import type { LeaderboardSyncStatus } from '../lib/leaderboardContract';
 
 interface LeaderboardViewProps {
   state: GameState;
@@ -93,31 +92,29 @@ const rankTone = (rank: number): string => {
   return 'text-[var(--text-secondary)] border-[var(--border-subtle)] bg-white/[0.025]';
 };
 
-const SCOPE_OPTIONS: ReadonlyArray<{
-  id: UnifiedLeaderboardScope;
-  label: string;
-  description: string;
-}> = [
-  { id: 'unified', label: 'Unified', description: 'Local live projection combined with verified global standings when online.' },
-  { id: 'local', label: 'Local Live', description: 'Real-time offline-capable standings against 9 autonomous rival companies.' },
-  { id: 'global', label: 'Global Verified', description: 'Cross-account standings computed strictly by server-authoritative replay.' },
-];
-
 const SYNC_STATUS_META: Record<LeaderboardSyncStatus, { label: string; tone: string }> = {
   LOCAL_LIVE: {
     label: 'Local Live',
     tone: 'border-[var(--status-success-border)] bg-[var(--status-success-bg)] text-[var(--status-success)]',
   },
+  AUTH_REQUIRED: {
+    label: 'Sign In to Sync',
+    tone: 'border-dashed border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] text-[var(--status-warning)]',
+  },
   QUEUED_OFFLINE: {
     label: 'Queued Offline',
     tone: 'border-dashed border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] text-[var(--status-warning)]',
   },
+  SUBMITTED: {
+    label: 'Submitted · Awaiting Replay',
+    tone: 'border-[var(--border-gold)] bg-[var(--status-success-bg)] text-[var(--accent-champagne)]',
+  },
   SYNCING: {
-    label: 'Syncing',
+    label: 'Auto-Syncing',
     tone: 'border-[var(--border-gold-strong)] bg-[var(--status-success-bg)] text-[var(--accent-champagne)]',
   },
   SYNCED: {
-    label: 'Synced',
+    label: 'Verified Synced',
     tone: 'border-[var(--status-success-border)] bg-[var(--status-success-bg)] text-[var(--status-success)]',
   },
   BACKEND_PENDING: {
@@ -129,8 +126,12 @@ const SYNC_STATUS_META: Record<LeaderboardSyncStatus, { label: string; tone: str
     tone: 'border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] text-[var(--status-danger)]',
   },
   DEGRADED: {
-    label: 'Degraded',
+    label: 'Retrying Automatically',
     tone: 'border-dashed border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] text-[var(--status-warning)]',
+  },
+  STORAGE_ERROR: {
+    label: 'Storage Error',
+    tone: 'border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] text-[var(--status-danger)]',
   },
 };
 
@@ -159,21 +160,18 @@ export function LeaderboardView({ state, economy, league }: LeaderboardViewProps
   const [category, setCategory] = useState<LeaderboardCategory>('overall');
   const [intelTab, setIntelTab] = useState<IntelTab>('radar');
   const [mobileTab, setMobileTab] = useState<MobileTab>('standings');
-  const [retrying, setRetrying] = useState(false);
 
   useEffect(() => {
     const unsubscribe = controller.subscribe(setSyncSnap);
-    void controller.init().then(() => controller.recordLocalProjection(state, economy, league));
+    void controller.start().then(() => controller.recordLocalProjection(state, economy, league));
     return unsubscribe;
     // Subscribe once per controller mount; live updates flow via App synchronizeRivals tick.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [controller]);
 
   useEffect(() => {
-    if (syncSnap.scope !== 'local' && syncSnap.globalFeatureEnabled) {
-      void controller.refreshGlobal(category);
-    }
-  }, [controller, category, syncSnap.scope, syncSnap.globalFeatureEnabled]);
+    controller.setActiveCategory(category);
+  }, [controller, category]);
 
   const localEntries = useMemo(
     () => buildLeaderboardEntries(state, economy, league, category),
@@ -182,12 +180,11 @@ export function LeaderboardView({ state, economy, league }: LeaderboardViewProps
   const unifiedEntries = useMemo(
     () =>
       buildUnifiedLeaderboardEntries({
-        scope: syncSnap.scope,
         localEntries,
         globalEntries: syncSnap.globalPage?.status === 'ready' ? syncSnap.globalPage.entries : [],
         globalSource: syncSnap.globalCacheSource,
       }),
-    [syncSnap.scope, localEntries, syncSnap.globalPage, syncSnap.globalCacheSource]
+    [localEntries, syncSnap.globalPage, syncSnap.globalCacheSource]
   );
   const entries = useMemo(
     () =>
@@ -200,18 +197,11 @@ export function LeaderboardView({ state, economy, league }: LeaderboardViewProps
     () => [...(league.history ?? [])].slice(-6).reverse(),
     [league.history]
   );
-  const durableHistoryCount = Math.max(historySnapshots.length, syncSnap.durableProjectionCount);
+  const trackedHistoryCount = Math.max(historySnapshots.length, syncSnap.savedProjectionCount);
+  const globalEntriesCount = unifiedEntries.filter((e) => e.kind === 'global').length;
   const components = useMemo(() => getPlayerEmpireScore(state, economy), [state, economy]);
   const player = unifiedEntries.find((entry) => entry.kind === 'player');
   const statusMeta = SYNC_STATUS_META[syncSnap.status];
-  const activeScopeMeta = SCOPE_OPTIONS.find((item) => item.id === syncSnap.scope) ?? SCOPE_OPTIONS[0];
-  const handleManualSync = () => {
-    setRetrying(true);
-    void controller
-      .recordLocalProjection(state, economy, league, { enqueueOutbox: true })
-      .then(() => controller.handleReconnect(category))
-      .finally(() => setRetrying(false));
-  };
   const playerMasteryMetrics = useMemo(() => ({
     sectors: economy.activeSectorCount,
     companies: economy.totalUnitsOwned,
@@ -307,7 +297,7 @@ export function LeaderboardView({ state, economy, league }: LeaderboardViewProps
                 UNIFIED COMPANY RANKING
               </h1>
               <p className="hidden md:inline text-[11px] text-[var(--text-secondary)]">
-                {activeScopeMeta.description}
+                Single unified ranking combining local live projection, AI rivals, and verified global standings automatically.
               </p>
             </div>
           </div>
@@ -329,65 +319,59 @@ export function LeaderboardView({ state, economy, league }: LeaderboardViewProps
         </div>
       </section>
 
-      {/* Unified Scope & Durable Outbox Sync Strip */}
+      {/* Informational Automatic Sync & Storage Integrity Strip (no manual Sync button) */}
       <section className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2">
-        <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
-          <div className="inline-flex flex-wrap items-center gap-1" role="tablist" aria-label="Leaderboard scope">
-            {SCOPE_OPTIONS.map((opt) => {
-              const active = syncSnap.scope === opt.id;
-              return (
-                <button
-                  key={opt.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={active}
-                  onClick={() => controller.setScope(opt.id)}
-                  className={
-                    'inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-[10.5px] font-medium transition-colors cursor-pointer ' +
-                    (active
-                      ? 'border-[var(--border-gold-strong)] bg-[var(--status-success-bg)] text-[var(--accent-champagne)]'
-                      : 'border-[var(--border-subtle)] bg-[var(--bg-inset)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]')
-                  }
-                >
-                  {opt.id === 'global' ? (
-                    <Globe className="h-3 w-3 shrink-0" aria-hidden="true" />
-                  ) : opt.id === 'local' ? (
-                    <Database className="h-3 w-3 shrink-0" aria-hidden="true" />
-                  ) : (
-                    <Layers className="h-3 w-3 shrink-0" aria-hidden="true" />
-                  )}
-                  <span>{opt.label}</span>
-                </button>
-              );
-            })}
+        <div className="flex flex-col gap-1.5 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex flex-wrap items-center gap-2 text-[10px]">
+            <span
+              className={
+                'inline-flex items-center gap-1 rounded border px-2 py-0.5 font-medium ' +
+                (syncSnap.storageDurable
+                  ? 'border-[var(--status-success-border)] bg-[var(--status-success-bg)] text-[var(--status-success)]'
+                  : 'border-dashed border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] text-[var(--status-warning)]')
+              }
+            >
+              <Database className="h-3 w-3 shrink-0" aria-hidden="true" />
+              {syncSnap.storageDurable ? 'IndexedDB Durable' : 'Volatile Memory (Not Durable)'}
+            </span>
+            <span className="inline-flex items-center gap-1 rounded border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-2 py-0.5 text-[var(--text-secondary)]">
+              <Globe className="h-3 w-3 shrink-0 text-[var(--accent-gold)]" aria-hidden="true" />
+              {globalEntriesCount > 0
+                ? `${globalEntriesCount} ${syncSnap.globalCacheSource === 'remote' ? 'Global Verified' : 'Global Cached'}`
+                : syncSnap.globalFeatureEnabled
+                  ? 'Awaiting Global Data'
+                  : 'Local Live + AI Active'}
+            </span>
+            <span className="text-[9.5px] text-[var(--text-muted)]">
+              Automatic sync enabled
+            </span>
           </div>
 
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[9.5px] text-[var(--text-muted)]">
-            <span className="inline-flex items-center gap-1">
-              <Database className="h-3 w-3 text-[var(--accent-gold)]" aria-hidden="true" />
-              {syncSnap.storageMode === 'indexeddb' ? 'IndexedDB Durable' : 'Memory Fallback'}
-            </span>
             <span className="font-mono tabular-nums">
-              Outbox: {syncSnap.pendingOutboxCount + syncSnap.failedOutboxCount} pending
+              Queue: {syncSnap.pendingOutboxCount + syncSnap.failedOutboxCount} pending
+              {syncSnap.submittedOutboxCount > 0 ? ` · ${syncSnap.submittedOutboxCount} submitted` : ''}
               {syncSnap.conflictOutboxCount > 0 ? ` · ${syncSnap.conflictOutboxCount} conflict` : ''}
+              {syncSnap.otherAccountQueuedCount > 0 ? ` · ${syncSnap.otherAccountQueuedCount} isolated` : ''}
             </span>
             <span className="hidden sm:inline font-mono tabular-nums">
               Saved: {syncSnap.lastProjectionAt ? new Date(syncSnap.lastProjectionAt).toLocaleTimeString() : 'Live'}
             </span>
+            {syncSnap.lastSubmittedAt && !syncSnap.lastSyncedAt && (
+              <span className="hidden md:inline font-mono tabular-nums">
+                Sent: {new Date(syncSnap.lastSubmittedAt).toLocaleTimeString()}
+              </span>
+            )}
             <span className="hidden md:inline font-mono tabular-nums">
-              Synced: {syncSnap.lastSyncedAt ? new Date(syncSnap.lastSyncedAt).toLocaleTimeString() : 'Never'}
+              Verified: {syncSnap.lastSyncedAt ? new Date(syncSnap.lastSyncedAt).toLocaleTimeString() : 'Pending'}
             </span>
-            <button
-              type="button"
-              onClick={handleManualSync}
-              disabled={retrying}
-              className="inline-flex items-center gap-1 rounded border border-[var(--border-gold)] bg-[var(--bg-inset)] px-2 py-0.5 text-[9.5px] font-medium text-[var(--accent-champagne)] hover:bg-[var(--status-success-bg)] disabled:opacity-50 cursor-pointer"
-            >
-              <RefreshCw className={'h-2.5 w-2.5 ' + (retrying || syncSnap.status === 'SYNCING' ? 'animate-spin' : '')} aria-hidden="true" />
-              {retrying ? 'Syncing' : 'Sync'}
-            </button>
           </div>
         </div>
+        {syncSnap.storageError && (
+          <p className="mt-1.5 text-[9.5px] text-[var(--status-warning)]">
+            Storage notice: {syncSnap.storageError.message}
+          </p>
+        )}
       </section>
 
       {/* 4-Card KPI + Personal Financial Discipline Strip (deduplicated) */}
@@ -485,7 +469,7 @@ export function LeaderboardView({ state, economy, league }: LeaderboardViewProps
         <div className="mt-1.5 flex items-center justify-between gap-2 text-[10px] text-[var(--text-muted)]">
           <span className="truncate">{selectedCategory.label} — {selectedCategory.description}</span>
           <span className="hidden sm:inline shrink-0 text-[9.5px] uppercase tracking-wider">
-            {syncSnap.scope === 'global' && unifiedEntries.length === 0 ? 'Global backend pending' : 'Top 3 & standings live'}
+            Top 3 &amp; unified standings live
           </span>
         </div>
       </section>
@@ -585,7 +569,7 @@ export function LeaderboardView({ state, economy, league }: LeaderboardViewProps
                 <p className="truncate text-[9.5px] text-[var(--text-muted)]">Sorted by {selectedCategory.label.toLowerCase()} rating.</p>
               </div>
               <span className="shrink-0 rounded border border-[var(--border-subtle)] px-1.5 py-0.5 text-[9px] uppercase tracking-wider text-[var(--text-muted)]">
-                {activeScopeMeta.label} · {unifiedEntries.length}
+                Unified · {unifiedEntries.length}
               </span>
             </div>
             <div className="max-h-[420px] sm:max-h-[440px] lg:max-h-[388px] overflow-y-auto divide-y divide-white/[0.06]">
@@ -812,7 +796,7 @@ export function LeaderboardView({ state, economy, league }: LeaderboardViewProps
             </h2>
           </div>
           <span className="text-[9px] uppercase tracking-wider text-[var(--text-muted)]">
-            {syncSnap.storageMode === 'indexeddb' ? 'IndexedDB' : 'Local'} snapshots · {durableHistoryCount}/96 · 15m buckets
+            {syncSnap.storageDurable ? 'IndexedDB durable' : 'Volatile memory'} snapshots · {trackedHistoryCount}/96 · 15m buckets
           </span>
         </div>
         {historySnapshots.length === 0 ? (
