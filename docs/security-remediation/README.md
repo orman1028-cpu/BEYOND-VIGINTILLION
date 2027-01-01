@@ -26,6 +26,7 @@ It changes defaults for future objects created by role `postgres`; it does not a
 ## Files
 
 - `supabase/migrations/`: six ordered migration files, five recovered from remote history and one new Remediation A migration.
+- `supabase/config.toml`: minimal local CLI configuration pinned to PostgreSQL 17; no secrets. Root `.gitignore` excludes local Supabase state directories.
 - `docs/security-remediation/LIVE_DEPENDENCY_AUDIT.md`: read-only privilege/dependency findings, four RPC hashes, and analysis of the workforce SQL blueprint.
 - `docs/security-remediation/remediation-a-public-default-privileges.rollback.sql`: explicit restoration of the audited pre-change defaults.
 - `docs/security-remediation/remediation-a-public-default-privileges.verify.sql`: transaction-scoped behavioural check for new table/sequence/function defaults, four RPC grants and definition hashes, and rollback.
