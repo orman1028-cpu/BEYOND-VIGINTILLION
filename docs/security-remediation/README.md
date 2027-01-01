@@ -51,6 +51,10 @@ Therefore, these files are stored under `docs/security-remediation/` as a review
 6. Confirm backup/recovery readiness before Production. The organization is on Supabase Free, so do not assume automatic backups or PITR are available.
 7. Only after all gates pass, place the reviewed SQL in `supabase/migrations/` and apply through the approved migration workflow.
 
+## Migration transaction handling
+
+Supabase Branching runs each migration file inside a single transaction. The forward and rollback migration files therefore omit explicit `BEGIN`/`COMMIT` statements. The verification script deliberately opens one transaction and ends with `ROLLBACK` because its purpose is to test both states without persisting probe objects or default-ACL changes.
+
 ## Rollback warning
 
 The rollback deliberately restores the weaker baseline: the four table privileges for API roles and global function EXECUTE for `PUBLIC`. Use it only when necessary, after considering any later changes to defaults. It does not remove grants on existing objects because the forward migration never changed existing object ACLs.
