@@ -39,6 +39,8 @@ These counts are point-in-time facts, not permanent assumptions. Refresh them be
 
 Run from a trusted administrator workstation with the Supabase CLI and Docker installed. Keep the backup directory outside the Git checkout. Do not put database credentials, OAuth secrets, or dumps in GitHub, build logs, issues, or chat.
 
+The repository now includes `supabase/config.toml` with the local project identifier, PostgreSQL major version 17, and migrations enabled. It contains no database password, access token, or API secret. The root `.gitignore` excludes Supabase CLI local state under `supabase/.temp/` and `supabase/.branches/`.
+
 First authenticate and link the project. The CLI prompts for the database password; do not put it in a shell command.
 
     supabase login
