@@ -504,6 +504,8 @@ async function main() {
     assert.ok(firstMigration.revision > 0, 'IndexedDB migration must create a durable revision');
     console.log('PASS: LocalStorage primary/backup migrated into IndexedDB without deleting or altering legacy source bytes.');
 
+    // Acceptance is an explicit player decision; satisfy the declaration checkbox before submitting.
+    await page.getByTestId('txt-offer-declaration-checkbox').check();
     await page.getByRole('button', { name: /Accept Appointment/ }).click();
     await employmentDialog.waitFor({ state: 'hidden', timeout: 15_000 });
     await page.getByRole('heading', { name: 'Kartu debit & ATM' }).waitFor({ state: 'visible', timeout: 30_000 });
