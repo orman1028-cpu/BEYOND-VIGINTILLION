@@ -126,7 +126,7 @@ export function NpcProfileDetail({
               <button
                 type="button"
                 onClick={() => onRemoveContact(profile.id)}
-                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-sm border border-[#3F3F46] bg-[#101114] text-[#A1A1AA] hover:text-[#FFFFFF] hover:border-red-500/50 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-sm border border-[#3F3F46] bg-[#101114] text-[#A1A1AA] hover:text-[#FFFFFF] hover:border-[#A88932]/50 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <UserMinus className="h-3.5 w-3.5" aria-hidden="true" />
                 Remove Contact
@@ -175,7 +175,7 @@ export function NpcProfileDetail({
             </div>
           </div>
 
-          <p className="text-sm text-[#D4D4D8] leading-relaxed max-w-2xl">
+          <p className="text-sm text-[#A1A1AA] leading-relaxed max-w-2xl">
             {profile.biography}
           </p>
 
@@ -287,7 +287,7 @@ export function NpcProfileDetail({
             <button
               type="button"
               onClick={() => onRespondAgency(profile.id, 'deferred')}
-              className="px-3.5 py-2 text-xs font-medium rounded-sm border border-[#3F3F46] text-[#D4D4D8] hover:text-[#FFFFFF] transition-colors cursor-pointer"
+              className="px-3.5 py-2 text-xs font-medium rounded-sm border border-[#3F3F46] text-[#A1A1AA] hover:text-[#FFFFFF] transition-colors cursor-pointer"
             >
               Ask Later
             </button>
@@ -353,7 +353,7 @@ export function NpcProfileDetail({
                       className={`max-w-[85%] px-3.5 py-2.5 text-sm leading-relaxed ${
                         msg.sender === 'player'
                           ? 'bg-[#1C1C1E] border border-[#735D24]/60 text-[#FFFFFF]'
-                          : 'bg-[#0A0A0C] border border-[#292929] text-[#E4E4E7]'
+                          : 'bg-[#101114] border border-[#292929] text-[#FFFFFF]'
                       }`}
                     >
                       {msg.text}
@@ -444,21 +444,21 @@ export function NpcProfileDetail({
               <h3 className="text-sm font-semibold text-[#FFFFFF]">Professional Profile</h3>
               <dl className="grid grid-cols-[120px_1fr] gap-y-2 text-xs">
                 <dt className="text-[#71717A]">Industry</dt>
-                <dd className="text-[#E4E4E7]">{profile.industryLabel}</dd>
+                <dd className="text-[#FFFFFF]">{profile.industryLabel}</dd>
                 <dt className="text-[#71717A]">Level</dt>
-                <dd className="text-[#E4E4E7]">{profile.professionalLevel}</dd>
+                <dd className="text-[#FFFFFF]">{profile.professionalLevel}</dd>
                 <dt className="text-[#71717A]">Organization</dt>
-                <dd className="text-[#E4E4E7]">{profile.organization}</dd>
+                <dd className="text-[#FFFFFF]">{profile.organization}</dd>
                 <dt className="text-[#71717A]">Economic Role</dt>
-                <dd className="text-[#E4E4E7]">{profile.economicRole}</dd>
+                <dd className="text-[#FFFFFF]">{profile.economicRole}</dd>
                 <dt className="text-[#71717A]">Skills</dt>
-                <dd className="text-[#E4E4E7]">{profile.skills.join(' · ')}</dd>
+                <dd className="text-[#FFFFFF]">{profile.skills.join(' · ')}</dd>
               </dl>
             </section>
 
             <section className="space-y-2 pt-4 border-t border-[#292929]">
               <h3 className="text-sm font-semibold text-[#FFFFFF]">Personal Background</h3>
-              <p className="text-xs text-[#D4D4D8] leading-relaxed">{profile.background}</p>
+              <p className="text-xs text-[#A1A1AA] leading-relaxed">{profile.background}</p>
               <p className="text-xs text-[#A1A1AA]">
                 <span className="text-[#71717A]">Ambition: </span>
                 {profile.personalAmbitions}
@@ -479,22 +479,22 @@ export function NpcProfileDetail({
               <h3 className="text-sm font-semibold text-[#FFFFFF]">Personality & Boundaries</h3>
               <dl className="grid grid-cols-[140px_1fr] gap-y-2 text-xs">
                 <dt className="text-[#71717A]">Traits</dt>
-                <dd className="text-[#E4E4E7]">{profile.personalityTraits.join(' · ')}</dd>
+                <dd className="text-[#FFFFFF]">{profile.personalityTraits.join(' · ')}</dd>
                 <dt className="text-[#71717A]">Communication</dt>
-                <dd className="text-[#E4E4E7]">{profile.communicationStyle}</dd>
+                <dd className="text-[#FFFFFF]">{profile.communicationStyle}</dd>
                 <dt className="text-[#71717A]">Social Preference</dt>
-                <dd className="text-[#E4E4E7]">{profile.socialPreference}</dd>
+                <dd className="text-[#FFFFFF]">{profile.socialPreference}</dd>
                 <dt className="text-[#71717A]">Strengths</dt>
-                <dd className="text-[#E4E4E7]">{profile.strengths.join(' · ')}</dd>
+                <dd className="text-[#FFFFFF]">{profile.strengths.join(' · ')}</dd>
                 <dt className="text-[#71717A]">Weaknesses</dt>
-                <dd className="text-[#E4E4E7]">{profile.weaknesses.join(' · ')}</dd>
+                <dd className="text-[#FFFFFF]">{profile.weaknesses.join(' · ')}</dd>
               </dl>
               <p className="text-xs text-[#A1A1AA] pt-1">{profile.boundaryNote}</p>
             </section>
 
             <section className="space-y-2 pt-4 border-t border-[#292929]">
               <h3 className="text-sm font-semibold text-[#FFFFFF]">Daily Routine & Schedule</h3>
-              <p className="text-xs text-[#D4D4D8] leading-relaxed">{profile.schedule.routineSummary}</p>
+              <p className="text-xs text-[#A1A1AA] leading-relaxed">{profile.schedule.routineSummary}</p>
               <p className="text-xs text-[#A1A1AA] font-mono tabular-nums">
                 {profile.schedule.preferredDays} · {String(profile.schedule.activeHoursStart).padStart(2, '0')}:00–
                 {String(profile.schedule.activeHoursEnd).padStart(2, '0')}:00 ({profile.schedule.timezoneLabel})
@@ -565,7 +565,7 @@ export function NpcProfileDetail({
                         {formatRelativeTime(mem.timestamp, nowMs)}
                       </span>
                     </div>
-                    <p className="text-xs text-[#D4D4D8] leading-relaxed">{mem.summary}</p>
+                    <p className="text-xs text-[#A1A1AA] leading-relaxed">{mem.summary}</p>
                   </div>
                 ))}
               </div>
