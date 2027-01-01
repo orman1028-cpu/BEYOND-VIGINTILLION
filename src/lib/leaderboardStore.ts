@@ -34,13 +34,29 @@ import {
   type LeaderboardSyncStateRecord,
 } from './leaderboardContract';
 
+import {
+  CAUSAL_OUTBOX_MAX_ENTRIES,
+  claimAnonymousCausalEntries,
+  validateCausalOutboxEntry,
+  type CausalSyncOutboxEntry,
+} from '../engine/causal/syncOutboxBridge';
+import {
+  validateAvatarMediaRecord,
+  validateProfileSyncQueueEntry,
+  type PlayerAvatarMediaRecord,
+  type PlayerProfileSyncQueueEntry,
+} from './playerProfileSync';
+
 export const LEADERBOARD_IDB_NAME = 'bv_unified_leaderboard_v1';
-export const LEADERBOARD_IDB_VERSION = 2;
+export const LEADERBOARD_IDB_VERSION = 3;
 
 const STORE_PROJECTIONS = 'projections';
 const STORE_OUTBOX = 'outbox';
 const STORE_GLOBAL_CACHE = 'global_cache';
 const STORE_SYNC_META = 'sync_meta';
+const STORE_DOMAIN_OUTBOX = 'domain_outbox';
+const STORE_PROFILE_MEDIA = 'profile_media';
+const STORE_PROFILE_OUTBOX = 'profile_outbox';
 
 export type DurableStorageMode = 'indexeddb' | 'memory-volatile';
 
@@ -104,6 +120,21 @@ export interface LeaderboardStoreBackend {
     fallbackDeviceId?: string
   ): Promise<LeaderboardOwnerSyncStateRecord>;
   clearLocalProjectionsForReset(resetAtMs?: number): Promise<ResetProjectionsResult>;
+  // v3 durable domain outbox (causal.*)
+  enqueueDomainOutboxEntry(
+    entry: CausalSyncOutboxEntry
+  ): Promise<{ committed: boolean; outcome: 'enqueued' | 'duplicate' | 'conflict' | 'rejected'; entry: CausalSyncOutboxEntry | null; errorCode?: LeaderboardErrorCode; reason?: string }>;
+  listDomainOutbox(ownerFilter?: string | null): Promise<CausalSyncOutboxEntry[]>;
+  updateDomainOutboxEntry(entry: CausalSyncOutboxEntry): Promise<void>;
+  claimAnonymousDomainOutbox(ownerUserId: string, claimedAtMs?: number): Promise<number>;
+  // v3 durable player avatar media (NEVER placed into domain RPC payloads)
+  putProfileMedia(record: PlayerAvatarMediaRecord): Promise<boolean>;
+  getProfileMedia(mediaId: string): Promise<PlayerAvatarMediaRecord | null>;
+  deleteProfileMedia(mediaId: string): Promise<void>;
+  listProfileMedia(): Promise<PlayerAvatarMediaRecord[]>;
+  // v3 durable local-first profile revision sync queue
+  putProfileOutboxEntry(entry: PlayerProfileSyncQueueEntry): Promise<void>;
+  listProfileOutbox(ownerFilter?: string | null): Promise<PlayerProfileSyncQueueEntry[]>;
   clearAll(): Promise<void>;
 }
 
@@ -181,6 +212,21 @@ function openLeaderboardDatabase(): Promise<IDBDatabase> {
       if (!db.objectStoreNames.contains(STORE_SYNC_META)) {
         db.createObjectStore(STORE_SYNC_META, { keyPath: 'key' });
       }
+      if (!db.objectStoreNames.contains(STORE_DOMAIN_OUTBOX)) {
+        const domainStore = db.createObjectStore(STORE_DOMAIN_OUTBOX, { keyPath: 'commandId' });
+        domainStore.createIndex('by_idempotencyKey', 'idempotencyKey', { unique: true });
+        domainStore.createIndex('by_status', 'status', { unique: false });
+        domainStore.createIndex('by_ownerUserId', 'ownerUserId', { unique: false });
+        domainStore.createIndex('by_createdAt', 'createdAt', { unique: false });
+      }
+      if (!db.objectStoreNames.contains(STORE_PROFILE_MEDIA)) {
+        db.createObjectStore(STORE_PROFILE_MEDIA, { keyPath: 'mediaId' });
+      }
+      if (!db.objectStoreNames.contains(STORE_PROFILE_OUTBOX)) {
+        const profileStore = db.createObjectStore(STORE_PROFILE_OUTBOX, { keyPath: 'revisionId' });
+        profileStore.createIndex('by_status', 'status', { unique: false });
+        profileStore.createIndex('by_ownerUserId', 'ownerUserId', { unique: false });
+      }
     };
     req.onsuccess = () => {
       if (settled) {
@@ -237,6 +283,9 @@ export function createMemoryLeaderboardBackend(
   const outbox = new Map<string, LeaderboardOutboxEntry>();
   const globalCache = new Map<string, GlobalLeaderboardCacheRecord>();
   const ownerMeta = new Map<string, LeaderboardOwnerSyncStateRecord>();
+  const domainOutbox = new Map<string, CausalSyncOutboxEntry>();
+  const profileMedia = new Map<string, PlayerAvatarMediaRecord>();
+  const profileOutbox = new Map<string, PlayerProfileSyncQueueEntry>();
   let syncMeta: LeaderboardSyncStateRecord = createDefaultSyncState();
   let lastStorageError: StorageFailureInfo | null = initialError;
 
@@ -495,11 +544,97 @@ export function createMemoryLeaderboardBackend(
       };
     },
 
+    async enqueueDomainOutboxEntry(entry) {
+      const valid = validateCausalOutboxEntry(entry);
+      if (!valid) {
+        return { committed: false, outcome: 'rejected', entry: null, errorCode: 'MALFORMED_PAYLOAD', reason: 'Invalid domain outbox entry.' };
+      }
+      const existing = [...domainOutbox.values()].find((item) => item.idempotencyKey === valid.idempotencyKey);
+      if (existing) {
+        if (existing.payloadHash !== valid.payloadHash) {
+          return { committed: false, outcome: 'conflict', entry: clone(existing), errorCode: 'CONFLICT_IDEMPOTENCY', reason: `Idempotency hash conflict for '${valid.idempotencyKey}'.` };
+        }
+        return { committed: true, outcome: 'duplicate', entry: clone(existing) };
+      }
+      domainOutbox.set(valid.commandId, clone(valid));
+      if (domainOutbox.size > CAUSAL_OUTBOX_MAX_ENTRIES) {
+        const sorted = [...domainOutbox.values()].sort((a, b) => a.createdAt - b.createdAt);
+        let drop = sorted.length - CAUSAL_OUTBOX_MAX_ENTRIES;
+        for (const item of sorted) {
+          if (drop <= 0) break;
+          if (item.status === 'CONFIRMED') {
+            domainOutbox.delete(item.commandId);
+            drop -= 1;
+          }
+        }
+      }
+      return { committed: true, outcome: 'enqueued', entry: clone(valid) };
+    },
+
+    async listDomainOutbox(ownerFilter) {
+      const all = [...domainOutbox.values()].sort((a, b) => a.createdAt - b.createdAt || a.contextVersion - b.contextVersion);
+      if (ownerFilter === undefined) return all.map(clone);
+      const normalized = ownerFilter === null ? null : ownerFilter.trim().toLowerCase();
+      return all.filter((item) => item.ownerUserId === normalized).map(clone);
+    },
+
+    async updateDomainOutboxEntry(entry) {
+      const valid = validateCausalOutboxEntry(entry);
+      if (!valid) throw new Error('Cannot persist malformed domain outbox entry.');
+      domainOutbox.set(valid.commandId, clone(valid));
+    },
+
+    async claimAnonymousDomainOutbox(ownerUserId, claimedAtMs = Date.now()) {
+      const result = claimAnonymousCausalEntries([...domainOutbox.values()], ownerUserId, claimedAtMs);
+      if (result.claimedCount > 0) {
+        for (const item of result.entries) {
+          domainOutbox.set(item.commandId, clone(item));
+        }
+      }
+      return result.claimedCount;
+    },
+
+    async putProfileMedia(record) {
+      const valid = validateAvatarMediaRecord(record);
+      if (!valid) return false;
+      profileMedia.set(valid.mediaId, clone(valid));
+      return true;
+    },
+
+    async getProfileMedia(mediaId) {
+      const found = profileMedia.get(mediaId);
+      return found ? clone(found) : null;
+    },
+
+    async deleteProfileMedia(mediaId) {
+      profileMedia.delete(mediaId);
+    },
+
+    async listProfileMedia() {
+      return [...profileMedia.values()].map(clone);
+    },
+
+    async putProfileOutboxEntry(entry) {
+      const valid = validateProfileSyncQueueEntry(entry);
+      if (!valid) throw new Error('Cannot persist malformed profile outbox entry.');
+      profileOutbox.set(valid.revisionId, clone(valid));
+    },
+
+    async listProfileOutbox(ownerFilter) {
+      const all = [...profileOutbox.values()].sort((a, b) => a.profileVersion - b.profileVersion || a.createdAt - b.createdAt);
+      if (ownerFilter === undefined) return all.map(clone);
+      const normalized = ownerFilter === null ? null : ownerFilter.trim().toLowerCase();
+      return all.filter((item) => item.ownerUserId === normalized).map(clone);
+    },
+
     async clearAll() {
       projections.clear();
       outbox.clear();
       globalCache.clear();
       ownerMeta.clear();
+      domainOutbox.clear();
+      profileMedia.clear();
+      profileOutbox.clear();
       syncMeta = createDefaultSyncState(syncMeta.deviceId, syncMeta.seasonId);
       lastStorageError = null;
     },
@@ -938,10 +1073,185 @@ function createIndexedDbBackend(getDb: () => Promise<IDBDatabase>): LeaderboardS
       }
     },
 
+    async enqueueDomainOutboxEntry(entry) {
+      const valid = validateCausalOutboxEntry(entry);
+      if (!valid) {
+        return { committed: false, outcome: 'rejected', entry: null, errorCode: 'MALFORMED_PAYLOAD', reason: 'Invalid domain outbox entry.' };
+      }
+      try {
+        const db = await getDb();
+        const tx = db.transaction(STORE_DOMAIN_OUTBOX, 'readwrite');
+        const store = tx.objectStore(STORE_DOMAIN_OUTBOX);
+        const done = idbTransactionDone(tx);
+        const existingRaw = await idbRequest(store.index('by_idempotencyKey').get(valid.idempotencyKey));
+        const existing = validateCausalOutboxEntry(existingRaw);
+        if (existing) {
+          await done;
+          if (existing.payloadHash !== valid.payloadHash) {
+            return { committed: false, outcome: 'conflict', entry: existing, errorCode: 'CONFLICT_IDEMPOTENCY', reason: `Idempotency hash conflict for '${valid.idempotencyKey}'.` };
+          }
+          return { committed: true, outcome: 'duplicate', entry: existing };
+        }
+        store.put(valid);
+        const allRaw = await idbRequest(store.getAll());
+        if (allRaw.length > CAUSAL_OUTBOX_MAX_ENTRIES) {
+          const dropCount = allRaw.length - CAUSAL_OUTBOX_MAX_ENTRIES;
+          const confirmed = allRaw
+            .map((item) => validateCausalOutboxEntry(item))
+            .filter((item): item is CausalSyncOutboxEntry => item !== null && item.status === 'CONFIRMED')
+            .sort((a, b) => a.createdAt - b.createdAt);
+          for (let i = 0; i < Math.min(dropCount, confirmed.length); i += 1) {
+            store.delete(confirmed[i].commandId);
+          }
+        }
+        await done;
+        lastStorageError = null;
+        return { committed: true, outcome: 'enqueued', entry: valid };
+      } catch (err) {
+        const info = classifyStorageError(err);
+        lastStorageError = info;
+        return { committed: false, outcome: 'rejected', entry: null, errorCode: info.code, reason: info.message };
+      }
+    },
+
+    async listDomainOutbox(ownerFilter) {
+      const db = await getDb();
+      const tx = db.transaction(STORE_DOMAIN_OUTBOX, 'readonly');
+      const raw = await idbRequest(tx.objectStore(STORE_DOMAIN_OUTBOX).getAll());
+      const valid = raw
+        .map((item) => validateCausalOutboxEntry(item))
+        .filter((item): item is CausalSyncOutboxEntry => item !== null)
+        .sort((a, b) => a.createdAt - b.createdAt || a.contextVersion - b.contextVersion);
+      if (ownerFilter === undefined) return valid;
+      const normalized = ownerFilter === null ? null : ownerFilter.trim().toLowerCase();
+      return valid.filter((item) => item.ownerUserId === normalized);
+    },
+
+    async updateDomainOutboxEntry(entry) {
+      const valid = validateCausalOutboxEntry(entry);
+      if (!valid) throw new Error('Cannot persist malformed domain outbox entry.');
+      try {
+        const db = await getDb();
+        const tx = db.transaction(STORE_DOMAIN_OUTBOX, 'readwrite');
+        const done = idbTransactionDone(tx);
+        tx.objectStore(STORE_DOMAIN_OUTBOX).put(valid);
+        await done;
+        lastStorageError = null;
+      } catch (err) {
+        lastStorageError = classifyStorageError(err);
+        throw err;
+      }
+    },
+
+    async claimAnonymousDomainOutbox(ownerUserId, claimedAtMs = Date.now()) {
+      try {
+        const db = await getDb();
+        const tx = db.transaction(STORE_DOMAIN_OUTBOX, 'readwrite');
+        const store = tx.objectStore(STORE_DOMAIN_OUTBOX);
+        const done = idbTransactionDone(tx);
+        const raw = await idbRequest(store.getAll());
+        const valid = raw
+          .map((item) => validateCausalOutboxEntry(item))
+          .filter((item): item is CausalSyncOutboxEntry => item !== null);
+        const claimed = claimAnonymousCausalEntries(valid, ownerUserId, claimedAtMs);
+        if (claimed.claimedCount > 0) {
+          for (const item of claimed.entries) {
+            if (item.ownerUserId === ownerUserId.trim().toLowerCase() && item.ownerClaimedAt === Math.floor(claimedAtMs)) {
+              store.put(item);
+            }
+          }
+        }
+        await done;
+        lastStorageError = null;
+        return claimed.claimedCount;
+      } catch (err) {
+        lastStorageError = classifyStorageError(err);
+        throw err;
+      }
+    },
+
+    async putProfileMedia(record) {
+      const valid = validateAvatarMediaRecord(record);
+      if (!valid) return false;
+      try {
+        const db = await getDb();
+        const tx = db.transaction(STORE_PROFILE_MEDIA, 'readwrite');
+        const done = idbTransactionDone(tx);
+        tx.objectStore(STORE_PROFILE_MEDIA).put(valid);
+        await done;
+        lastStorageError = null;
+        return true;
+      } catch (err) {
+        lastStorageError = classifyStorageError(err);
+        return false;
+      }
+    },
+
+    async getProfileMedia(mediaId) {
+      const db = await getDb();
+      const tx = db.transaction(STORE_PROFILE_MEDIA, 'readonly');
+      const raw = await idbRequest(tx.objectStore(STORE_PROFILE_MEDIA).get(mediaId));
+      return validateAvatarMediaRecord(raw);
+    },
+
+    async deleteProfileMedia(mediaId) {
+      const db = await getDb();
+      const tx = db.transaction(STORE_PROFILE_MEDIA, 'readwrite');
+      const done = idbTransactionDone(tx);
+      tx.objectStore(STORE_PROFILE_MEDIA).delete(mediaId);
+      await done;
+    },
+
+    async listProfileMedia() {
+      const db = await getDb();
+      const tx = db.transaction(STORE_PROFILE_MEDIA, 'readonly');
+      const raw = await idbRequest(tx.objectStore(STORE_PROFILE_MEDIA).getAll());
+      return raw
+        .map((item) => validateAvatarMediaRecord(item))
+        .filter((item): item is PlayerAvatarMediaRecord => item !== null);
+    },
+
+    async putProfileOutboxEntry(entry) {
+      const valid = validateProfileSyncQueueEntry(entry);
+      if (!valid) throw new Error('Cannot persist malformed profile outbox entry.');
+      try {
+        const db = await getDb();
+        const tx = db.transaction(STORE_PROFILE_OUTBOX, 'readwrite');
+        const done = idbTransactionDone(tx);
+        tx.objectStore(STORE_PROFILE_OUTBOX).put(valid);
+        await done;
+        lastStorageError = null;
+      } catch (err) {
+        lastStorageError = classifyStorageError(err);
+        throw err;
+      }
+    },
+
+    async listProfileOutbox(ownerFilter) {
+      const db = await getDb();
+      const tx = db.transaction(STORE_PROFILE_OUTBOX, 'readonly');
+      const raw = await idbRequest(tx.objectStore(STORE_PROFILE_OUTBOX).getAll());
+      const valid = raw
+        .map((item) => validateProfileSyncQueueEntry(item))
+        .filter((item): item is PlayerProfileSyncQueueEntry => item !== null)
+        .sort((a, b) => a.profileVersion - b.profileVersion || a.createdAt - b.createdAt);
+      if (ownerFilter === undefined) return valid;
+      const normalized = ownerFilter === null ? null : ownerFilter.trim().toLowerCase();
+      return valid.filter((item) => item.ownerUserId === normalized);
+    },
+
     async clearAll() {
       const db = await getDb();
       const tx = db.transaction(
-        [STORE_PROJECTIONS, STORE_OUTBOX, STORE_GLOBAL_CACHE, STORE_SYNC_META],
+        [
+          STORE_PROJECTIONS,
+          STORE_OUTBOX,
+          STORE_GLOBAL_CACHE,
+          STORE_SYNC_META,
+          STORE_DOMAIN_OUTBOX,
+          STORE_PROFILE_MEDIA,
+          STORE_PROFILE_OUTBOX,
+        ],
         'readwrite'
       );
       const done = idbTransactionDone(tx);
@@ -949,6 +1259,9 @@ function createIndexedDbBackend(getDb: () => Promise<IDBDatabase>): LeaderboardS
       tx.objectStore(STORE_OUTBOX).clear();
       tx.objectStore(STORE_GLOBAL_CACHE).clear();
       tx.objectStore(STORE_SYNC_META).clear();
+      tx.objectStore(STORE_DOMAIN_OUTBOX).clear();
+      tx.objectStore(STORE_PROFILE_MEDIA).clear();
+      tx.objectStore(STORE_PROFILE_OUTBOX).clear();
       await done;
       lastStorageError = null;
     },

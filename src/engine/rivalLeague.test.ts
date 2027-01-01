@@ -271,21 +271,35 @@ test('rival catch-up defaults to one day and honors explicit maxOfflineHours ove
 
 test('leaderboard reflects saved company identity only after the player owns a business', () => {
   const base = createInitialState(1_800_000_000_000);
-  const owner = {
+  const ownerWithoutCompanyName = {
     ...base,
     businesses: { ...base.businesses, restaurant: { owned: 1, level: 1, branches: 1 } },
     playerProfile: {
       ...base.playerProfile!,
-      displayName: 'Sovereign Founder',
+      displayName: 'Personal Owner Name',
+      companyPublicName: '',
       title: 'Sovereign Founder',
     },
   };
+  const economyNoName = computeEconomy(ownerWithoutCompanyName);
+  const league = createInitialRivalLeague(ownerWithoutCompanyName.createdAt);
+  const playerDefault = buildLeaderboardEntries(ownerWithoutCompanyName, economyNoName, league).find((entry) => entry.kind === 'player');
+  assert.ok(playerDefault);
+  assert.equal(playerDefault.name, 'Independent Enterprise');
+  assert.notEqual(playerDefault.name, 'Personal Owner Name');
+
+  const owner = {
+    ...ownerWithoutCompanyName,
+    playerProfile: {
+      ...ownerWithoutCompanyName.playerProfile!,
+      companyPublicName: 'Sovereign Holdings',
+    },
+  };
   const economy = computeEconomy(owner);
-  const league = createInitialRivalLeague(owner.createdAt);
   const player = buildLeaderboardEntries(owner, economy, league).find((entry) => entry.kind === 'player');
 
   assert.ok(player);
-  assert.equal(player.name, 'Sovereign Founder');
+  assert.equal(player.name, 'Sovereign Holdings');
   assert.equal(player.subtitle, 'Sovereign Founder');
 });
 

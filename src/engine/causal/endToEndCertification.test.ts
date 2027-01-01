@@ -107,11 +107,12 @@ test('E2E 2: Unified Causal Command Outbox enforces idempotency, rejects conflic
   assert.equal(enqConflict.ok, false);
   assert.equal(enqConflict.conflict, true);
 
-  // Verify RPC payload shape matches bv_enqueue_command
+  // Verify RPC payload shape matches bv_enqueue_command v2 contract
   const rpcCmd = toSupabaseSyncCommand(outbox, outbox.entries[0]);
-  assert.equal(rpcCmd.deviceId, 'dev-test-01');
-  assert.equal(rpcCmd.commandType, 'causal:build_essential_facility');
-  assert.equal(rpcCmd.schemaVersion, 1);
+  assert.match(rpcCmd.deviceId, /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i);
+  assert.match(rpcCmd.commandId, /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i);
+  assert.equal(rpcCmd.commandType, 'causal.build_essential_facility');
+  assert.equal(rpcCmd.schemaVersion, 2);
 
   // Simulate transient network failure -> remains FAILED for retry
   const failedFlush = await flushCausalSyncOutbox(outbox, async () => {
@@ -122,12 +123,20 @@ test('E2E 2: Unified Causal Command Outbox enforces idempotency, rejects conflic
   assert.equal(failedFlush.outbox.entries[0].status, 'FAILED');
   assert.equal(failedFlush.outbox.entries[0].attempts, 1);
 
-  // Reconnect -> flushes and transitions to CONFIRMED
-  const okFlush = await flushCausalSyncOutbox(failedFlush.outbox, async () => ({ accepted: true }));
-  assert.equal(okFlush.confirmed, 1);
-  assert.equal(okFlush.failed, 0);
-  assert.equal(okFlush.outbox.entries[0].status, 'CONFIRMED');
-  assert.equal(okFlush.outbox.entries[0].lastError, null);
+  // Reconnect with accepted (not yet replayed) ACK -> SUBMITTED (NOT CONFIRMED)
+  const acceptedFlush = await flushCausalSyncOutbox(failedFlush.outbox, async () => ({ accepted: true }));
+  assert.equal(acceptedFlush.submitted, 1);
+  assert.equal(acceptedFlush.confirmed, 0);
+  assert.equal(acceptedFlush.failed, 0);
+  assert.equal(acceptedFlush.outbox.entries[0].status, 'SUBMITTED');
+  assert.equal(acceptedFlush.outbox.entries[0].lastError, null);
+
+  // Authoritative replay confirmation -> CONFIRMED
+  const confirmedFlush = await flushCausalSyncOutbox(failedFlush.outbox, async () => ({ status: 'confirmed', event_seq: '10' }));
+  assert.equal(confirmedFlush.confirmed, 1);
+  assert.equal(confirmedFlush.failed, 0);
+  assert.equal(confirmedFlush.outbox.entries[0].status, 'CONFIRMED');
+  assert.equal(confirmedFlush.outbox.entries[0].lastError, null);
 });
 
 test('E2E 3: Living civilization bridge synthesizes emergent cascade signals and rival events with zero unauthorized balance mutation', () => {

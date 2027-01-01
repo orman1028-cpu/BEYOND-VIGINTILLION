@@ -16,10 +16,20 @@ import type {
   ExecutiveTraits,
   GameState,
   OrganizationState,
+  PlayerAvatarRef,
+  PlayerAvatarUploadStatus,
   PlayerProfile,
   RiskAppetite,
   SectorId,
 } from './types';
+import {
+  PLAYER_DEFAULT_PORTRAIT_PATH,
+  PLAYER_PROFILE_LIMITS,
+  clampAvatarCrop,
+  createDefaultPlayerAvatarRef,
+  isNpcPortraitPath,
+  sanitizeExpertiseTags,
+} from '../lib/playerProfileSync';
 
 export interface OrganizationRole {
   id: string;
@@ -235,6 +245,17 @@ export function createInitialPlayerProfile(now = Date.now()): PlayerProfile {
     emblem: 'crown',
     createdAt: now,
     updatedAt: now,
+    avatarRef: createDefaultPlayerAvatarRef(now),
+    customHeadline: '',
+    motto: '',
+    location: '',
+    expertiseTags: [],
+    profileVisibility: 'private',
+    leaderboardOptIn: false,
+    companyPublicName: '',
+    profileVersion: 1,
+    lastSyncedRevision: 0,
+    profileUpdatedOffline: false,
   };
 }
 
@@ -255,20 +276,83 @@ export function createInitialOrganizationState(): OrganizationState {
 export function normalizePlayerProfile(value: unknown, fallbackCreatedAt = Date.now()): PlayerProfile {
   const raw = typeof value === 'object' && value !== null ? value as Record<string, unknown> : {};
   const allowedEmblems = new Set(['crown', 'landmark', 'shield', 'globe', 'star', 'briefcase', 'signature_crest']);
-  const displayName = typeof raw.displayName === 'string' ? raw.displayName.trim().slice(0, 36) : '';
+  const displayName = typeof raw.displayName === 'string'
+    ? raw.displayName.trim().slice(0, PLAYER_PROFILE_LIMITS.displayNameMax)
+    : '';
   const biography = typeof raw.biography === 'string'
-    ? raw.biography.trim().slice(0, 180)
+    ? raw.biography.trim().slice(0, PLAYER_PROFILE_LIMITS.biographyMax)
     : 'Founder and strategic owner of the Beyond Vigintillion enterprise.';
   const title = typeof raw.title === 'string' && PLAYER_PROFILE_TITLES.includes(raw.title as typeof PLAYER_PROFILE_TITLES[number])
     ? raw.title
     : 'Founder & Chairperson';
+  const createdAt = Number.isFinite(Number(raw.createdAt)) && Number(raw.createdAt) > 0 ? Number(raw.createdAt) : fallbackCreatedAt;
+  const updatedAt = Number.isFinite(Number(raw.updatedAt)) && Number(raw.updatedAt) > 0 ? Number(raw.updatedAt) : fallbackCreatedAt;
+
+  const rawAvatar = typeof raw.avatarRef === 'object' && raw.avatarRef !== null
+    ? raw.avatarRef as Record<string, unknown>
+    : null;
+  const avatarKind = rawAvatar?.kind === 'custom' && typeof rawAvatar.mediaId === 'string' && rawAvatar.mediaId.trim()
+    ? 'custom'
+    : 'default';
+  const rawAssetPath = typeof rawAvatar?.assetPath === 'string' && rawAvatar.assetPath.trim() && !isNpcPortraitPath(rawAvatar.assetPath)
+    ? rawAvatar.assetPath.trim()
+    : PLAYER_DEFAULT_PORTRAIT_PATH;
+  const uploadStatus: PlayerAvatarUploadStatus =
+    rawAvatar?.uploadStatus === 'local_only' ||
+    rawAvatar?.uploadStatus === 'pending_upload' ||
+    rawAvatar?.uploadStatus === 'uploaded' ||
+    rawAvatar?.uploadStatus === 'error'
+      ? rawAvatar.uploadStatus
+      : 'local_only';
+
+  const avatarRef: PlayerAvatarRef = avatarKind === 'custom'
+    ? {
+        kind: 'custom' as const,
+        assetPath: rawAssetPath,
+        mediaId: String(rawAvatar!.mediaId).trim().slice(0, 128),
+        crop: clampAvatarCrop(rawAvatar?.crop as { x?: number; y?: number; zoom?: number }),
+        mimeType: typeof rawAvatar?.mimeType === 'string' ? rawAvatar.mimeType : 'image/png',
+        width: typeof rawAvatar?.width === 'number' && Number.isFinite(rawAvatar.width) ? Math.max(1, Math.floor(rawAvatar.width)) : undefined,
+        height: typeof rawAvatar?.height === 'number' && Number.isFinite(rawAvatar.height) ? Math.max(1, Math.floor(rawAvatar.height)) : undefined,
+        sizeBytes: typeof rawAvatar?.sizeBytes === 'number' && Number.isFinite(rawAvatar.sizeBytes) ? Math.max(1, Math.floor(rawAvatar.sizeBytes)) : undefined,
+        updatedAt: typeof rawAvatar?.updatedAt === 'number' && Number.isFinite(rawAvatar.updatedAt) ? Math.floor(rawAvatar.updatedAt) : updatedAt,
+        uploadStatus,
+      }
+    : {
+        kind: 'default' as const,
+        assetPath: PLAYER_DEFAULT_PORTRAIT_PATH,
+        mediaId: null,
+        crop: clampAvatarCrop(rawAvatar?.crop as { x?: number; y?: number; zoom?: number }),
+        mimeType: 'image/png',
+        updatedAt: typeof rawAvatar?.updatedAt === 'number' && Number.isFinite(rawAvatar.updatedAt) ? Math.floor(rawAvatar.updatedAt) : updatedAt,
+        uploadStatus: 'local_only' as const,
+      };
+
+  const profileVersion = typeof raw.profileVersion === 'number' && Number.isFinite(raw.profileVersion) && raw.profileVersion >= 1
+    ? Math.floor(raw.profileVersion)
+    : 1;
+  const lastSyncedRevision = typeof raw.lastSyncedRevision === 'number' && Number.isFinite(raw.lastSyncedRevision) && raw.lastSyncedRevision >= 0
+    ? Math.floor(raw.lastSyncedRevision)
+    : 0;
+
   return {
     displayName: displayName || 'Founder',
     title,
     biography,
     emblem: typeof raw.emblem === 'string' && allowedEmblems.has(raw.emblem) ? raw.emblem : 'crown',
-    createdAt: Number.isFinite(Number(raw.createdAt)) && Number(raw.createdAt) > 0 ? Number(raw.createdAt) : fallbackCreatedAt,
-    updatedAt: Number.isFinite(Number(raw.updatedAt)) && Number(raw.updatedAt) > 0 ? Number(raw.updatedAt) : fallbackCreatedAt,
+    createdAt,
+    updatedAt,
+    avatarRef,
+    customHeadline: typeof raw.customHeadline === 'string' ? raw.customHeadline.trim().slice(0, PLAYER_PROFILE_LIMITS.customHeadlineMax) : '',
+    motto: typeof raw.motto === 'string' ? raw.motto.trim().slice(0, PLAYER_PROFILE_LIMITS.mottoMax) : '',
+    location: typeof raw.location === 'string' ? raw.location.trim().slice(0, PLAYER_PROFILE_LIMITS.locationMax) : '',
+    expertiseTags: sanitizeExpertiseTags(raw.expertiseTags),
+    profileVisibility: raw.profileVisibility === 'public' ? 'public' : 'private',
+    leaderboardOptIn: raw.leaderboardOptIn === true,
+    companyPublicName: typeof raw.companyPublicName === 'string' ? raw.companyPublicName.trim().slice(0, PLAYER_PROFILE_LIMITS.companyPublicNameMax) : '',
+    profileVersion,
+    lastSyncedRevision,
+    profileUpdatedOffline: raw.profileUpdatedOffline === true,
   };
 }
 
@@ -1307,7 +1391,23 @@ export function resetOrganizationForAscension(
 
 export function updatePlayerProfile(
   state: GameState,
-  patch: Partial<Pick<PlayerProfile, 'displayName' | 'biography' | 'emblem' | 'title'>>,
+  patch: Partial<
+    Pick<
+      PlayerProfile,
+      | 'displayName'
+      | 'biography'
+      | 'emblem'
+      | 'title'
+      | 'avatarRef'
+      | 'customHeadline'
+      | 'motto'
+      | 'location'
+      | 'expertiseTags'
+      | 'profileVisibility'
+      | 'leaderboardOptIn'
+      | 'companyPublicName'
+    >
+  >,
   now = Date.now()
 ): GameState {
   const current = normalizePlayerProfile(state.playerProfile, state.createdAt);
@@ -1315,10 +1415,14 @@ export function updatePlayerProfile(
   const safeTitle = getAvailablePlayerTitles(state).includes(requestedTitle)
     ? requestedTitle
     : 'Founder & Chairperson';
+  const nextVersion = Math.max(1, current.profileVersion ?? 1) + 1;
   const next = normalizePlayerProfile({
     ...current,
     ...patch,
     title: safeTitle,
+    profileVersion: nextVersion,
+    lastSyncedRevision: current.lastSyncedRevision ?? 0,
+    profileUpdatedOffline: true,
     updatedAt: now,
   }, state.createdAt);
   return { ...state, playerProfile: next };

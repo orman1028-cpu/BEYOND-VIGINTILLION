@@ -38,10 +38,17 @@ test('buildCsvDocument builds header and CRLF-delimited rows', () => {
   );
 });
 
-test('personalProfileSchema validates length and trims whitespace', () => {
+test('personalProfileSchema validates v2 limits and trims whitespace', () => {
   const ok = personalProfileSchema.safeParse({
     displayName: '  Arman  ',
-    biography: 'Operations lead building toward ownership.',
+    biography: 'x'.repeat(1200),
+    customHeadline: 'Operations strategist',
+    motto: 'Build deterministically.',
+    location: 'Jakarta',
+    expertiseTags: ['Logistics', 'Finance'],
+    profileVisibility: 'private',
+    leaderboardOptIn: false,
+    companyPublicName: 'Meridian Holdings',
   });
   assert.equal(ok.success, true);
   if (ok.success) {
@@ -51,16 +58,36 @@ test('personalProfileSchema validates length and trims whitespace', () => {
   const tooShort = personalProfileSchema.safeParse({ displayName: 'A', biography: '' });
   assert.equal(tooShort.success, false);
 
+  const tooLongName = personalProfileSchema.safeParse({
+    displayName: 'A'.repeat(49),
+    biography: '',
+  });
+  assert.equal(tooLongName.success, false);
+
   const tooLongBio = personalProfileSchema.safeParse({
     displayName: 'Arman',
-    biography: 'x'.repeat(181),
+    biography: 'x'.repeat(1201),
   });
   assert.equal(tooLongBio.success, false);
+
+  const tooLongHeadline = personalProfileSchema.safeParse({
+    displayName: 'Arman',
+    biography: '',
+    customHeadline: 'h'.repeat(101),
+  });
+  assert.equal(tooLongHeadline.success, false);
+
+  const tooLongMotto = personalProfileSchema.safeParse({
+    displayName: 'Arman',
+    biography: '',
+    motto: 'm'.repeat(121),
+  });
+  assert.equal(tooLongMotto.success, false);
 });
 
 test('executiveProfileSchema restricts emblems and trims display name', () => {
   const ok = executiveProfileSchema.safeParse({
-    displayName: 'Founder',
+    displayName: 'Elena Vance',
     title: 'Founder & Chairperson',
     biography: 'Global holding strategist.',
     emblem: 'crown',
@@ -68,7 +95,7 @@ test('executiveProfileSchema restricts emblems and trims display name', () => {
   assert.equal(ok.success, true);
 
   const badEmblem = executiveProfileSchema.safeParse({
-    displayName: 'Founder',
+    displayName: 'Elena Vance',
     title: 'Founder & Chairperson',
     biography: '',
     emblem: 'invalid-icon',

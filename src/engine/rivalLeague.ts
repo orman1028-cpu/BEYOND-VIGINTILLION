@@ -1136,8 +1136,8 @@ export function buildLeaderboardEntries(
   const playerComponents = getPlayerEmpireScore(playerState, economy);
   const playerEntries: LeaderboardEntry[] = economy.totalBusinessesOwned > 0 ? [{
     id: 'local-player',
-    name: playerState.playerProfile?.displayName?.trim() || 'Your Company',
-    subtitle: playerState.playerProfile?.title || 'Founder & Chairperson · Local company',
+    name: playerState.playerProfile?.companyPublicName?.trim() || 'Independent Enterprise',
+    subtitle: playerState.playerProfile?.title || 'Local enterprise',
     kind: 'player' as const,
     rank: 0,
     score: scoreForCategory(playerComponents, category),

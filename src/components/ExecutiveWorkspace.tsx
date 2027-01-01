@@ -79,19 +79,12 @@ import type { OrganizationRouteSection, ProfileRouteSection } from '../navigatio
 import { getWorldTimeSnapshot } from '../engine/worldTime';
 import { getTalentTierDefinition } from '../engine/talent';
 import { formatDuration, formatMoney, formatUsd } from '../utils/format';
-import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
-import {
-  executiveProfileSchema,
-  personalProfileSchema,
-  type ExecutiveProfileFormValues,
-  type PersonalProfileFormValues,
-} from '../engine/validation/profileSchemas';
 import { StatusLED } from './ui/StatusLED';
 import { LuxuryButton } from './ui/LuxuryButton';
 import { LuxuryGlassCard } from './ui/LuxuryGlassCard';
-
-const DEFAULT_FOUNDER_BIOGRAPHY = 'Founder and strategic owner of the Beyond Vigintillion enterprise.';
+import { PlayerAvatar } from './PlayerAvatar';
+import { PlayerIdentityEditor } from './PlayerIdentityEditor';
+import { resolvePlayerUiDisplayName } from '../lib/playerProfileSync';
 
 interface WorkspaceProps {
   state: GameState;
@@ -442,53 +435,8 @@ export function PersonalProfileView({
   const achievementMastery = getAchievementProfileMastery(state.achievements);
   const bankAccountCount = state.banking?.accounts.length ?? 0;
 
-  const untouchedFounderName = profile.displayName === 'Founder' && profile.updatedAt <= profile.createdAt;
-  const defaultDisplayName = untouchedFounderName ? 'Player' : profile.displayName;
-  const defaultBiography = profile.biography === DEFAULT_FOUNDER_BIOGRAPHY && profile.updatedAt <= profile.createdAt
-    ? ''
-    : profile.biography;
-  const [saveStatus, setSaveStatus] = useState<'idle' | 'saved' | 'failed'>('idle');
-  const safeDefaultEmblem = (EMBLEMS.some((item) => item.id === profile.emblem)
-    ? profile.emblem
-    : 'crown') as ExecutiveProfileFormValues['emblem'];
-  const [selectedEmblem, setSelectedEmblem] = useState<ExecutiveProfileFormValues['emblem']>(safeDefaultEmblem);
-
-  const {
-    register: registerPersonal,
-    handleSubmit: handlePersonalSubmit,
-    reset: resetPersonal,
-    watch: watchPersonal,
-    formState: { errors: personalErrors, isDirty: isPersonalDirty, isSubmitting: isPersonalSubmitting },
-  } = useForm<PersonalProfileFormValues>({
-    resolver: zodResolver(personalProfileSchema),
-    mode: 'onBlur',
-    reValidateMode: 'onChange',
-    defaultValues: {
-      displayName: defaultDisplayName,
-      biography: defaultBiography,
-    },
-  });
-
-  const watchedPersonalName = watchPersonal('displayName');
-  const watchedPersonalBio = watchPersonal('biography') ?? '';
-  const isEmblemDirty = selectedEmblem !== safeDefaultEmblem;
-  const hasUnsavedIdentityChanges = isPersonalDirty || isEmblemDirty;
-
-  // Guard reset so 1Hz world ticks or background updates never discard unsaved user typing.
-  useEffect(() => {
-    if (!isPersonalDirty) {
-      resetPersonal({
-        displayName: defaultDisplayName,
-        biography: defaultBiography,
-      });
-    }
-  }, [defaultDisplayName, defaultBiography, isPersonalDirty, resetPersonal]);
-
-  useEffect(() => {
-    setSelectedEmblem(safeDefaultEmblem);
-  }, [safeDefaultEmblem]);
-
-  const EmblemIcon = EMBLEMS.find((item) => item.id === selectedEmblem)?.icon ?? UserRound;
+  const uiDisplayName = resolvePlayerUiDisplayName(profile);
+  const [hasUnsavedIdentityChanges, setHasUnsavedIdentityChanges] = useState(false);
 
   const isAscendedAlumni = career.status === 'RESIGNED' && !capital.hasAnyBusiness && state.prestigeCount > 0;
   const statusLabel = career.status === 'ACTIVE'
@@ -506,29 +454,6 @@ export function PersonalProfileView({
     : career.status === 'OFFER_PENDING'
       ? 'warning'
       : 'neutral';
-
-  const saveIdentity = handlePersonalSubmit((values) => {
-    const trimmedName = values.displayName.trim();
-    const resolvedDisplayName =
-      untouchedFounderName && trimmedName === 'Player'
-        ? profile.displayName
-        : trimmedName;
-    const saved = onSaveState(updatePlayerProfile(state, {
-      displayName: resolvedDisplayName,
-      biography: values.biography,
-      title: profile.title,
-      emblem: selectedEmblem,
-    }));
-    if (saved) {
-      resetPersonal({
-        displayName: resolvedDisplayName === 'Founder' && untouchedFounderName ? 'Player' : resolvedDisplayName,
-        biography: values.biography,
-      });
-      setSaveStatus('saved');
-    } else {
-      setSaveStatus('failed');
-    }
-  });
 
   const performanceIndexPct = meritRating.ratedShifts > 0
     ? Math.max(0, Math.min(100, (meritRating.avgPointsPerShift / 80) * 100))
@@ -641,9 +566,11 @@ export function PersonalProfileView({
         />
         <div className="relative flex flex-col gap-3.5 lg:flex-row lg:items-center lg:justify-between lg:gap-4">
           <div className="flex min-w-0 items-start gap-3 sm:items-center sm:gap-3.5">
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center border border-[var(--border-gold)] bg-[var(--bg-inset)] text-[var(--accent-gold-soft)] sm:h-16 sm:w-16">
-              <EmblemIcon className="h-6 w-6 sm:h-8 sm:w-8" strokeWidth={1.35} aria-hidden="true" />
-            </div>
+            <PlayerAvatar
+              avatarRef={profile.avatarRef}
+              alt={`${uiDisplayName} portrait`}
+              sizeClass="h-12 w-12 sm:h-16 sm:w-16"
+            />
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[10px] uppercase tracking-[0.16em] text-[var(--text-muted)]">
                 <span>{profileNavigationLabel}</span>
@@ -660,8 +587,11 @@ export function PersonalProfileView({
                 className="mt-1 truncate text-xl font-light tracking-[0.03em] text-[var(--accent-champagne)] sm:text-2xl"
                 style={{ fontFamily: 'var(--font-sans)', fontWeight: 300 }}
               >
-                {watchedPersonalName || defaultDisplayName}
+                {uiDisplayName}
               </h1>
+              {profile.customHeadline && (
+                <p className="mt-0.5 truncate text-xs text-[var(--accent-gold-soft)]">{profile.customHeadline}</p>
+              )}
               <p className="mt-0.5 text-xs leading-snug text-[var(--text-secondary)] sm:truncate">
                 {career.status === 'ACTIVE'
                   ? `${position.title} · Grade ${career.level} · ${position.department} at TWENTY 8${career.employeeId ? ` · ID ${career.employeeId}` : ''}`
@@ -671,6 +601,9 @@ export function PersonalProfileView({
                       ? 'TWENTY 8 employment appointment ready for signature'
                       : `Independent personal dossier · Banking, Freelance & Wealth accumulation${career.employeeId ? ` · Former ID ${career.employeeId}` : ''}`}
               </p>
+              {profile.motto && (
+                <p className="mt-0.5 truncate text-[11px] italic text-[var(--text-muted)]">&ldquo;{profile.motto}&rdquo;</p>
+              )}
             </div>
           </div>
 
@@ -1096,118 +1029,14 @@ export function PersonalProfileView({
       {activeTab === 'identity' && (
         <div className="grid gap-4 lg:grid-cols-2">
           <section className={panelClass + ' p-4 sm:p-5'}>
-            <form onSubmit={saveIdentity} noValidate className="space-y-3.5">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <UserRound className="h-4 w-4 shrink-0 text-[var(--accent-gold)]" aria-hidden="true" />
-                  <h2 className="text-sm font-semibold text-[var(--accent-champagne)]">Personal identity</h2>
-                </div>
-                {hasUnsavedIdentityChanges && (
-                  <span className="text-[10px] font-medium uppercase tracking-[0.14em] text-[var(--led-warning)]">
-                    Unsaved changes
-                  </span>
-                )}
-              </div>
-              <div className="space-y-1">
-                <label className="text-[10px] uppercase tracking-wider text-[var(--text-muted)]" htmlFor="bv-personal-name">Display name</label>
-                <input
-                  id="bv-personal-name"
-                  maxLength={36}
-                  aria-invalid={Boolean(personalErrors.displayName)}
-                  aria-describedby={personalErrors.displayName ? 'bv-personal-name-err' : undefined}
-                  {...registerPersonal('displayName', { onChange: () => setSaveStatus('idle') })}
-                  className={`min-h-10 w-full border bg-[var(--bg-inset)] px-3 text-sm text-[var(--text-primary)] outline-none transition-colors ${
-                    personalErrors.displayName
-                      ? 'border-[var(--led-critical)] focus:border-[var(--led-critical)]'
-                      : 'border-[var(--border-default)] focus:border-[var(--border-gold)]'
-                  }`}
-                  placeholder="Enter your name"
-                />
-                {personalErrors.displayName && (
-                  <p id="bv-personal-name-err" role="alert" className="text-[10px] text-[var(--led-critical)]">
-                    {personalErrors.displayName.message}
-                  </p>
-                )}
-              </div>
-              <div className="space-y-1">
-                <label className="text-[10px] uppercase tracking-wider text-[var(--text-muted)]" htmlFor="bv-personal-bio">About me</label>
-                <textarea
-                  id="bv-personal-bio"
-                  rows={2}
-                  maxLength={180}
-                  aria-invalid={Boolean(personalErrors.biography)}
-                  aria-describedby={personalErrors.biography ? 'bv-personal-bio-err' : undefined}
-                  {...registerPersonal('biography', { onChange: () => setSaveStatus('idle') })}
-                  className={`w-full resize-y border bg-[var(--bg-inset)] px-3 py-2 text-xs leading-relaxed text-[var(--text-primary)] outline-none transition-colors ${
-                    personalErrors.biography
-                      ? 'border-[var(--led-critical)] focus:border-[var(--led-critical)]'
-                      : 'border-[var(--border-default)] focus:border-[var(--border-gold)]'
-                  }`}
-                  placeholder="Write a short personal description (carries into your Executive Profile)"
-                />
-                <div className="flex items-center justify-between gap-2">
-                  {personalErrors.biography ? (
-                    <p id="bv-personal-bio-err" role="alert" className="text-[10px] text-[var(--led-critical)]">
-                      {personalErrors.biography.message}
-                    </p>
-                  ) : (
-                    <span className="text-[10px] text-[var(--text-muted)]">Carries forward when you become an Executive</span>
-                  )}
-                  <div className="shrink-0 text-right font-mono text-[10px] tabular-nums text-[var(--text-muted)]">{watchedPersonalBio.length}/180</div>
-                </div>
-              </div>
-              <div className="space-y-1.5">
-                <div className="text-[10px] uppercase tracking-wider text-[var(--text-muted)]">Personal crest emblem</div>
-                <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-4">
-                  {EMBLEMS.map((item) => {
-                    const Icon = item.icon;
-                    const active = selectedEmblem === item.id;
-                    return (
-                      <button
-                        key={item.id}
-                        type="button"
-                        aria-pressed={active}
-                        onClick={() => {
-                          setSelectedEmblem(item.id);
-                          setSaveStatus('idle');
-                        }}
-                        className={
-                          'flex min-h-12 cursor-pointer flex-col items-center justify-center gap-1 border px-2 py-1.5 transition-colors ' +
-                          (active
-                            ? 'border-[var(--border-gold)] bg-[var(--nav-active-bg)] text-[var(--accent-gold-bright)]'
-                            : 'border-[var(--border-subtle)] bg-[var(--bg-inset)] text-[var(--text-muted)] hover:border-[var(--border-default)] hover:text-[var(--text-primary)]')
-                        }
-                      >
-                        <Icon className="h-4 w-4" aria-hidden="true" />
-                        <span className="truncate text-[10px]">{item.label}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-              <div className="flex flex-col gap-2.5 border-t border-[var(--border-subtle)] pt-3 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
-                <span className="text-[10px] text-[var(--text-muted)]">Stored locally in this save.</span>
-                <LuxuryButton
-                  type="submit"
-                  variant="gold"
-                  size="md"
-                  className="w-full sm:w-auto"
-                  disabled={isPersonalSubmitting}
-                >
-                  {saveStatus === 'saved' && !hasUnsavedIdentityChanges ? 'Saved' : saveStatus === 'failed' ? 'Retry Save' : 'Save profile'}
-                </LuxuryButton>
-              </div>
-              {saveStatus === 'saved' && !hasUnsavedIdentityChanges && (
-                <p role="status" className="text-[11px] font-medium text-[var(--led-operational)]">
-                  Personal profile saved.
-                </p>
-              )}
-              {saveStatus === 'failed' && (
-                <p role="alert" className="text-[11px] font-medium text-[var(--led-critical)]">
-                  Could not save personal details. Check browser storage and retry.
-                </p>
-              )}
-            </form>
+            <PlayerIdentityEditor
+              mode="personal"
+              state={state}
+              profile={profile}
+              emblems={EMBLEMS}
+              onSaveState={onSaveState}
+              onDirtyChange={setHasUnsavedIdentityChanges}
+            />
           </section>
 
           <section className={panelClass + ' space-y-4 p-4 sm:p-5'}>
@@ -1276,53 +1105,14 @@ export function ExecutiveProfileView({
   const availableGiftValueUsd = getAvailableFounderGiftValue(state.founderGifts);
   const unreadMailCount = getUnreadExecutiveMessageCount(state.executiveInbox);
   const bankAccountCount = state.banking?.accounts.length ?? 0;
-  const [saveStatus, setSaveStatus] = useState<'idle' | 'saved' | 'failed'>('idle');
+  const [isExecDirty, setIsExecDirty] = useState(false);
   const [localSection, setLocalSection] = useState<ProfileRouteSection>('overview');
   const activeTab = activeProfileSection ?? localSection;
   const setActiveTab = (section: ProfileRouteSection) => {
     setLocalSection(section);
     onProfileSectionChange?.(section);
   };
-
-  const safeDefaultEmblem = (EMBLEMS.some((item) => item.id === profile.emblem)
-    ? profile.emblem
-    : 'crown') as ExecutiveProfileFormValues['emblem'];
-
-  const {
-    register: registerExec,
-    handleSubmit: handleExecSubmit,
-    reset: resetExec,
-    setValue: setExecValue,
-    watch: watchExec,
-    formState: { errors: execErrors, isDirty: isExecDirty, isSubmitting: isExecSubmitting },
-  } = useForm<ExecutiveProfileFormValues>({
-    resolver: zodResolver(executiveProfileSchema),
-    mode: 'onBlur',
-    reValidateMode: 'onChange',
-    defaultValues: {
-      displayName: profile.displayName,
-      title: profile.title,
-      biography: profile.biography,
-      emblem: safeDefaultEmblem,
-    },
-  });
-
-  const executiveTitle = watchExec('title');
-  const emblem = watchExec('emblem');
-  const watchedExecBio = watchExec('biography') ?? '';
-  const EmblemIcon = EMBLEMS.find((item) => item.id === emblem)?.icon ?? Crown;
-
-  // Guard reset so simulation ticks do not wipe unsaved edits in the Identity form.
-  useEffect(() => {
-    if (!isExecDirty) {
-      resetExec({
-        displayName: profile.displayName,
-        title: profile.title,
-        biography: profile.biography,
-        emblem: safeDefaultEmblem,
-      });
-    }
-  }, [profile.displayName, profile.biography, profile.title, safeDefaultEmblem, isExecDirty, resetExec]);
+  const uiExecDisplayName = resolvePlayerUiDisplayName(profile);
 
   const achievementMastery = getAchievementProfileMastery(state.achievements);
   const unlockedAwards = [...new Set(state.achievements)]
@@ -1358,21 +1148,6 @@ export function ExecutiveProfileView({
   const title = profile.title;
   const executiveStatus = appointedCeo ? 'Group CEO appointed' : 'Acting as Group CEO';
 
-  const handleSave = handleExecSubmit((values) => {
-    const safeTitle = availableTitles.includes(values.title) ? values.title : 'Founder & Chairperson';
-    const nextValues: ExecutiveProfileFormValues = {
-      ...values,
-      title: safeTitle,
-    };
-    const persisted = onSaveState(updatePlayerProfile(state, nextValues));
-    if (persisted) {
-      resetExec(nextValues);
-      setSaveStatus('saved');
-    } else {
-      setSaveStatus('failed');
-    }
-  });
-
   const executiveTabs: Array<{ id: ProfileRouteSection; label: string; icon: typeof Crown }> = [
     { id: 'overview', label: 'Command', icon: Crown },
     { id: 'progression', label: 'Standing & Lineage', icon: BarChart3 },
@@ -1406,9 +1181,11 @@ export function ExecutiveProfileView({
         />
         <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex min-w-0 items-center gap-4">
-            <div className="flex h-14 w-14 shrink-0 items-center justify-center border border-[#D4AF37]/45 bg-[var(--bg-inset)] text-[var(--accent-gold-soft)] sm:h-16 sm:w-16">
-              <EmblemIcon className="h-7 w-7 sm:h-8 sm:w-8" strokeWidth={1.3} aria-hidden="true" />
-            </div>
+            <PlayerAvatar
+              avatarRef={profile.avatarRef}
+              alt={`${uiExecDisplayName} portrait`}
+              sizeClass="h-14 w-14 sm:h-16 sm:w-16"
+            />
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[10px] uppercase tracking-[0.16em] text-[var(--text-muted)]">
                 <span className="font-medium text-[var(--accent-gold-bright)]">{title}</span>
@@ -1420,10 +1197,16 @@ export function ExecutiveProfileView({
                 <span className="font-mono tabular-nums text-[var(--text-secondary)]">{formatDuration(Math.floor(state.totalPlaySeconds))}</span>
               </div>
               <h1 className="mt-1 truncate text-xl font-semibold tracking-[0.04em] text-[var(--accent-champagne)] sm:text-2xl" style={{ fontFamily: 'var(--font-display)' }}>
-                {profile.displayName}
+                {uiExecDisplayName}
               </h1>
+              {profile.customHeadline && (
+                <p className="mt-0.5 truncate text-xs text-[var(--accent-gold-soft)]">{profile.customHeadline}</p>
+              )}
               {profile.biography && (
                 <p className="mt-0.5 truncate text-xs text-[var(--text-secondary)]">{profile.biography}</p>
+              )}
+              {profile.motto && (
+                <p className="mt-0.5 truncate text-[11px] italic text-[var(--text-muted)]">&ldquo;{profile.motto}&rdquo;</p>
               )}
             </div>
           </div>
@@ -1736,119 +1519,15 @@ export function ExecutiveProfileView({
       {activeTab === 'identity' && (
         <div className="grid grid-cols-1 gap-4 xl:grid-cols-[1.05fr_0.95fr]">
           <section className={panelClass + ' p-4 sm:p-5'}>
-            <form onSubmit={handleSave} noValidate className="space-y-4">
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <UserRound className="h-4 w-4 text-[var(--accent-gold)]" aria-hidden="true" />
-                  <h2 className="text-sm font-semibold text-[var(--accent-champagne)]">Executive identity</h2>
-                </div>
-                {isExecDirty && (
-                  <span className="text-[10px] font-medium uppercase tracking-[0.14em] text-[#E8C875]">
-                    Unsaved changes
-                  </span>
-                )}
-              </div>
-              <div className="grid gap-3 sm:grid-cols-2">
-                <div className="space-y-1.5">
-                  <label className="text-[10px] uppercase tracking-wider text-[var(--text-muted)]" htmlFor="bv-player-name">Display name</label>
-                  <input
-                    id="bv-player-name"
-                    maxLength={36}
-                    aria-invalid={Boolean(execErrors.displayName)}
-                    aria-describedby={execErrors.displayName ? 'bv-player-name-err' : undefined}
-                    {...registerExec('displayName', { onChange: () => setSaveStatus('idle') })}
-                    className={`min-h-11 w-full border bg-[var(--bg-inset)] px-3 text-sm text-[var(--text-primary)] outline-none transition-colors ${
-                      execErrors.displayName ? 'border-[#FFFFFF]/80 focus:border-[#FFFFFF]' : 'border-[var(--border-default)] focus:border-[var(--border-gold)]'
-                    }`}
-                    placeholder="Enter your executive name"
-                  />
-                  {execErrors.displayName && (
-                    <p id="bv-player-name-err" role="alert" className="text-[10px] text-[#FFFFFF]">
-                      {execErrors.displayName.message}
-                    </p>
-                  )}
-                </div>
-                <div className="space-y-1.5">
-                  <label className="text-[10px] uppercase tracking-wider text-[var(--text-muted)]" htmlFor="bv-player-title">Executive title</label>
-                  <PremiumSelect
-                    id="bv-player-title"
-                    value={executiveTitle}
-                    onChange={(nextValue) => {
-                      setExecValue('title', nextValue, { shouldDirty: true, shouldValidate: true });
-                      setSaveStatus('idle');
-                    }}
-                    options={availableTitles.map((item) => ({ value: item, label: item }))}
-                    title="Executive title"
-                    ariaLabel="Executive title"
-                  />
-                  {execErrors.title && (
-                    <p role="alert" className="text-[10px] text-[#FFFFFF]">{execErrors.title.message}</p>
-                  )}
-                </div>
-              </div>
-              <div className="space-y-1.5">
-                <label className="text-[10px] uppercase tracking-wider text-[var(--text-muted)]" htmlFor="bv-player-bio">Biography</label>
-                <textarea
-                  id="bv-player-bio"
-                  rows={2}
-                  maxLength={180}
-                  aria-invalid={Boolean(execErrors.biography)}
-                  aria-describedby={execErrors.biography ? 'bv-player-bio-err' : undefined}
-                  {...registerExec('biography', { onChange: () => setSaveStatus('idle') })}
-                  className={`w-full resize-y border bg-[var(--bg-inset)] px-3 py-2 text-xs leading-relaxed text-[var(--text-primary)] outline-none transition-colors ${
-                    execErrors.biography ? 'border-[#FFFFFF]/80 focus:border-[#FFFFFF]' : 'border-[var(--border-default)] focus:border-[var(--border-gold)]'
-                  }`}
-                  placeholder="Describe your leadership vision"
-                />
-                <div className="flex items-center justify-between gap-2">
-                  {execErrors.biography ? (
-                    <p id="bv-player-bio-err" role="alert" className="text-[10px] text-[#FFFFFF]">
-                      {execErrors.biography.message}
-                    </p>
-                  ) : (
-                    <span className="text-[10px] text-[var(--text-muted)]">Titles unlock via Prestige cycles, Omega milestones, and Achievements.</span>
-                  )}
-                  <div className="text-right font-mono text-[9px] tabular-nums text-[var(--text-muted)]">{watchedExecBio.length}/180</div>
-                </div>
-              </div>
-              <div className="space-y-1.5">
-                <div className="text-[10px] uppercase tracking-wider text-[var(--text-muted)]">Executive emblem</div>
-                <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
-                  {EMBLEMS.map((item) => {
-                    const Icon = item.icon;
-                    const active = emblem === item.id;
-                    return (
-                      <button
-                        key={item.id}
-                        type="button"
-                        aria-pressed={active}
-                        onClick={() => {
-                          setExecValue('emblem', item.id, { shouldDirty: true, shouldValidate: true });
-                          setSaveStatus('idle');
-                        }}
-                        className={'flex min-h-12 cursor-pointer flex-col items-center justify-center gap-1 border px-2 py-1.5 transition-colors ' + (active ? 'border-[var(--border-gold)] bg-[#D4AF37]/15 text-[var(--accent-gold-bright)]' : 'border-[var(--border-subtle)] text-[var(--text-muted)] hover:border-[var(--border-default)] hover:text-[var(--text-primary)]')}
-                      >
-                        <Icon className="h-4 w-4" aria-hidden="true" />
-                        <span className="text-[10px]">{item.label}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-              <div className="flex items-center justify-between gap-3 border-t border-[var(--border-subtle)] pt-3">
-                <span className="text-[10px] text-[var(--text-muted)]">Identity is stored in the game save.</span>
-                <LuxuryButton
-                  type="submit"
-                  variant="gold"
-                  size="md"
-                  disabled={isExecSubmitting}
-                >
-                  {saveStatus === 'saved' && !isExecDirty ? 'Saved' : saveStatus === 'failed' ? 'Retry Save' : 'Save identity'}
-                </LuxuryButton>
-              </div>
-              {saveStatus === 'saved' && !isExecDirty && <p role="status" className="text-[10px] text-[#E8C875]">Executive identity saved to this game.</p>}
-              {saveStatus === 'failed' && <p role="alert" className="text-[10px] text-[#FFFFFF]">The identity is active in this session but could not be saved. Retry after checking browser storage.</p>}
-            </form>
+            <PlayerIdentityEditor
+              mode="executive"
+              state={state}
+              profile={profile}
+              emblems={EMBLEMS}
+              availableTitles={availableTitles}
+              onSaveState={onSaveState}
+              onDirtyChange={setIsExecDirty}
+            />
           </section>
 
           <section className={panelClass + ' space-y-4 p-4 sm:p-5'}>
@@ -2262,13 +1941,15 @@ export function OrganizationView({
           {/* Unified Executive Summary Strip */}
           <section className="grid grid-cols-1 gap-2 lg:grid-cols-[1fr_1.15fr_1fr]">
             <div className="flex items-center gap-3 rounded-lg border border-[#D4AF37]/35 bg-[var(--bg-surface)] px-3.5 py-2.5 min-w-0">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-[#D4AF37]/40 bg-[#D4AF37]/10 text-[var(--accent-gold-bright)]">
-                <Crown className="h-4 w-4" aria-hidden="true" />
-              </div>
+              <PlayerAvatar
+                avatarRef={normalizePlayerProfile(state.playerProfile, state.createdAt).avatarRef}
+                alt="Owner portrait"
+                sizeClass="h-9 w-9"
+              />
               <div className="min-w-0">
                 <div className="text-[9px] uppercase tracking-[0.14em] text-[var(--accent-gold)]">Owner · Board Chair</div>
-                <div className="truncate text-sm font-semibold text-[var(--accent-champagne)]">{normalizePlayerProfile(state.playerProfile, state.createdAt).displayName}</div>
-                <div className="truncate text-[10px] text-[var(--text-muted)]">Founder &amp; final strategic authority</div>
+                <div className="truncate text-sm font-semibold text-[var(--accent-champagne)]">{resolvePlayerUiDisplayName(normalizePlayerProfile(state.playerProfile, state.createdAt))}</div>
+                <div className="truncate text-[10px] text-[var(--text-muted)]">Strategic authority</div>
               </div>
             </div>
 

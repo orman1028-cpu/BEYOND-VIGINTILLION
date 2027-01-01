@@ -1972,8 +1972,9 @@ export default function App({ initialLoadOverride }: AppProps) {
         { title: pendingTransaction.title, cashDelta: cashDelta.toString(), contextVersion: ctxVer },
         latestAudit.timestamp
       );
-      if (enq.ok && !enq.duplicate) {
+      if (enq.ok && !enq.duplicate && enq.entry) {
         saveCausalSyncOutbox(enq.outbox);
+        void getUnifiedLeaderboardController().enqueueDomainCommand(enq.entry);
       }
     }
 

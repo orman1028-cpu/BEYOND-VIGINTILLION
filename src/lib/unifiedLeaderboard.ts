@@ -76,6 +76,15 @@ import {
   type SyncCommandInput,
   type SyncDeviceInput,
 } from './supabaseSync';
+import {
+  toSupabaseSyncCommand,
+  type CausalSyncOutboxEntry,
+} from '../engine/causal/syncOutboxBridge';
+import {
+  markLegacyCausalOutboxMigrated,
+  readLegacyCausalOutboxForMigration,
+} from '../engine/causal/offlineCausalStore';
+import type { PlayerProfileSyncTransport } from './playerProfileSync';
 
 export type UnifiedEntryProvenance =
   | 'local-live'
@@ -147,11 +156,23 @@ export interface UnifiedLeaderboardSyncSnapshot {
   projectionHistory: LeaderboardProjectionRecord[];
   globalPage: GlobalLeaderboardPage | null;
   globalCacheSource: 'none' | 'remote' | 'durable-cache';
+  // v2 Domain Outbox & Storage Persistence readiness
+  deviceIdPersistent: boolean;
+  domainPendingCount: number;
+  domainSubmittedCount: number;
+  domainFailedCount: number;
+  domainConflictCount: number;
+  domainConfirmedCount: number;
+  domainAnonymousCount: number;
+  domainTotalCount: number;
+  profilePendingCount: number;
 }
 
 export interface UnifiedLeaderboardTransport {
   registerDevice(input: SyncDeviceInput): Promise<unknown>;
   sendCheckpointCommand(input: SyncCommandInput): Promise<unknown>;
+  /** Optional override for causal.* domain commands; defaults to sendCheckpointCommand. */
+  sendDomainCommand?(input: SyncCommandInput): Promise<unknown>;
   fetchGlobalPage(
     category: LeaderboardCategory,
     seasonId: string,
@@ -159,6 +180,8 @@ export interface UnifiedLeaderboardTransport {
   ): Promise<GlobalLeaderboardPage>;
   /** Optional seam for polling server-side processing receipts once backend exposes it. */
   fetchCommandReceipts?(commandIds: string[], ownerUserId: string): Promise<unknown[]>;
+  /** Optional typed seam for future player profile sync backend (no undeployed RPC bound). */
+  profileSync?: PlayerProfileSyncTransport;
 }
 
 export interface UnifiedLeaderboardControllerOptions {
@@ -467,6 +490,15 @@ export class UnifiedLeaderboardSyncController {
       projectionHistory: [],
       globalPage: null,
       globalCacheSource: 'none',
+      deviceIdPersistent: storageMode === 'indexeddb',
+      domainPendingCount: 0,
+      domainSubmittedCount: 0,
+      domainFailedCount: 0,
+      domainConflictCount: 0,
+      domainConfirmedCount: 0,
+      domainAnonymousCount: 0,
+      domainTotalCount: 0,
+      profilePendingCount: 0,
     };
   }
 
@@ -502,6 +534,7 @@ export class UnifiedLeaderboardSyncController {
       ...partial,
     };
     merged.storageDurable = merged.storageMode === 'indexeddb';
+    merged.deviceIdPersistent = merged.storageMode === 'indexeddb';
     merged.authenticated = merged.activeOwnerUserId !== null;
     merged.status = deriveSyncStatus({
       online: merged.online,
@@ -553,10 +586,14 @@ export class UnifiedLeaderboardSyncController {
 
     this.initPromise = (async () => {
       const store = await this.getStore();
-      const [syncState, projections, allOutbox] = await Promise.all([
+      await this.migrateLegacyCausalOutboxOnce(store);
+
+      const [syncState, projections, allOutbox, allDomainOutbox, allProfileOutbox] = await Promise.all([
         store.getSyncState(this.deviceId),
         store.listProjections(96),
         store.listOutbox(),
+        store.listDomainOutbox(),
+        store.listProfileOutbox(),
       ]);
 
       // Persist the canonical UUID device ID if store was fresh or held a legacy non-UUID value.
@@ -569,6 +606,7 @@ export class UnifiedLeaderboardSyncController {
         : null;
 
       const counts = countOutboxForOwner(allOutbox, this.activeOwnerUserId);
+      const domainCounts = countDomainOutboxForOwner(allDomainOutbox, this.activeOwnerUserId);
       const cachedPage = await store.getGlobalCache(
         `${this.seasonId}:${this.snapshot.activeCategory}`
       );
@@ -584,6 +622,7 @@ export class UnifiedLeaderboardSyncController {
         deviceId: this.deviceId,
         activeOwnerUserId: this.activeOwnerUserId,
         storageMode: store.mode,
+        deviceIdPersistent: store.mode === 'indexeddb',
         storageError: store.getLastStorageError(),
         online: this.isOnlineFn(),
         globalFeatureEnabled: this.resolveGlobalEnabled(),
@@ -609,6 +648,14 @@ export class UnifiedLeaderboardSyncController {
         lastErrorMessage: ownerState?.lastErrorMessage ?? syncState.lastErrorMessage,
         globalPage: hydratedGlobal,
         globalCacheSource: hydratedGlobal ? 'durable-cache' : 'none',
+        domainPendingCount: domainCounts.pending,
+        domainSubmittedCount: domainCounts.submitted,
+        domainFailedCount: domainCounts.failed,
+        domainConflictCount: domainCounts.conflict,
+        domainConfirmedCount: domainCounts.confirmed,
+        domainAnonymousCount: domainCounts.anonymous,
+        domainTotalCount: allDomainOutbox.length,
+        profilePendingCount: allProfileOutbox.filter((p) => p.status === 'PENDING_LOCAL' || p.status === 'FAILED').length,
       });
     })();
 
@@ -779,6 +826,7 @@ export class UnifiedLeaderboardSyncController {
             this.updateSnapshot({ globalFeatureEnabled: false });
           } else {
             if (this.activeOwnerUserId) {
+              await this.flushDomainOutboxInternal({ ignoreBackoff: currentOptions.ignoreBackoff });
               await this.flushOutboxInternal({ ignoreBackoff: currentOptions.ignoreBackoff });
               await this.pollSubmittedReceiptsInternal();
             }
@@ -818,20 +866,24 @@ export class UnifiedLeaderboardSyncController {
     projections: LeaderboardProjectionRecord[];
     allOutbox: LeaderboardOutboxEntry[];
   }> {
-    const [projections, allOutbox, syncState] = await Promise.all([
+    const [projections, allOutbox, allDomainOutbox, allProfileOutbox, syncState] = await Promise.all([
       store.listProjections(96),
       store.listOutbox(),
+      store.listDomainOutbox(),
+      store.listProfileOutbox(),
       store.getSyncState(this.deviceId),
     ]);
     const ownerState = this.activeOwnerUserId
       ? await store.getOwnerSyncState(this.activeOwnerUserId, this.deviceId)
       : null;
     const counts = countOutboxForOwner(allOutbox, this.activeOwnerUserId);
+    const domainCounts = countDomainOutboxForOwner(allDomainOutbox, this.activeOwnerUserId);
 
     this.updateSnapshot({
       deviceId: this.deviceId,
       activeOwnerUserId: this.activeOwnerUserId,
       storageMode: store.mode,
+      deviceIdPersistent: store.mode === 'indexeddb',
       storageError: store.getLastStorageError(),
       resetGeneration: syncState.resetGeneration,
       lastResetAt: syncState.lastResetAt,
@@ -853,8 +905,222 @@ export class UnifiedLeaderboardSyncController {
       lastGlobalUpdatedAt: syncState.lastGlobalUpdatedAt,
       lastErrorCode: ownerState?.lastErrorCode ?? syncState.lastErrorCode,
       lastErrorMessage: ownerState?.lastErrorMessage ?? syncState.lastErrorMessage,
+      domainPendingCount: domainCounts.pending,
+      domainSubmittedCount: domainCounts.submitted,
+      domainFailedCount: domainCounts.failed,
+      domainConflictCount: domainCounts.conflict,
+      domainConfirmedCount: domainCounts.confirmed,
+      domainAnonymousCount: domainCounts.anonymous,
+      domainTotalCount: allDomainOutbox.length,
+      profilePendingCount: allProfileOutbox.filter((p) => p.status === 'PENDING_LOCAL' || p.status === 'FAILED').length,
     });
     return { projections, allOutbox };
+  }
+
+  private async migrateLegacyCausalOutboxOnce(store: LeaderboardStoreBackend): Promise<void> {
+    if (typeof window === 'undefined' || !this.attachBrowserListeners) return;
+    try {
+      const legacy = readLegacyCausalOutboxForMigration();
+      if (!legacy.hasLegacyData || legacy.alreadyMigrated) return;
+      let allCommitted = true;
+      for (const entry of legacy.entries) {
+        const res = await store.enqueueDomainOutboxEntry(entry);
+        if (!res.committed && res.outcome !== 'duplicate' && res.outcome !== 'conflict') {
+          allCommitted = false;
+        }
+      }
+      if (allCommitted) {
+        markLegacyCausalOutboxMigrated();
+      }
+    } catch {
+      // Never lose legacy data if migration encounters transient storage error.
+    }
+  }
+
+  /**
+   * Enqueues a committed causal.* domain command into durable IndexedDB `domain_outbox`.
+   * Automatically assigns current authenticated owner if signed in; otherwise keeps `ownerUserId: null`
+   * until the player explicitly claims anonymous local events.
+   */
+  public async enqueueDomainCommand(
+    entry: CausalSyncOutboxEntry
+  ): Promise<{ committed: boolean; outcome: 'enqueued' | 'duplicate' | 'conflict' | 'rejected'; entry: CausalSyncOutboxEntry | null }> {
+    await this.init();
+    const store = await this.getStore();
+    const boundEntry: CausalSyncOutboxEntry =
+      entry.ownerUserId === null && this.activeOwnerUserId
+        ? { ...entry, ownerUserId: this.activeOwnerUserId, ownerClaimedAt: this.nowMsFn() }
+        : entry;
+    const res = await store.enqueueDomainOutboxEntry(boundEntry);
+    await this.refreshCountersFromStore(store);
+
+    if (
+      res.outcome === 'enqueued' &&
+      boundEntry.ownerUserId &&
+      boundEntry.ownerUserId === this.activeOwnerUserId &&
+      this.isOnlineFn() &&
+      this.resolveGlobalEnabled()
+    ) {
+      void this.requestAutoSync('checkpoint_enqueued');
+    }
+    return { committed: res.committed, outcome: res.outcome, entry: res.entry };
+  }
+
+  /**
+   * Explicit, durable first-account claim for anonymous local domain events.
+   * NEVER reassigns events already bound to another account.
+   */
+  public async claimAnonymousDomainEvents(ownerUserId?: string): Promise<number> {
+    await this.init();
+    const targetOwner = (ownerUserId ?? this.activeOwnerUserId ?? '').trim().toLowerCase();
+    if (!targetOwner) return 0;
+    const store = await this.getStore();
+    const claimed = await store.claimAnonymousDomainOutbox(targetOwner, this.nowMsFn());
+    await this.refreshCountersFromStore(store);
+    if (claimed > 0 && targetOwner === this.activeOwnerUserId && this.isOnlineFn() && this.resolveGlobalEnabled()) {
+      void this.requestAutoSync('auth_recovery', { ignoreBackoff: true });
+    }
+    return claimed;
+  }
+
+  private async flushDomainOutboxInternal(options: { ignoreBackoff?: boolean } = {}): Promise<{
+    submitted: number;
+    confirmed: number;
+    failed: number;
+    conflicts: number;
+  }> {
+    if (!this.isOnlineFn() || !this.resolveGlobalEnabled() || !this.activeOwnerUserId) {
+      return { submitted: 0, confirmed: 0, failed: 0, conflicts: 0 };
+    }
+    const ownerUserId = this.activeOwnerUserId;
+    const store = await this.getStore();
+    const nowMs = this.nowMsFn();
+    // Strict account isolation: ONLY flush causal.* events explicitly owned by activeOwnerUserId.
+    const ownerEntries = await store.listDomainOutbox(ownerUserId);
+    const eligible = ownerEntries.filter((entry) => {
+      if (entry.ownerUserId !== ownerUserId) return false;
+      if (entry.status !== 'PENDING_OFFLINE' && entry.status !== 'FAILED') return false;
+      return options.ignoreBackoff ? true : nowMs >= entry.nextRetryAt;
+    });
+    if (eligible.length === 0) {
+      return { submitted: 0, confirmed: 0, failed: 0, conflicts: 0 };
+    }
+
+    const registration = await this.ensureDeviceRegistered(store, ownerUserId, nowMs);
+    if (!registration.ok) {
+      if (registration.errorCode === 'RPC_MISSING') {
+        this.scheduleBackendRecovery();
+      } else if (registration.errorCode !== 'UNAUTHENTICATED') {
+        this.scheduleRetryIfNeeded(nowMs + computeRetryBackoffMs(1));
+      }
+      return { submitted: 0, confirmed: 0, failed: 0, conflicts: 0 };
+    }
+
+    const sender = this.transport.sendDomainCommand ?? this.transport.sendCheckpointCommand;
+    let submitted = 0;
+    let confirmed = 0;
+    let failed = 0;
+    let conflicts = 0;
+    let earliestRetryAt: number | null = null;
+
+    for (const entry of eligible.slice(0, this.maxFlushBatch)) {
+      if (this.activeOwnerUserId !== ownerUserId) break;
+      try {
+        const rawAck = await sender(toSupabaseSyncCommand(this.deviceId, entry));
+        const ack = parseCommandAckResponse(rawAck, entry.payloadHash);
+        if (ack.outcome === 'CONFLICT') {
+          conflicts += 1;
+          await store.updateDomainOutboxEntry({
+            ...entry,
+            status: 'CONFLICT',
+            serverProcessingStatus: 'CONFLICT',
+            attempts: entry.attempts + 1,
+            updatedAt: nowMs,
+            lastErrorCode: 'CONFLICT_IDEMPOTENCY',
+            lastError: ack.message ?? 'Domain command idempotency conflict.',
+          });
+        } else if (ack.outcome === 'SUBMITTED') {
+          submitted += 1;
+          await store.updateDomainOutboxEntry({
+            ...entry,
+            status: 'SUBMITTED',
+            serverProcessingStatus: ack.serverStatus,
+            attempts: entry.attempts + 1,
+            updatedAt: nowMs,
+            lastSubmittedAt: nowMs,
+            acknowledgedEventSeq: ack.eventSeq ?? entry.acknowledgedEventSeq,
+            lastErrorCode: null,
+            lastError: null,
+          });
+        } else if (ack.outcome === 'CONFIRMED') {
+          confirmed += 1;
+          const ownerState = await store.getOwnerSyncState(ownerUserId, this.deviceId);
+          const nextCursor = pickHigherDecimalCursor(ownerState.lastCursor, ack.eventSeq);
+          await store.updateDomainOutboxEntry({
+            ...entry,
+            status: 'CONFIRMED',
+            serverProcessingStatus: 'CONFIRMED',
+            attempts: entry.attempts + 1,
+            updatedAt: nowMs,
+            lastSubmittedAt: entry.lastSubmittedAt ?? nowMs,
+            confirmedAt: nowMs,
+            acknowledgedEventSeq: ack.eventSeq ?? entry.acknowledgedEventSeq,
+            lastErrorCode: null,
+            lastError: null,
+          });
+          await store.patchOwnerSyncState(
+            ownerUserId,
+            { lastCursor: nextCursor, lastSyncedAt: nowMs, lastErrorCode: null, lastErrorMessage: null },
+            this.deviceId
+          );
+          await store.patchSyncState(
+            { lastCursor: nextCursor, lastSyncedAt: nowMs, lastErrorCode: null, lastErrorMessage: null },
+            this.deviceId
+          );
+        } else {
+          failed += 1;
+          const attempts = entry.attempts + 1;
+          const nextRetryAt = nowMs + computeRetryBackoffMs(attempts);
+          earliestRetryAt = earliestRetryAt === null ? nextRetryAt : Math.min(earliestRetryAt, nextRetryAt);
+          await store.updateDomainOutboxEntry({
+            ...entry,
+            status: 'FAILED',
+            serverProcessingStatus: ack.serverStatus,
+            attempts,
+            nextRetryAt,
+            updatedAt: nowMs,
+            lastErrorCode: ack.errorCode ?? 'MALFORMED_PAYLOAD',
+            lastError: ack.message ?? 'Server acknowledgement rejected (fail-closed).',
+          });
+        }
+      } catch (err) {
+        const classified = classifyLeaderboardSyncError(err);
+        if (classified.code === 'RPC_MISSING') {
+          await store.patchSyncState({ lastErrorCode: 'RPC_MISSING', lastErrorMessage: classified.message }, this.deviceId);
+          this.scheduleBackendRecovery();
+          break;
+        }
+        failed += 1;
+        const attempts = entry.attempts + 1;
+        const nextRetryAt = nowMs + computeRetryBackoffMs(attempts);
+        earliestRetryAt = earliestRetryAt === null ? nextRetryAt : Math.min(earliestRetryAt, nextRetryAt);
+        await store.updateDomainOutboxEntry({
+          ...entry,
+          status: 'FAILED',
+          attempts,
+          nextRetryAt,
+          updatedAt: nowMs,
+          lastErrorCode: classified.code,
+          lastError: classified.message,
+        });
+        if (classified.code === 'OFFLINE' || classified.code === 'UNAUTHENTICATED') {
+          break;
+        }
+      }
+    }
+
+    this.scheduleRetryIfNeeded(earliestRetryAt);
+    return { submitted, confirmed, failed, conflicts };
   }
 
   /**
@@ -1324,23 +1590,65 @@ export class UnifiedLeaderboardSyncController {
     }
     const ownerUserId = this.activeOwnerUserId;
     const store = await this.getStore();
-    const submittedEntries = (await store.listOutbox(ownerUserId)).filter(
-      (item) => item.status === 'SUBMITTED'
-    );
-    if (submittedEntries.length === 0) return;
+    const [submittedEntries, submittedDomainEntries] = await Promise.all([
+      store.listOutbox(ownerUserId).then((items) => items.filter((item) => item.status === 'SUBMITTED')),
+      store.listDomainOutbox(ownerUserId).then((items) => items.filter((item) => item.status === 'SUBMITTED')),
+    ]);
+    if (submittedEntries.length === 0 && submittedDomainEntries.length === 0) return;
 
     try {
-      const rawReceipts = await this.transport.fetchCommandReceipts(
-        submittedEntries.slice(0, this.maxFlushBatch).map((e) => e.commandId),
-        ownerUserId
-      );
+      const requestedIds = [
+        ...submittedDomainEntries.map((e) => e.commandId),
+        ...submittedEntries.map((e) => e.commandId),
+      ].slice(0, this.maxFlushBatch);
+      const rawReceipts = await this.transport.fetchCommandReceipts(requestedIds, ownerUserId);
       if (!Array.isArray(rawReceipts)) return;
       const nowMs = this.nowMsFn();
       const entryById = new Map(submittedEntries.map((e) => [e.commandId, e]));
+      const domainById = new Map(submittedDomainEntries.map((e) => [e.commandId, e]));
 
       for (const raw of rawReceipts) {
         const receipt = parseCommandReceiptResponse(raw);
         if (!receipt) continue;
+        const domainEntry = domainById.get(receipt.commandId);
+        if (domainEntry && domainEntry.ownerUserId === ownerUserId) {
+          if (receipt.payloadHash && receipt.payloadHash !== domainEntry.payloadHash) {
+            await store.updateDomainOutboxEntry({
+              ...domainEntry,
+              status: 'CONFLICT',
+              serverProcessingStatus: 'CONFLICT',
+              updatedAt: nowMs,
+              lastErrorCode: 'CONFLICT_IDEMPOTENCY',
+              lastError: 'Receipt payloadHash mismatch detected.',
+            });
+          } else if (receipt.outcome === 'CONFIRMED') {
+            const ownerState = await store.getOwnerSyncState(ownerUserId, this.deviceId);
+            const nextCursor = pickHigherDecimalCursor(ownerState.lastCursor, receipt.eventSeq);
+            const confirmedAt = receipt.processedAt ?? nowMs;
+            await store.updateDomainOutboxEntry({
+              ...domainEntry,
+              status: 'CONFIRMED',
+              serverProcessingStatus: 'CONFIRMED',
+              updatedAt: nowMs,
+              confirmedAt,
+              acknowledgedEventSeq: receipt.eventSeq ?? domainEntry.acknowledgedEventSeq,
+              lastErrorCode: null,
+              lastError: null,
+            });
+            await store.patchOwnerSyncState(ownerUserId, { lastCursor: nextCursor, lastSyncedAt: confirmedAt, lastErrorCode: null, lastErrorMessage: null }, this.deviceId);
+            await store.patchSyncState({ lastCursor: nextCursor, lastSyncedAt: confirmedAt, lastErrorCode: null, lastErrorMessage: null }, this.deviceId);
+          } else if (receipt.outcome === 'CONFLICT' || receipt.outcome === 'REJECTED') {
+            await store.updateDomainOutboxEntry({
+              ...domainEntry,
+              status: receipt.outcome === 'CONFLICT' ? 'CONFLICT' : 'FAILED',
+              serverProcessingStatus: receipt.serverStatus,
+              updatedAt: nowMs,
+              lastErrorCode: receipt.errorCode ?? 'MALFORMED_PAYLOAD',
+              lastError: receipt.message ?? 'Server rejected domain command during replay.',
+            });
+          }
+          continue;
+        }
         const entry = entryById.get(receipt.commandId);
         if (!entry || entry.ownerUserId !== ownerUserId) continue;
 
@@ -1665,6 +1973,41 @@ function countOutboxForOwner(
   }
 
   return { pending, submitted, failed, conflict, confirmed, otherAccountQueued };
+}
+
+function countDomainOutboxForOwner(
+  allDomainOutbox: ReadonlyArray<CausalSyncOutboxEntry>,
+  activeOwnerUserId: string | null
+): {
+  pending: number;
+  submitted: number;
+  failed: number;
+  conflict: number;
+  confirmed: number;
+  anonymous: number;
+} {
+  let pending = 0;
+  let submitted = 0;
+  let failed = 0;
+  let conflict = 0;
+  let confirmed = 0;
+  let anonymous = 0;
+
+  for (const item of allDomainOutbox) {
+    if (item.ownerUserId === null && item.status !== 'CONFIRMED') {
+      anonymous += 1;
+      continue;
+    }
+    if (item.ownerUserId !== activeOwnerUserId) {
+      continue;
+    }
+    if (item.status === 'PENDING_OFFLINE') pending += 1;
+    else if (item.status === 'SUBMITTED') submitted += 1;
+    else if (item.status === 'FAILED') failed += 1;
+    else if (item.status === 'CONFLICT') conflict += 1;
+    else if (item.status === 'CONFIRMED') confirmed += 1;
+  }
+  return { pending, submitted, failed, conflict, confirmed, anonymous };
 }
 
 function cacheRecordToGlobalPage(record: GlobalLeaderboardCacheRecord): GlobalLeaderboardPage {

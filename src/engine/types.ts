@@ -225,6 +225,27 @@ export interface EssentialServicesMetrics {
 export type ExecutiveAutonomy = 'manual' | 'assisted' | 'autonomous';
 export type RiskAppetite = 'conservative' | 'balanced' | 'aggressive';
 
+export interface PlayerAvatarCrop {
+  x: number; // -100..100 horizontal offset percentage
+  y: number; // -100..100 vertical offset percentage
+  zoom: number; // 1..3 scale multiplier
+}
+
+export type PlayerAvatarUploadStatus = 'local_only' | 'pending_upload' | 'uploaded' | 'error';
+
+export interface PlayerAvatarRef {
+  kind: 'default' | 'custom';
+  assetPath: string;
+  mediaId?: string | null;
+  crop?: PlayerAvatarCrop;
+  mimeType?: string;
+  width?: number;
+  height?: number;
+  sizeBytes?: number;
+  updatedAt: number;
+  uploadStatus: PlayerAvatarUploadStatus;
+}
+
 export interface PlayerProfile {
   displayName: string;
   title: string;
@@ -232,6 +253,18 @@ export interface PlayerProfile {
   emblem: string;
   createdAt: number;
   updatedAt: number;
+  // Additive v2 identity fields (backward-compatible with existing saves)
+  avatarRef?: PlayerAvatarRef;
+  customHeadline?: string;
+  motto?: string;
+  location?: string;
+  expertiseTags?: string[];
+  profileVisibility?: 'private' | 'public';
+  leaderboardOptIn?: boolean;
+  companyPublicName?: string;
+  profileVersion?: number;
+  lastSyncedRevision?: number;
+  profileUpdatedOffline?: boolean;
 }
 
 export type CareerStatus = 'OFFER_PENDING' | 'ACTIVE' | 'RESIGNED' | 'LEGACY_EXEMPT';

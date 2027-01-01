@@ -349,9 +349,16 @@ export function LeaderboardView({ state, economy, league }: LeaderboardViewProps
 
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[9.5px] text-[var(--text-muted)]">
             <span className="font-mono tabular-nums">
-              Queue: {syncSnap.pendingOutboxCount + syncSnap.failedOutboxCount} pending
-              {syncSnap.submittedOutboxCount > 0 ? ` · ${syncSnap.submittedOutboxCount} submitted` : ''}
-              {syncSnap.conflictOutboxCount > 0 ? ` · ${syncSnap.conflictOutboxCount} conflict` : ''}
+              Queue: {syncSnap.pendingOutboxCount + syncSnap.failedOutboxCount} cp
+              {syncSnap.domainTotalCount > 0
+                ? ` · ${syncSnap.domainPendingCount + syncSnap.domainFailedCount} dom`
+                : ''}
+              {syncSnap.submittedOutboxCount + syncSnap.domainSubmittedCount > 0
+                ? ` · ${syncSnap.submittedOutboxCount + syncSnap.domainSubmittedCount} submitted`
+                : ''}
+              {syncSnap.conflictOutboxCount + syncSnap.domainConflictCount > 0
+                ? ` · ${syncSnap.conflictOutboxCount + syncSnap.domainConflictCount} conflict`
+                : ''}
               {syncSnap.otherAccountQueuedCount > 0 ? ` · ${syncSnap.otherAccountQueuedCount} isolated` : ''}
             </span>
             <span className="hidden sm:inline font-mono tabular-nums">
@@ -367,6 +374,22 @@ export function LeaderboardView({ state, economy, league }: LeaderboardViewProps
             </span>
           </div>
         </div>
+        {syncSnap.domainAnonymousCount > 0 && (
+          <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-subtle)] pt-1.5 text-[10px]">
+            <span className="text-[var(--text-secondary)]">
+              {syncSnap.domainAnonymousCount} local domain event{syncSnap.domainAnonymousCount === 1 ? '' : 's'} recorded before sign-in (kept local until claimed).
+            </span>
+            {syncSnap.authenticated && syncSnap.activeOwnerUserId && (
+              <button
+                type="button"
+                onClick={() => void controller.claimAnonymousDomainEvents(syncSnap.activeOwnerUserId ?? undefined)}
+                className="cursor-pointer rounded border border-[var(--border-gold)] bg-[var(--nav-active-bg)] px-2 py-0.5 text-[10px] font-medium text-[var(--accent-champagne)] hover:text-[var(--accent-gold-bright)]"
+              >
+                Link to this account
+              </button>
+            )}
+          </div>
+        )}
         {syncSnap.storageError && (
           <p className="mt-1.5 text-[9.5px] text-[var(--status-warning)]">
             Storage notice: {syncSnap.storageError.message}
