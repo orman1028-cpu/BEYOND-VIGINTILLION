@@ -517,10 +517,12 @@ async function main() {
 
     // Continuing the appointment routes the player to Career; re-open the seeded Banking destination.
     await page.goto(BASE_URL + '/#/game/banking', { waitUntil: 'domcontentloaded' });
-    await page.getByRole('heading', { name: 'Kartu debit & ATM' }).waitFor({ state: 'visible', timeout: 30_000 });
-
-    await page.getByRole('heading', { name: 'Pembayaran kartu simulasi' }).waitFor({ state: 'visible' });
-    await page.getByRole('heading', { name: 'ATM & kas fisik' }).waitFor({ state: 'visible' });
+    await page.getByRole('heading', { name: 'Banking & Payments Ecosystem' }).waitFor({ state: 'visible', timeout: 30_000 });
+    await page.getByRole('navigation', { name: 'Financial District locations' })
+      .getByRole('button', { name: 'ATM & Cards' }).click();
+    await page.getByRole('heading', { name: 'My debit cards' }).waitFor({ state: 'visible' });
+    await page.getByRole('tab', { name: /Card Payments/ }).click();
+    await page.getByRole('heading', { name: 'Authorize Card Payment' }).waitFor({ state: 'visible' });
     await assertNoHorizontalOverflow(page, 'Desktop 1440px');
 
     await page.setViewportSize({ width: 390, height: 844 });
@@ -538,9 +540,9 @@ async function main() {
     }
 
     // Card authorization must reduce available balance without changing posted wealth.
-    await page.getByLabel('ID merchant simulasi').fill('BV-SIM-E2E-MERCHANT');
-    await page.getByLabel('Nominal USD').nth(0).fill('25');
-    await page.getByRole('button', { name: 'Otorisasi', exact: true }).click();
+    await page.getByLabel('Merchant ID').fill('BV-SIM-E2E-MERCHANT');
+    await page.getByLabel('Amount (USD)').fill('25');
+    await page.getByRole('button', { name: 'Authorize', exact: true }).click();
     await page.getByRole('button', { name: 'Capture', exact: true }).waitFor({ state: 'visible' });
 
     let saved = await waitForSavedState(page);
