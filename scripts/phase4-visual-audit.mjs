@@ -84,12 +84,25 @@ async function prepareContext(browser, theme, options = {}) {
     if (message.type() === 'error') consoleErrors.push(message.text());
   });
 
-  await page.goto(BASE_URL + '/?autostart=1' + routeHash(initialRoute), { waitUntil: 'domcontentloaded' });
-  const appointment = page.getByRole('dialog');
+  const initialUrl = BASE_URL + '/?autostart=1' + routeHash(initialRoute);
+  await page.goto(initialUrl, { waitUntil: 'domcontentloaded' });
+  const employmentDialog = page.locator('[aria-labelledby="txt-employment-letter-title"]');
   try {
-    await appointment.waitFor({ state: 'visible', timeout: 20_000 });
+    await employmentDialog.waitFor({ state: 'visible', timeout: 20_000 });
+
+    // The in-game appointment requires an explicit declaration before acceptance.
+    await page.getByTestId('txt-offer-declaration-checkbox').check();
     await page.getByRole('button', { name: /Accept Appointment/ }).click();
-    await appointment.waitFor({ state: 'hidden', timeout: 15_000 });
+    await employmentDialog.waitFor({ state: 'hidden', timeout: 15_000 });
+
+    // Durable acceptance is followed by a separate appointment confirmation.
+    const appointmentConfirmation = page.getByTestId('txt-appointment-confirmation-modal');
+    await appointmentConfirmation.waitFor({ state: 'visible', timeout: 15_000 });
+    await page.getByTestId('txt-confirmation-continue-btn').click();
+    await appointmentConfirmation.waitFor({ state: 'hidden', timeout: 15_000 });
+
+    // Continue navigates to Career; restore the route that this visual audit is meant to inspect.
+    await page.goto(initialUrl, { waitUntil: 'domcontentloaded' });
   } catch (error) {
     const body = await page.locator('body').innerText().catch(() => '');
     if (/Accept Appointment/i.test(body)) throw error;
