@@ -51,6 +51,12 @@ Therefore, these files are stored under `docs/security-remediation/` as a review
 6. Confirm backup/recovery readiness before Production. The organization is on Supabase Free, so do not assume automatic backups or PITR are available.
 7. Only after all gates pass, place the reviewed SQL in `supabase/migrations/` and apply through the approved migration workflow.
 
+## Additional live dependency audit
+
+See [LIVE_DEPENDENCY_AUDIT.md](./LIVE_DEPENDENCY_AUDIT.md) for the read-only review of public schema reachability, all four live RPC source hashes and function dependencies, complete `postgres` default ACL scope, the existing workforce SQL blueprint, and the effects of the global function EXECUTE change.
+
+The repository's `docs/supabase_workforce_policy_migration.sql` is only a future SQL specification, not an applied migration. It proposes six `public.txt_*` tables with SELECT-own RLS policies but no explicit GRANT statements; a policy does not itself grant table access. Keep this file unexecuted until its intended RPC/server-side access model, minimum grants, and policies are designed together.
+
 ## Migration transaction handling
 
 Supabase Branching runs each migration file inside a single transaction. The forward and rollback migration files therefore omit explicit `BEGIN`/`COMMIT` statements. The verification script deliberately opens one transaction and ends with `ROLLBACK` because its purpose is to test both states without persisting probe objects or default-ACL changes.
