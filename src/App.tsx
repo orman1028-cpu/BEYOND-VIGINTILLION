@@ -335,6 +335,7 @@ import {
 } from './utils/uiLogic';
 import {
   advanceRivalLeague,
+  captureLeaderboardHistoryIfDue,
   clearLocalRivalLeague,
   createInitialRivalLeague,
   getPlayerEmpireScore,
@@ -1435,11 +1436,17 @@ export default function App({ initialLoadOverride }: AppProps) {
         prestigeCount: currentState.prestigeCount,
       };
       const advanced = advanceRivalLeague(previous, elapsedSeconds, playerScore, maxCatchUpSeconds, competitiveMetrics);
-      const next: LocalRivalLeagueState = {
+      const nextBase: LocalRivalLeagueState = {
         ...advanced,
         lastUpdatedAt: Math.max(previous.lastUpdatedAt, now),
         highestTimestampSeen: Math.max(highestSeen, now),
       };
+      const next = captureLeaderboardHistoryIfDue(
+        currentState,
+        currentEconomy,
+        nextBase,
+        now
+      );
       rivalLeagueRef.current = next;
       setRivalLeague(next);
       if (currentState.settings.autoSaveEnabled) {
