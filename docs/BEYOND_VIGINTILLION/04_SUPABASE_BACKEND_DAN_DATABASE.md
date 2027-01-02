@@ -45,7 +45,7 @@ Versi migration aktual:
 - 20261230052922
 - 20261230053009
 - 20270102031741
-- 2027010203xxxx (migration korektif constraint; verifikasi versi final di migration history)
+- 20270102032005
 
 ## 4. Tabel schema bv_private
 
@@ -190,7 +190,7 @@ Owner policies berlaku untuk INSERT/SELECT/UPDATE/DELETE dan membatasi folder pe
 ## 7. RLS dan function security
 
 - Private tables RLS enabled, no direct policies: intended closed-by-default design.
-- Four SECURITY DEFINER warnings from linter: expected because authenticated calls public RPC; tetap perlu audit rutin atas grants, ownership, input, auth.uid(), search_path, and function body.
+- Six SECURITY DEFINER warnings from linter: expected because authenticated calls public RPC; tetap perlu audit rutin atas grants, ownership, input, auth.uid(), search_path, and function body.
 - All functions had search_path="" in inspection.
 - Privilege inspection showed EXECUTE for postgres and authenticated; no PUBLIC or anon.
 - Jangan membuka direct policies untuk menyelesaikan lint warning tanpa desain data access baru.
