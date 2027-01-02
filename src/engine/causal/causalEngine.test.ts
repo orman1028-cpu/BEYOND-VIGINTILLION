@@ -117,6 +117,7 @@ function setupFundedBankCardAtm(now = 1_700_000_000_000) {
     consentAccepted: true,
   });
   assert.equal(openedBca.ok, true, openedBca.message);
+  const bca = openedBca.account!;
   const credited = postPersonalCredit(openedBca.personalFinance, {
     idempotencyKey: 'seed-bca-deposit',
     sourceType: 'txt-payroll',
@@ -127,7 +128,6 @@ function setupFundedBankCardAtm(now = 1_700_000_000_000) {
     description: 'Initial salary settlement',
   });
   assert.equal(credited.ok, true, credited.message);
-  const bca = openedBca.account!;
 
   const openedMandiri = openBankAccount(credited.state, openedBca.banking, {
     idempotencyKey: 'open-mandiri',
@@ -682,8 +682,8 @@ test('compound career-to-restaurant transition rolls back atomically on failure 
   const credited = postPersonalCredit(current.personalFinance, {
     idempotencyKey: 'e2e-seed-bank',
     sourceType: 'txt-payroll',
-    personalAccountCode: current.banking!.accounts.find((account) => account.id === current.banking!.primaryReceivingAccountId)!.ledgerAccountCode,
     sourceReference: 'e2e-seed-bank',
+    personalAccountCode: current.banking!.accounts.find((account) => account.id === current.banking!.primaryReceivingAccountId)!.ledgerAccountCode,
     amount: fromNumber(240_000),
     postedAt: 1_700_000_050_000,
     description: 'Accumulated TXT career savings',
