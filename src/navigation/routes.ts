@@ -66,6 +66,13 @@ const WORKFORCE_ROUTE_SECTIONS: ReadonlySet<WorkforceRouteSection> = new Set([
   'compliance',
 ]);
 
+export type LeaderboardRouteSection = 'company' | 'asset-empire';
+
+const LEADERBOARD_ROUTE_SECTIONS: ReadonlySet<LeaderboardRouteSection> = new Set([
+  'company',
+  'asset-empire',
+]);
+
 export interface NavigationRoute {
   tab: NavTab;
   sectorId?: SectorId;
@@ -80,6 +87,7 @@ export interface NavigationRoute {
   infrastructureSection?: InfrastructureRouteSection;
   workforceSection?: WorkforceRouteSection;
   assetEmpireSection?: AssetEmpirePageId;
+  leaderboardSection?: LeaderboardRouteSection;
 }
 
 const BASE_SEGMENT = 'game';
@@ -155,6 +163,14 @@ export function createNavigationHash(route: NavigationRoute): string {
 
   if (route.tab === 'asset-empire' && route.assetEmpireSection && isAssetEmpirePageId(route.assetEmpireSection) && route.assetEmpireSection !== 'overview') {
     segments.push(route.assetEmpireSection);
+  }
+  if (
+    route.tab === 'leaderboard' &&
+    route.leaderboardSection &&
+    route.leaderboardSection !== 'company' &&
+    LEADERBOARD_ROUTE_SECTIONS.has(route.leaderboardSection)
+  ) {
+    segments.push(route.leaderboardSection);
   }
 
   return '#/' + segments.map((segment) => encodeURIComponent(segment)).join('/');
@@ -243,6 +259,14 @@ export function parseNavigationHash(hash: string): NavigationRoute | null {
     return pageId === 'overview'
       ? { tab: 'asset-empire' }
       : { tab: 'asset-empire', assetEmpireSection: pageId };
+  }
+
+  if (item.id === 'leaderboard' && segments.length === 3) {
+    const section = segments[2] as LeaderboardRouteSection;
+    if (!LEADERBOARD_ROUTE_SECTIONS.has(section)) return null;
+    return section === 'company'
+      ? { tab: 'leaderboard' }
+      : { tab: 'leaderboard', leaderboardSection: section };
   }
 
   if (segments.length > 2) return null;

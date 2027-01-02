@@ -227,6 +227,7 @@ import {
   parseNavigationHash,
   resolveAccessibleNavigationRoute,
   type InfrastructureRouteSection,
+  type LeaderboardRouteSection,
   type OrganizationRouteSection,
   type ProfileRouteSection,
   type WorkforceRouteSection,
@@ -565,6 +566,9 @@ export default function App({ initialLoadOverride }: AppProps) {
   const [assetEmpirePage, setAssetEmpirePage] = useState<AssetEmpirePageId>(
     accessibleInitialRoute?.assetEmpireSection ?? 'overview'
   );
+  const [leaderboardSection, setLeaderboardSection] = useState<LeaderboardRouteSection>(
+    accessibleInitialRoute?.leaderboardSection ?? 'company'
+  );
   const [careerTabRequest, setCareerTabRequest] = useState<{
     tab: 'floor' | 'contract' | 'leave-overtime' | 'business-income' | 'exit';
     nonce: number;
@@ -886,6 +890,7 @@ export default function App({ initialLoadOverride }: AppProps) {
     if (tab === 'profile') setProfileSection('overview');
     if (tab === 'workforce') setWorkforceSection('overview');
     if (tab === 'asset-empire') setAssetEmpirePage('overview');
+    if (tab === 'leaderboard') setLeaderboardSection('company');
   }, [hasCompanyOwnership]);
 
   useEffect(() => {
@@ -1174,6 +1179,7 @@ export default function App({ initialLoadOverride }: AppProps) {
       infrastructureSection: activeTab === 'infrastructure' && infrastructureSection ? infrastructureSection : undefined,
       workforceSection: activeTab === 'workforce' ? workforceSection : undefined,
       assetEmpireSection: activeTab === 'asset-empire' ? assetEmpirePage : undefined,
+      leaderboardSection: activeTab === 'leaderboard' ? leaderboardSection : undefined,
       giftId: activeTab === 'gifts' && focusedGiftId ? focusedGiftId : undefined,
       messageId: activeTab === 'inbox' && focusedMessageId ? focusedMessageId : undefined,
       npcId: activeTab === 'npc-contacts' && focusedNpcId ? focusedNpcId : undefined,
@@ -1195,6 +1201,7 @@ export default function App({ initialLoadOverride }: AppProps) {
     infrastructureSection,
     workforceSection,
     assetEmpirePage,
+    leaderboardSection,
     empireSectorRouteActive,
     researchBranchRouteActive,
     empireFocusBusinessRequest?.businessId,
@@ -1256,6 +1263,7 @@ export default function App({ initialLoadOverride }: AppProps) {
       if (accessibleRoute.tab === 'infrastructure') setInfrastructureSection(accessibleRoute.infrastructureSection ?? null);
       if (accessibleRoute.tab === 'workforce') setWorkforceSection(accessibleRoute.workforceSection ?? 'overview');
       if (accessibleRoute.tab === 'asset-empire') setAssetEmpirePage(accessibleRoute.assetEmpireSection ?? 'overview');
+      if (accessibleRoute.tab === 'leaderboard') setLeaderboardSection(accessibleRoute.leaderboardSection ?? 'company');
       setOperationsFocusSectionRequest(null);
     };
     window.addEventListener('popstate', restoreRouteFromLocation);
@@ -5528,6 +5536,7 @@ export default function App({ initialLoadOverride }: AppProps) {
     researchBranchId: activeTab === 'research' && researchBranchRouteActive ? activeResearchBranch : undefined,
     profileSection: activeTab === 'profile' ? profileSection : undefined,
     assetEmpireSection: activeTab === 'asset-empire' ? assetEmpirePage : undefined,
+    leaderboardSection: activeTab === 'leaderboard' ? leaderboardSection : undefined,
     hasCompany: hasCompanyOwnership,
     career: state.career,
   });
@@ -6124,6 +6133,10 @@ export default function App({ initialLoadOverride }: AppProps) {
             state={state}
             activePage={assetEmpirePage}
             onSelectPage={setAssetEmpirePage}
+            onOpenCanonicalLeaderboard={() => {
+              handleNavigateTab('leaderboard');
+              setLeaderboardSection('asset-empire');
+            }}
           />
         )}
         {activeTab === 'workforce' && hasCompanyOwnership && (
@@ -6279,7 +6292,13 @@ export default function App({ initialLoadOverride }: AppProps) {
         {activeTab === 'achievements' && <AchievementsView state={state} economy={economy} />}
         {activeTab === 'statistics' && <StatisticsView state={state} economy={economy} />}
         {activeTab === 'leaderboard' && (
-          <LeaderboardView state={state} economy={economy} league={rivalLeague} />
+          <LeaderboardView
+            state={state}
+            economy={economy}
+            league={rivalLeague}
+            activeBoard={leaderboardSection}
+            onSelectBoard={setLeaderboardSection}
+          />
         )}
         {activeTab === 'profile' && (
           hasCompanyOwnership && state.career?.status === 'ACTIVE'

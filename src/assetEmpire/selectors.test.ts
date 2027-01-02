@@ -15,11 +15,11 @@ import {
   getCorporateAssetBookValue,
 } from './selectors';
 
-test('ASSET EMPIRE declares the twelve approved pages and eight subsystems', () => {
+test('ASSET EMPIRE declares the twelve approved pages and nine subsystems', () => {
   assert.equal(ASSET_EMPIRE_PAGES.length, 12);
   assert.equal(new Set(ASSET_EMPIRE_PAGES.map((page) => page.id)).size, 12);
-  assert.equal(ASSET_EMPIRE_SUBSYSTEMS.length, 8);
-  assert.equal(new Set(ASSET_EMPIRE_SUBSYSTEMS.map((sub) => sub.id)).size, 8);
+  assert.equal(ASSET_EMPIRE_SUBSYSTEMS.length, 9);
+  assert.equal(new Set(ASSET_EMPIRE_SUBSYSTEMS.map((sub) => sub.id)).size, 9);
 });
 
 test('empty source registers remain empty and all five KPIs report unavailable', () => {

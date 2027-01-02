@@ -7,6 +7,7 @@ import {
   Factory,
   Globe,
   History,
+  Landmark,
   Layers,
   Medal,
   ShieldCheck,
@@ -43,11 +44,15 @@ import {
   type UnifiedLeaderboardSyncSnapshot,
 } from '../lib/unifiedLeaderboard';
 import type { LeaderboardSyncStatus } from '../lib/leaderboardContract';
+import type { LeaderboardRouteSection } from '../navigation/routes';
+import { AssetEmpireLeaderboardPage } from './assetEmpire/LeaderboardPage';
 
 interface LeaderboardViewProps {
   state: GameState;
   economy: EconomicSummary;
   league: LocalRivalLeagueState;
+  activeBoard?: LeaderboardRouteSection;
+  onSelectBoard?: (board: LeaderboardRouteSection) => void;
 }
 
 type IntelTab = 'radar' | 'activity';
@@ -154,12 +159,24 @@ const PROVENANCE_META: Record<UnifiedEntryProvenance, { label: string; tone: str
   },
 };
 
-export function LeaderboardView({ state, economy, league }: LeaderboardViewProps) {
+export function LeaderboardView({
+  state,
+  economy,
+  league,
+  activeBoard,
+  onSelectBoard,
+}: LeaderboardViewProps) {
   const controller = useMemo(() => getUnifiedLeaderboardController(), []);
   const [syncSnap, setSyncSnap] = useState<UnifiedLeaderboardSyncSnapshot>(() => controller.getSnapshot());
+  const [internalBoard, setInternalBoard] = useState<LeaderboardRouteSection>('company');
   const [category, setCategory] = useState<LeaderboardCategory>('overall');
   const [intelTab, setIntelTab] = useState<IntelTab>('radar');
   const [mobileTab, setMobileTab] = useState<MobileTab>('standings');
+  const board: LeaderboardRouteSection = activeBoard ?? internalBoard;
+  const handleSelectBoard = (next: LeaderboardRouteSection) => {
+    setInternalBoard(next);
+    onSelectBoard?.(next);
+  };
 
   useEffect(() => {
     const unsubscribe = controller.subscribe(setSyncSnap);
@@ -287,37 +304,107 @@ export function LeaderboardView({ state, economy, league }: LeaderboardViewProps
                 )}
                 {statusMeta.label}
               </span>
-              <span className="truncate">9 competing companies · including TWENTY 8</span>
+              <span className="truncate">
+                {board === 'asset-empire'
+                  ? '7 asset categories · Personal & Corporate isolated'
+                  : '9 competing companies · including TWENTY 8'}
+              </span>
             </div>
             <div className="mt-1 flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
               <h1
                 className="text-lg sm:text-2xl font-semibold tracking-[0.06em] text-[var(--accent-champagne)] leading-tight"
                 style={{ fontFamily: 'var(--font-display)' }}
               >
-                UNIFIED COMPANY RANKING
+                {board === 'asset-empire' ? 'ASSET EMPIRE RANKING' : 'UNIFIED COMPANY RANKING'}
               </h1>
               <p className="hidden md:inline text-[11px] text-[var(--text-secondary)]">
-                Single unified ranking combining local live projection, AI rivals, and verified global standings automatically.
+                {board === 'asset-empire'
+                  ? 'Asset ownership, net equity, productivity, and verified portfolio growth inside Legacy Leaderboard.'
+                  : 'Single unified ranking combining local live projection, AI rivals, and verified global standings automatically.'}
               </p>
             </div>
           </div>
 
           <div className="grid grid-cols-2 gap-1.5 sm:flex sm:items-center shrink-0">
-            <div className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-2.5 py-1.5">
-              <div className="text-[8.5px] uppercase tracking-wider text-[var(--text-muted)]">Sim time</div>
-              <div className="font-mono text-xs sm:text-sm font-semibold tabular-nums text-[var(--text-primary)]">
-                {Math.floor(league.simulatedSeconds / 3600).toLocaleString('en-US')}h
-              </div>
-            </div>
-            <div className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-2.5 py-1.5">
-              <div className="text-[8.5px] uppercase tracking-wider text-[var(--text-muted)]">AI actions</div>
-              <div className="font-mono text-xs sm:text-sm font-semibold tabular-nums text-[var(--text-primary)]">
-                {totalAiActions.toLocaleString('en-US')}
-              </div>
-            </div>
+            {board === 'asset-empire' ? (
+              <>
+                <div className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-2.5 py-1.5">
+                  <div className="text-[8.5px] uppercase tracking-wider text-[var(--text-muted)]">Categories</div>
+                  <div className="font-mono text-xs sm:text-sm font-semibold tabular-nums text-[var(--text-primary)]">
+                    7
+                  </div>
+                </div>
+                <div className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-2.5 py-1.5">
+                  <div className="text-[8.5px] uppercase tracking-wider text-[var(--text-muted)]">Periods</div>
+                  <div className="font-mono text-xs sm:text-sm font-semibold tabular-nums text-[var(--text-primary)]">
+                    6
+                  </div>
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-2.5 py-1.5">
+                  <div className="text-[8.5px] uppercase tracking-wider text-[var(--text-muted)]">Sim time</div>
+                  <div className="font-mono text-xs sm:text-sm font-semibold tabular-nums text-[var(--text-primary)]">
+                    {Math.floor(league.simulatedSeconds / 3600).toLocaleString('en-US')}h
+                  </div>
+                </div>
+                <div className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-2.5 py-1.5">
+                  <div className="text-[8.5px] uppercase tracking-wider text-[var(--text-muted)]">AI actions</div>
+                  <div className="font-mono text-xs sm:text-sm font-semibold tabular-nums text-[var(--text-primary)]">
+                    {totalAiActions.toLocaleString('en-US')}
+                  </div>
+                </div>
+              </>
+            )}
           </div>
         </div>
+
+        {/* Unified Board Switcher (Company Empire vs Asset Empire) */}
+        <nav
+          aria-label="Ranking board"
+          className="relative mt-2.5 flex flex-nowrap items-center gap-1 overflow-x-auto border-t border-white/10 pt-2"
+        >
+          <button
+            type="button"
+            aria-pressed={board === 'company'}
+            onClick={() => handleSelectBoard('company')}
+            className={`relative inline-flex shrink-0 items-center gap-1.5 rounded-[5px] px-3 py-1.5 text-[11px] font-medium tracking-[0.04em] whitespace-nowrap transition-colors ${
+              board === 'company'
+                ? 'border border-[#D4AF37]/55 bg-[#D4AF37]/16 text-[#F5E6C4]'
+                : 'border border-transparent text-[var(--text-secondary)] hover:border-white/10 hover:bg-white/[0.04] hover:text-[#E8C875]'
+            }`}
+          >
+            <Trophy className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            Company Empire
+          </button>
+          <button
+            type="button"
+            aria-pressed={board === 'asset-empire'}
+            onClick={() => handleSelectBoard('asset-empire')}
+            className={`relative inline-flex shrink-0 items-center gap-1.5 rounded-[5px] px-3 py-1.5 text-[11px] font-medium tracking-[0.04em] whitespace-nowrap transition-colors ${
+              board === 'asset-empire'
+                ? 'border border-[#D4AF37]/55 bg-[#D4AF37]/16 text-[#F5E6C4]'
+                : 'border border-transparent text-[var(--text-secondary)] hover:border-white/10 hover:bg-white/[0.04] hover:text-[#E8C875]'
+            }`}
+          >
+            <Landmark className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            Asset Empire
+          </button>
+        </nav>
       </section>
+
+      {board === 'asset-empire' ? (
+        <section className="rounded-[10px] border border-[var(--border-subtle)] bg-[#08090B]/92 px-3.5 py-5 sm:px-5 sm:py-6">
+          <AssetEmpireLeaderboardPage
+            state={state}
+            league={league}
+            onOpenCanonicalLeaderboard={() => handleSelectBoard('company')}
+            switchButtonLabel="View Company Ranking"
+          />
+        </section>
+      ) : (
+      <>
 
       {/* Informational Automatic Sync & Storage Integrity Strip (no manual Sync button) */}
       <section className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2">
@@ -886,6 +973,8 @@ export function LeaderboardView({ state, economy, league }: LeaderboardViewProps
       <p className="text-center text-[9.5px] text-[var(--text-muted)]">
         Local Rival League · Rival progress is stored locally in this browser.
       </p>
+      </>
+      )}
     </div>
   );
 }

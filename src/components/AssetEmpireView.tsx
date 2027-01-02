@@ -7,6 +7,7 @@ import {
   Scale,
   Shield,
   SlidersHorizontal,
+  Trophy,
 } from 'lucide-react';
 import { add, fromNumber, formatBN, ZERO, type BigNum } from '../engine/bigNum';
 import type { GameState } from '../engine/types';
@@ -38,6 +39,7 @@ interface AssetEmpireViewProps {
   state: GameState;
   activePage: AssetEmpirePageId;
   onSelectPage: (page: AssetEmpirePageId) => void;
+  onOpenCanonicalLeaderboard?: () => void;
 }
 
 function formatCorporateAmount(value: BigNum, currency: string, state: GameState) {
@@ -317,7 +319,7 @@ function ProvenanceLedgerDrawer({
 
           <div>
             <div className="mb-2.5 text-[10px] font-medium uppercase tracking-[0.2em] text-[#D4AF37]">
-              Eight Sovereign Subsystems
+              Nine Sovereign Subsystems
             </div>
             <div className="grid grid-cols-1 gap-x-8 divide-y divide-[var(--border-subtle)] md:grid-cols-2">
               {ASSET_EMPIRE_SUBSYSTEMS.map((subsystem) => (
@@ -1510,7 +1512,12 @@ function AssetStewardshipPage({
   );
 }
 
-export function AssetEmpireView({ state, activePage, onSelectPage }: AssetEmpireViewProps) {
+export function AssetEmpireView({
+  state,
+  activePage,
+  onSelectPage,
+  onOpenCanonicalLeaderboard,
+}: AssetEmpireViewProps) {
   const snapshot = useMemo(() => getAssetEmpireSourceSnapshot(state), [state]);
   const [provenanceOpen, setProvenanceOpen] = useState(false);
   const topRef = useRef<HTMLDivElement | null>(null);
@@ -1590,14 +1597,26 @@ export function AssetEmpireView({ state, activePage, onSelectPage }: AssetEmpire
               : 'min-h-[168px] sm:min-h-[196px]'
           }
           rightSlot={
-            <button
-              type="button"
-              onClick={handleOpenProvenance}
-              className="inline-flex min-h-9 items-center gap-2 border border-[#D4AF37]/45 bg-[#060709]/65 px-3.5 py-2 text-[10px] font-medium uppercase tracking-[0.18em] text-[#E8C875] backdrop-blur-sm transition-colors hover:border-[#D4AF37] hover:bg-[#D4AF37]/12"
-            >
-              <Shield className="h-3.5 w-3.5" aria-hidden="true" />
-              Provenance
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              {onOpenCanonicalLeaderboard && (
+                <button
+                  type="button"
+                  onClick={onOpenCanonicalLeaderboard}
+                  className="inline-flex min-h-9 items-center gap-2 border border-[#D4AF37]/55 bg-[#D4AF37]/12 px-3.5 py-2 text-[10px] font-medium uppercase tracking-[0.18em] text-[#F5E6C4] backdrop-blur-sm transition-colors hover:border-[#D4AF37] hover:bg-[#D4AF37]/22"
+                >
+                  <Trophy className="h-3.5 w-3.5 text-[#E8C875]" aria-hidden="true" />
+                  Asset Rankings
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={handleOpenProvenance}
+                className="inline-flex min-h-9 items-center gap-2 border border-[#D4AF37]/45 bg-[#060709]/65 px-3.5 py-2 text-[10px] font-medium uppercase tracking-[0.18em] text-[#E8C875] backdrop-blur-sm transition-colors hover:border-[#D4AF37] hover:bg-[#D4AF37]/12"
+              >
+                <Shield className="h-3.5 w-3.5" aria-hidden="true" />
+                Provenance
+              </button>
+            </div>
           }
         />
 

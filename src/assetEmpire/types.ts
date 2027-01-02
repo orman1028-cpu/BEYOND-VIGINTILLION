@@ -306,7 +306,8 @@ export interface AssetEmpireSubsystemStatus {
     | 'asset-lifecycle-management'
     | 'asset-valuation-intelligence'
     | 'asset-income-contracts'
-    | 'portfolio-wealth-intelligence';
+    | 'portfolio-wealth-intelligence'
+    | 'asset-empire-leaderboard';
   label: string;
   status: 'READ_ONLY_PARTIAL' | 'CONTRACT_ONLY' | 'NOT_CONNECTED';
   description: string;
@@ -360,6 +361,12 @@ export const ASSET_EMPIRE_SUBSYSTEMS: readonly AssetEmpireSubsystemStatus[] = [
     label: 'Portfolio & Wealth Intelligence',
     status: 'CONTRACT_ONLY',
     description: 'Consolidated KPIs remain unavailable until cross-register identity, legal title, encumbrances and appraised valuations reconcile.',
+  },
+  {
+    id: 'asset-empire-leaderboard',
+    label: 'Asset Empire Leaderboard',
+    status: 'CONTRACT_ONLY',
+    description: 'Hosted inside Legacy → Leaderboard alongside the canonical global rankings across seven asset categories and six competition periods.',
   },
 ];
 

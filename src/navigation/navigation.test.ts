@@ -109,6 +109,21 @@ test('ASSET EMPIRE pages round-trip through canonical deep links and breadcrumbs
   assert.equal(parseNavigationHash('#/game/asset-empire/not-a-page'), null);
 });
 
+test('unified leaderboard board deep links round-trip, canonicalize company, and expose breadcrumbs', () => {
+  assert.equal(createNavigationHash({ tab: 'leaderboard', leaderboardSection: 'company' }), '#/game/leaderboard');
+  assert.equal(createNavigationHash({ tab: 'leaderboard', leaderboardSection: 'asset-empire' }), '#/game/leaderboard/asset-empire');
+  assert.deepEqual(parseNavigationHash('#/game/leaderboard'), { tab: 'leaderboard' });
+  assert.deepEqual(parseNavigationHash('#/game/leaderboard/company'), { tab: 'leaderboard' });
+  assert.deepEqual(
+    parseNavigationHash('#/game/leaderboard/asset-empire'),
+    { tab: 'leaderboard', leaderboardSection: 'asset-empire' }
+  );
+  assert.equal(parseNavigationHash('#/game/leaderboard/unknown-board'), null);
+  const crumbs = getBreadcrumbItems({ tab: 'leaderboard', leaderboardSection: 'asset-empire' });
+  assert.equal(crumbs[2]?.label, 'Leaderboard');
+  assert.equal(crumbs.at(-1)?.label, 'Asset Empire');
+});
+
 test('every sector and research branch has a resolvable deep link', () => {
   for (const sector of SECTORS) {
     const route = { tab: 'empire' as const, sectorId: sector.id };
