@@ -299,10 +299,17 @@ export function deserializeBankingState(raw: unknown): BankingState | null {
   };
 }
 
+/**
+ * Resolve only a real, active player-owned deposit account.
+ * The legacy aggregate is deliberately NOT a transaction destination: it exists
+ * only as a migration source until the player opens their first bank account.
+ */
 export function resolvePrimaryReceivingAccountCode(banking?: BankingState | null): string | null {
-  if (!banking || banking.accounts.length === 0) return PERSONAL_FUNDS_ACCOUNT;
+  if (!banking || banking.accounts.length === 0 || !banking.primaryReceivingAccountId) return null;
   const account = banking.accounts.find((item) => item.id === banking.primaryReceivingAccountId);
-  return account?.status === 'ACTIVE' ? account.ledgerAccountCode : null;
+  return account?.ownerId === 'PLAYER' && account.status === 'ACTIVE'
+    ? account.ledgerAccountCode
+    : null;
 }
 
 export function getBankAccountBalance(personalFinance: PersonalFinanceState, account: BankAccount): BigNum {
