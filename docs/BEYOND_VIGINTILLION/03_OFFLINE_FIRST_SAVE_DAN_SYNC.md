@@ -1,7 +1,8 @@
 # Dokumen 03 — Offline-first Save, Outbox, dan Synchronization
 
-**Versi:** 1.0  
+**Versi:** 1.1  
 **Tanggal baseline:** 30 Desember 2026  
+**Pembaruan backend:** 2 Januari 2027  
 **Rujukan implementasi:** docs/SAVE_PERSISTENCE_ARCHITECTURE.md
 
 ## 1. Sasaran
@@ -9,8 +10,9 @@
 Pemain harus tetap dapat membuka permainan dan melanjutkan gameplay ketika jaringan terputus. Google identity dan cloud sync tidak boleh menjadi single point of failure untuk local gameplay.
 
 Pisahkan dengan tegas:
-- Local persistence: sudah diterapkan.
-- Cloud synchronization: database foundation tersedia, tetapi client/server end-to-end belum selesai.
+- Local persistence: sudah diterapkan dan tetap menjadi pemulihan utama.
+- Profile cloud persistence: private backend table/RPC serta typed Supabase transport kini tersedia; UI/outbox wiring masih pending.
+- Causal cloud synchronization: database foundation tersedia, tetapi processor/event/snapshot end-to-end belum selesai.
 
 ## 2. Local persistence aktual
 
@@ -149,7 +151,22 @@ Saat restore:
 
 RPC pull saat baseline memfilter event user_id sendiri; scope world/public sudah menjadi nilai data tetapi delivery lintas user belum diimplementasikan.
 
-## 10. Kriteria penerimaan
+## 10. Player profile cloud sync
+
+Profile metadata memakai queue `profile_outbox` pada IndexedDB dan tidak boleh dimasukkan ke causal domain outbox. Transport backend tersedia pada `src/lib/supabasePlayerProfile.ts`:
+
+- `fetchRemotePlayerProfile(ownerUserId)` membaca snapshot pemilik melalui `bv_get_player_profile`.
+- `createSupabasePlayerProfileSyncTransport().upsertProfileRevision(entry, ownerUserId)` menggunakan `revisionId`, `baseSyncedRevision`, dan `profileVersion`.
+- `createSupabasePlayerAvatarUploadTransport().uploadAvatarMedia(record, ownerUserId)` mengunggah bytes ke bucket privat, bukan ke RPC.
+- `downloadPrivatePlayerAvatar(...)` mengambil avatar pemilik dari bucket privat untuk disimpan kembali ke `profile_media` lokal.
+
+Server revision berbeda dari client profileVersion. Hanya response `status: synced` boleh memajukan `lastSyncedRevision` dan menandai outbox `SYNCED`. `conflict` harus mempertahankan antrean dan masuk ke rebase/merge; network/auth failure tidak boleh menghapus antrean atau mengubah local save. Jangan pernah mengikat event anonymous ke akun aktif otomatis.
+
+Custom avatar harus diunggah sebelum snapshot profil mereferensikan `avatarMediaId`. RPC menolak reference bila object private tidak ditemukan dalam folder akun yang sedang login.
+
+**Integrasi yang masih pending:** `PlayerIdentityEditor` saat ini hanya menyimpan local state dan menulis `profile_outbox`; UI belum memanggil transport di atas. Status `Saved locally · Sync pending backend adapter` tetap benar sampai frontend coordinator terhubung dan menerima ACK remote.
+
+## 11. Kriteria penerimaan
 
 - [ ] Local gameplay berjalan airplane mode.
 - [ ] Existing local save dapat dipulihkan setelah online/offline transition.
@@ -163,7 +180,7 @@ RPC pull saat baseline memfilter event user_id sendiri; scope world/public sudah
 - [ ] Backend failure tidak menghilangkan local progress.
 - [ ] Data finansial tidak berasal dari klaim client.
 
-## 11. Referensi
+## 12. Referensi
 
 - docs/SAVE_PERSISTENCE_ARCHITECTURE.md
 - RPC API dalam 04_SUPABASE_BACKEND_DAN_DATABASE.md
