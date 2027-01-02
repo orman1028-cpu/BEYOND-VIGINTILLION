@@ -254,6 +254,115 @@ export function mergeRemoteProfilePayload(
   };
 }
 
+export interface PlayerProfileOwnerIsolationDependencies {
+  store: ProfileSyncStore;
+  getActiveOwnerUserId: () => string | null;
+  getCurrentProfile: () => PlayerProfile;
+  hasCompanyOwnership: () => boolean;
+  onProfileChanged: (profile: PlayerProfile) => void | Promise<void>;
+}
+
+/**
+ * Prevents one signed-in account from displaying another account's local identity.
+ * Restores only that owner's latest IndexedDB outbox snapshot/media; anonymous entries
+ * are never read, claimed, or sent as part of an authenticated account switch.
+ */
+export async function isolatePlayerProfileForOwner(
+  dependencies: PlayerProfileOwnerIsolationDependencies,
+  ownerUserId: string | null
+): Promise<'unchanged' | 'restored' | 'reset' | 'owner-changed'> {
+  const ownerId = normalizeOwnerId(ownerUserId);
+  if (normalizeOwnerId(dependencies.getActiveOwnerUserId()) !== ownerId) return 'owner-changed';
+
+  const current = dependencies.getCurrentProfile();
+  const currentOwnerId = normalizeOwnerId(current.profileSyncOwnerUserId);
+  if (currentOwnerId === ownerId) return 'unchanged';
+
+  let entries: PlayerProfileSyncQueueEntry[] = [];
+  if (ownerId) {
+    entries = (await dependencies.store.listProfileOutbox(ownerId))
+      .filter((entry) => normalizeOwnerId(entry.ownerUserId) === ownerId)
+      .sort((a, b) => a.profileVersion - b.profileVersion || a.createdAt - b.createdAt || a.revisionId.localeCompare(b.revisionId));
+    if (normalizeOwnerId(dependencies.getActiveOwnerUserId()) !== ownerId) return 'owner-changed';
+  }
+
+  const latest = entries.at(-1);
+  let nextProfile: PlayerProfile;
+  if (latest) {
+    let avatarRef: PlayerProfile['avatarRef'];
+    if (latest.snapshot.avatarKind === 'custom' && latest.snapshot.avatarMediaId) {
+      const media = await dependencies.store.getProfileMedia(latest.snapshot.avatarMediaId, ownerId);
+      if (normalizeOwnerId(dependencies.getActiveOwnerUserId()) !== ownerId) return 'owner-changed';
+      if (media && normalizeOwnerId(media.ownerUserId) === ownerId && media.mediaId === latest.snapshot.avatarMediaId) {
+        avatarRef = {
+          kind: 'custom',
+          assetPath: '/assets/player/player-default-portrait.png',
+          mediaId: media.mediaId,
+          crop: latest.snapshot.avatarCrop,
+          mimeType: media.mimeType,
+          width: media.width,
+          height: media.height,
+          sizeBytes: media.sizeBytes,
+          updatedAt: media.updatedAt,
+          uploadStatus: media.uploadStatus,
+        };
+      }
+    }
+
+    const latestAcknowledgedRevision = entries.reduce((revision, entry) =>
+      entry.status === 'SYNCED' || entry.status === 'RESOLVED'
+        ? Math.max(revision, entry.remoteRevision ?? 0)
+        : revision, 0);
+    nextProfile = mergeRemoteProfilePayload(
+      current,
+      latest.snapshot,
+      latestAcknowledgedRevision,
+      avatarRef,
+      dependencies.hasCompanyOwnership(),
+      ownerId
+    );
+    nextProfile = {
+      ...nextProfile,
+      lastSyncedRevision: latest.attempts > 0
+        ? latest.baseSyncedRevision
+        : latestAcknowledgedRevision,
+      profileUpdatedOffline: latest.status !== 'SYNCED' && latest.status !== 'RESOLVED',
+    };
+  } else {
+    const now = Date.now();
+    nextProfile = {
+      ...current,
+      displayName: 'Founder',
+      biography: 'Building a career through disciplined work, continuous learning, and responsible financial decisions.',
+      emblem: 'briefcase',
+      avatarRef: {
+        kind: 'default',
+        assetPath: '/assets/player/player-default-portrait.png',
+        mediaId: null,
+        crop: { x: 0, y: 0, zoom: 1 },
+        mimeType: 'image/png',
+        updatedAt: now,
+        uploadStatus: 'local_only',
+      },
+      customHeadline: '',
+      motto: '',
+      location: '',
+      expertiseTags: [],
+      profileVisibility: 'private',
+      leaderboardOptIn: false,
+      companyPublicName: '',
+      profileVersion: 1,
+      profileSyncOwnerUserId: ownerId || null,
+      lastSyncedRevision: 0,
+      profileUpdatedOffline: false,
+    };
+  }
+
+  if (normalizeOwnerId(dependencies.getActiveOwnerUserId()) !== ownerId) return 'owner-changed';
+  await dependencies.onProfileChanged(nextProfile);
+  return latest ? 'restored' : 'reset';
+}
+
 export function markProfileRevisionAcknowledged(
   current: PlayerProfile,
   entry: PlayerProfileSyncQueueEntry,

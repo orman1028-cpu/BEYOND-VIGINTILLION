@@ -1112,6 +1112,112 @@ test('Hydration for a new owner isolates the previous account profile while reta
   assert.equal((await store.listProfileOutbox(PROFILE_OWNER_A))[0]?.status, 'PENDING_LOCAL');
 });
 
+
+test('Account switch restores only the target owner outbox snapshot and never claims anonymous or foreign entries', async () => {
+  const store = createMemoryLeaderboardBackend();
+  const accountA = makeProfileQueueEntry(2, PROFILE_OWNER_A);
+  accountA.snapshot = { ...accountA.snapshot, displayName: 'Account A local draft', avatarKind: 'custom', avatarMediaId: 'avatar-a-1234' };
+  const anonymous = makeProfileQueueEntry(3, null);
+  anonymous.snapshot = { ...anonymous.snapshot, displayName: 'Anonymous draft' };
+  await store.putProfileOutboxEntry(accountA);
+  await store.putProfileOutboxEntry(anonymous);
+  await store.putProfileMedia({
+    mediaId: 'avatar-a-1234',
+    ownerUserId: PROFILE_OWNER_A,
+    mimeType: 'image/png',
+    dataUrl: 'data:image/png;base64,iVBORw0KGgo=',
+    width: 512,
+    height: 512,
+    sizeBytes: 8,
+    crop: { x: 0, y: 0, zoom: 1 },
+    uploadStatus: 'pending_upload',
+    remoteStoragePath: null,
+    createdAt: 1,
+    updatedAt: 2,
+  });
+
+  let activeOwner: string | null = PROFILE_OWNER_A;
+  let current = {
+    ...createInitialPlayerProfile(100),
+    displayName: 'Account B private identity',
+    profileSyncOwnerUserId: PROFILE_OWNER_B,
+    profileUpdatedOffline: true,
+    title: 'Engine Career Title',
+    createdAt: 100,
+    updatedAt: 200,
+  };
+  const restored = await isolatePlayerProfileForOwner({
+    store,
+    getActiveOwnerUserId: () => activeOwner,
+    getCurrentProfile: () => current,
+    hasCompanyOwnership: () => true,
+    onProfileChanged: (next) => { current = next; },
+  }, PROFILE_OWNER_A);
+
+  assert.equal(restored, 'restored');
+  assert.equal(current.displayName, 'Account A local draft');
+  assert.equal(current.profileSyncOwnerUserId, PROFILE_OWNER_A);
+  assert.equal(current.profileUpdatedOffline, true);
+  assert.equal(current.avatarRef?.mediaId, 'avatar-a-1234');
+  assert.equal(current.avatarRef?.uploadStatus, 'pending_upload');
+  assert.equal(current.title, 'Engine Career Title');
+  assert.equal(current.createdAt, 100);
+  assert.equal(current.updatedAt, 200);
+  assert.equal((await store.listProfileOutbox(null))[0]?.ownerUserId, null);
+  assert.equal((await store.listProfileOutbox(PROFILE_OWNER_B)).length, 0);
+});
+
+test('Account switch clears the previous owner identity when the new account has no local snapshot, without touching old queues', async () => {
+  const store = createMemoryLeaderboardBackend();
+  await store.putProfileOutboxEntry(makeProfileQueueEntry(1, PROFILE_OWNER_A));
+  let current = {
+    ...createInitialPlayerProfile(100),
+    displayName: 'Account A private identity',
+    customHeadline: 'Private headline',
+    profileSyncOwnerUserId: PROFILE_OWNER_A,
+    profileUpdatedOffline: true,
+    title: 'Engine Career Title',
+  };
+  const reset = await isolatePlayerProfileForOwner({
+    store,
+    getActiveOwnerUserId: () => PROFILE_OWNER_B,
+    getCurrentProfile: () => current,
+    hasCompanyOwnership: () => false,
+    onProfileChanged: (next) => { current = next; },
+  }, PROFILE_OWNER_B);
+
+  assert.equal(reset, 'reset');
+  assert.equal(current.displayName, 'Founder');
+  assert.equal(current.customHeadline, '');
+  assert.equal(current.profileSyncOwnerUserId, PROFILE_OWNER_B);
+  assert.equal(current.lastSyncedRevision, 0);
+  assert.equal(current.profileUpdatedOffline, false);
+  assert.equal(current.title, 'Engine Career Title');
+  assert.equal((await store.listProfileOutbox(PROFILE_OWNER_A))[0]?.status, 'PENDING_LOCAL');
+});
+
+test('Signing out resets the visible authenticated profile but does not inspect or claim anonymous outbox entries', async () => {
+  const store = createMemoryLeaderboardBackend();
+  await store.putProfileOutboxEntry(makeProfileQueueEntry(1, null));
+  let current = {
+    ...createInitialPlayerProfile(100),
+    displayName: 'Authenticated private identity',
+    profileSyncOwnerUserId: PROFILE_OWNER_A,
+  };
+  const result = await isolatePlayerProfileForOwner({
+    store,
+    getActiveOwnerUserId: () => null,
+    getCurrentProfile: () => current,
+    hasCompanyOwnership: () => false,
+    onProfileChanged: (next) => { current = next; },
+  }, null);
+
+  assert.equal(result, 'reset');
+  assert.equal(current.profileSyncOwnerUserId, null);
+  assert.equal(current.displayName, 'Founder');
+  assert.equal((await store.listProfileOutbox(null))[0]?.ownerUserId, null);
+});
+
 test('Hydration preserves dirty local edits and engine-authoritative profile fields', async () => {
   const store = createMemoryLeaderboardBackend();
   const dirtyProfile = {

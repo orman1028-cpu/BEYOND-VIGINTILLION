@@ -44,6 +44,7 @@ import {
   hydrateRemotePlayerProfile,
   markProfileRevisionAcknowledged,
   mergeRemoteProfilePayload,
+  isolatePlayerProfileForOwner,
   syncPlayerProfileOutbox,
 } from '../lib/playerProfileSyncCoordinator';
 import { LuxuryButton } from './ui/LuxuryButton';
@@ -200,15 +201,34 @@ export function PlayerIdentityEditor({
       setSyncNotice(null);
       setSyncState('idle');
     }
-    if (!activeOwnerUserId) {
-      setConflictEntry(null);
-      return;
-    }
-
     const synchronizeAndHydrate = async () => {
       let didReceiveServerAck = false;
       try {
         const store = await getLeaderboardStoreBackend();
+        const isolation = await isolatePlayerProfileForOwner(
+          {
+            store,
+            getActiveOwnerUserId: () => activeOwnerRef.current ?? null,
+            getCurrentProfile: () => latestStateRef.current.playerProfile ?? profile,
+            hasCompanyOwnership: () => hasPlayerCompanyOwnership(latestStateRef.current),
+            onProfileChanged: (nextProfile) => {
+              const latestState = latestStateRef.current;
+              const nextState = { ...latestState, playerProfile: nextProfile };
+              if (!latestSaveRef.current(nextState)) {
+                throw new Error('The active account profile could not be restored safely from local storage.');
+              }
+              latestStateRef.current = nextState;
+            },
+          },
+          activeOwnerUserId ?? null
+        );
+        if (cancelled || isolation === 'owner-changed') return;
+        if (!activeOwnerUserId) {
+          setConflictEntry(null);
+          setSyncState('idle');
+          setSyncNotice(null);
+          return;
+        }
         if (store.mode !== 'indexeddb') {
           if (!cancelled) {
             setSyncState('pending');
@@ -237,7 +257,7 @@ export function PlayerIdentityEditor({
             },
           },
           activeOwnerUserId,
-          profile.lastSyncedRevision ?? 0
+          (latestStateRef.current.playerProfile ?? profile).lastSyncedRevision ?? 0
         );
         didReceiveServerAck = syncResult.outcome === 'synced';
         if (cancelled || activeOwnerRef.current?.trim().toLowerCase() !== activeOwnerUserId.trim().toLowerCase()) return;
@@ -310,7 +330,7 @@ export function PlayerIdentityEditor({
     return () => {
       cancelled = true;
     };
-  }, [activeOwnerUserId, profile.profileVersion, profile.lastSyncedRevision, syncRequest]);
+  }, [activeOwnerUserId, profile.profileVersion, profile.lastSyncedRevision, profile.profileSyncOwnerUserId, syncRequest]);
 
   // Sync from profile only when form has no unsaved edits AND scalar values actually changed.
   useEffect(() => {
@@ -408,10 +428,12 @@ export function PlayerIdentityEditor({
       setSyncState('conflict');
       return;
     }
+    const conflictOwnerKey = conflictEntry?.ownerUserId?.trim().toLowerCase() ?? null;
+    const currentProfileOwnerKey = latestStateRef.current.playerProfile?.profileSyncOwnerUserId?.trim().toLowerCase() ?? null;
     if (
       reconcileConflict && conflictEntry &&
-      (conflictEntry.ownerUserId?.trim().toLowerCase() ?? null) !==
-        (activeOwnerUserId?.trim().toLowerCase() ?? null)
+      (conflictOwnerKey !== (activeOwnerUserId?.trim().toLowerCase() ?? null) ||
+        currentProfileOwnerKey !== conflictOwnerKey)
     ) {
       setSyncState('pending');
       setSyncNotice('The signed-in account changed. Reopen the profile conflict under its original account before reconciling.');
