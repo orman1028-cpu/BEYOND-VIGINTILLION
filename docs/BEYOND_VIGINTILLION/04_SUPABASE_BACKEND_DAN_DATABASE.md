@@ -7,7 +7,7 @@
 
 ## 1. Status ringkas
 
-Project Supabase berstatus `ACTIVE_HEALTHY`. Tujuh migration telah diterapkan: lima migration offline-sync foundation, satu migration persistensi profil, dan satu migration pengencangan constraint hash. Enam tabel private dan enam authenticated RPC tersedia. Dua private Storage bucket telah dibuat.
+Project Supabase berstatus `ACTIVE_HEALTHY`. Delapan migration telah diterapkan: lima migration offline-sync foundation, satu migration persistensi profil, dan satu migration pengencangan constraint hash, dan satu migration guard tipe avatar. Enam tabel private dan enam authenticated RPC tersedia. Dua private Storage bucket telah dibuat.
 
 Persistensi profil kini tersedia pada backend dan memiliki transport TypeScript. Integrasi dari editor/outbox UI ke transport masih harus diselesaikan. Ini tetap bukan cloud synchronization end-to-end: command processor, event producer, receipt confirmation, world/public fan-out, dan snapshot client workflow belum tersedia. Tidak ada Edge Function terpasang.
 
@@ -37,6 +37,7 @@ Region eu-west-1 tidak dekat Indonesia. Jangan memindahkan project tanpa evaluas
 | 005_string_safe_sync_cursors | Cursor BIGINT disajikan sebagai string |
 | 006_player_profile_persistence | Private profile row, authenticated read/upsert RPC, private avatar bucket & owner policies |
 | 007_player_profile_revision_constraints | Wajibkan SHA-256 non-null pada profile revision tersimpan |
+| 008_profile_avatar_kind_type_guard | Tolak avatarKind JSON null/non-string |
 
 Versi migration aktual:
 - 20261230052837
