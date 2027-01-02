@@ -358,7 +358,11 @@ test('Player Profile 5: Additive v2 schema defaults private, separates earned ti
   assert.equal(migrated.avatarRef?.assetPath, PLAYER_DEFAULT_PORTRAIT_PATH);
 
   // Edit personal fields & check revision bump + role continuity
-  const state = createInitialState(1_000);
+  const initialState = createInitialState(1_000);
+  const state = {
+    ...initialState,
+    businesses: { ...initialState.businesses, restaurant: { owned: 1, level: 1, branches: 1 } },
+  };
   const edited = updatePlayerProfile(state, {
     displayName: 'Elena Vance',
     customHeadline: 'Global Industrial Architect',
@@ -385,7 +389,7 @@ test('Player Profile 5: Additive v2 schema defaults private, separates earned ti
 
   // Public projection strips private flags & respects separate company name
   const publicState = updatePlayerProfile(edited, { profileVisibility: 'public', leaderboardOptIn: true }, 6_000);
-  const projected = projectPublicPlayerProfile(publicState.playerProfile!);
+  const projected = projectPublicPlayerProfile(publicState.playerProfile!, { hasCompanyOwnership: true });
   assert.ok(projected);
   assert.equal(projected.displayName, 'Elena Vance');
   assert.equal(projected.companyPublicName, 'Vance Global Holdings');
@@ -403,7 +407,7 @@ test('Player Profile 6: Company & Leaderboard name NEVER auto-mirrors owner pers
     businesses: { ...base.businesses, restaurant: { owned: 1, level: 1, branches: 1 } },
   };
   const personalOnly = updatePlayerProfile(ownedBase, { displayName: 'Secret Personal Name', companyPublicName: '' }, 2_000);
-  assert.equal(resolvePlayerCompanyDisplayName(personalOnly.playerProfile), PLAYER_DEFAULT_COMPANY_PUBLIC_NAME);
+  assert.equal(resolvePlayerCompanyDisplayName(personalOnly.playerProfile, true), PLAYER_DEFAULT_COMPANY_PUBLIC_NAME);
 
   const economy = computeEconomy(personalOnly);
   const league = createInitialRivalLeague(1_000);

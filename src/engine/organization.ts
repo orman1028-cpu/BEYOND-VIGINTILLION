@@ -1,5 +1,6 @@
 import { gte, gt, min, mulScalar, sub, subFloorZero, toNumberClamped, ZERO } from './bigNum';
 import { BUSINESSES, SECTORS } from './data/industries';
+import { TXT_CAREER_LEVELS } from './data/career';
 import { DEBT_FACILITIES } from './data/corporate';
 import { getAchievementProfileMastery } from './AchievementIntelligence';
 import { applyWorkforceHiring, evaluateWorkforceHiring, getBusinessWorkforceMetrics } from './workforce';
@@ -225,7 +226,80 @@ export const PLAYER_PROFILE_TITLES = [
   'Infinity Architect',
 ] as const;
 
+const NON_EXECUTIVE_PROFILE_TITLES = [
+  'Employment Offer Pending',
+  'Former TWENTY 8 Employee',
+  'Independent Player',
+  ...TXT_CAREER_LEVELS.map((level) => level.title),
+];
+
+export function hasPlayerCompanyOwnership(state: GameState): boolean {
+  return Object.values(state.businesses ?? {}).some((business) => Number(business?.owned ?? 0) > 0);
+}
+
+export interface PlayerCareerProfilePresentation {
+  label: string;
+  value: string;
+  detail: string;
+  hasCompanyOwnership: boolean;
+}
+
+export function getPlayerCareerProfilePresentation(state: GameState): PlayerCareerProfilePresentation {
+  const hasCompanyOwnership = hasPlayerCompanyOwnership(state);
+  const career = state.career;
+  const requestedLevel = career && Number.isFinite(career.level) ? Math.floor(career.level) : 1;
+  const levelIndex = Math.max(0, Math.min(TXT_CAREER_LEVELS.length - 1, requestedLevel - 1));
+  const position = TXT_CAREER_LEVELS[levelIndex];
+
+  if (career?.status === 'ACTIVE') {
+    return {
+      label: 'Current position',
+      value: position.title,
+      detail: 'TWENTY 8 · ' + position.department + ' · Level ' + position.level +
+        (hasCompanyOwnership ? ' · Independent business owner' : ''),
+      hasCompanyOwnership,
+    };
+  }
+
+  if (career?.status === 'OFFER_PENDING') {
+    return {
+      label: 'Career status',
+      value: 'Employment Offer Pending',
+      detail: 'TWENTY 8 · ' + position.title + ' offer issued; employment begins only after acceptance.',
+      hasCompanyOwnership,
+    };
+  }
+
+  if (career?.status === 'RESIGNED') {
+    return {
+      label: 'Career record',
+      value: 'Former TWENTY 8 Employee',
+      detail: 'TWENTY 8 · Last recorded position: ' + position.title + ' · Level ' + position.level,
+      hasCompanyOwnership,
+    };
+  }
+
+  return {
+    label: 'Profile status',
+    value: 'Independent Player',
+    detail: 'No active TWENTY 8 employment or player-owned business is recorded.',
+    hasCompanyOwnership,
+  };
+}
+
+export function getPlayerSystemVerifiedTitle(state: GameState): string {
+  if (hasPlayerCompanyOwnership(state)) {
+    const availableTitles = getAvailablePlayerTitles(state);
+    const savedTitle = state.playerProfile?.title;
+    return typeof savedTitle === 'string' && availableTitles.includes(savedTitle)
+      ? savedTitle
+      : 'Founder & Chairperson';
+  }
+  return getPlayerCareerProfilePresentation(state).value;
+}
+
 export function getAvailablePlayerTitles(state: GameState): string[] {
+  if (!hasPlayerCompanyOwnership(state)) return [];
   const titles: string[] = ['Founder & Chairperson'];
   const achievementMastery = getAchievementProfileMastery(state.achievements);
   if (state.prestigeCount >= 1) titles.push('Sovereign Founder');
@@ -240,9 +314,9 @@ export function getAvailablePlayerTitles(state: GameState): string[] {
 export function createInitialPlayerProfile(now = Date.now()): PlayerProfile {
   return {
     displayName: 'Founder',
-    title: 'Founder & Chairperson',
-    biography: 'Founder and strategic owner of the Beyond Vigintillion enterprise.',
-    emblem: 'crown',
+    title: 'Employment Offer Pending',
+    biography: 'Building a career through disciplined work, continuous learning, and responsible financial decisions.',
+    emblem: 'briefcase',
     createdAt: now,
     updatedAt: now,
     avatarRef: createDefaultPlayerAvatarRef(now),
@@ -281,10 +355,13 @@ export function normalizePlayerProfile(value: unknown, fallbackCreatedAt = Date.
     : '';
   const biography = typeof raw.biography === 'string'
     ? raw.biography.trim().slice(0, PLAYER_PROFILE_LIMITS.biographyMax)
-    : 'Founder and strategic owner of the Beyond Vigintillion enterprise.';
-  const title = typeof raw.title === 'string' && PLAYER_PROFILE_TITLES.includes(raw.title as typeof PLAYER_PROFILE_TITLES[number])
+    : 'Building a career through disciplined work, continuous learning, and responsible financial decisions.';
+  const title = typeof raw.title === 'string' && (
+    PLAYER_PROFILE_TITLES.includes(raw.title as typeof PLAYER_PROFILE_TITLES[number]) ||
+    NON_EXECUTIVE_PROFILE_TITLES.includes(raw.title)
+  )
     ? raw.title
-    : 'Founder & Chairperson';
+    : 'Employment Offer Pending';
   const createdAt = Number.isFinite(Number(raw.createdAt)) && Number(raw.createdAt) > 0 ? Number(raw.createdAt) : fallbackCreatedAt;
   const updatedAt = Number.isFinite(Number(raw.updatedAt)) && Number(raw.updatedAt) > 0 ? Number(raw.updatedAt) : fallbackCreatedAt;
 
@@ -1412,13 +1489,14 @@ export function updatePlayerProfile(
 ): GameState {
   const current = normalizePlayerProfile(state.playerProfile, state.createdAt);
   const requestedTitle = patch.title ?? current.title;
-  const safeTitle = getAvailablePlayerTitles(state).includes(requestedTitle)
-    ? requestedTitle
-    : 'Founder & Chairperson';
+  const safeTitle = hasPlayerCompanyOwnership(state)
+    ? (getAvailablePlayerTitles(state).includes(requestedTitle) ? requestedTitle : 'Founder & Chairperson')
+    : getPlayerCareerProfilePresentation(state).value;
   const nextVersion = Math.max(1, current.profileVersion ?? 1) + 1;
   const next = normalizePlayerProfile({
     ...current,
     ...patch,
+    companyPublicName: hasPlayerCompanyOwnership(state) ? (patch.companyPublicName ?? current.companyPublicName ?? '') : '',
     title: safeTitle,
     profileVersion: nextVersion,
     lastSyncedRevision: current.lastSyncedRevision ?? 0,

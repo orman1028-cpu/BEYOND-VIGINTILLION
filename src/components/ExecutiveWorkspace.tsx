@@ -55,6 +55,7 @@ import {
   getExecutiveHiringCost,
   getExecutiveKpi,
   getAvailablePlayerTitles,
+  getPlayerSystemVerifiedTitle,
   getOrganizationRole,
   isExecutiveDeployed,
   getOrganizationRoles,
@@ -1155,7 +1156,7 @@ export function ExecutiveProfileView({
     [economy.supplyChains]
   );
   const availableTitles = getAvailablePlayerTitles(state);
-  const title = profile.title;
+  const title = getPlayerSystemVerifiedTitle(state);
   const executiveStatus = appointedCeo ? 'Group CEO appointed' : 'Acting as Group CEO';
 
   const executiveTabs: Array<{ id: ProfileRouteSection; label: string; icon: typeof Crown }> = [

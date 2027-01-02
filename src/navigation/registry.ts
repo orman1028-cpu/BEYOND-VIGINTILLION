@@ -135,6 +135,22 @@ export function getPlayerProfileNavigationLabels(
     };
   }
 
+  if (career?.status === 'OFFER_PENDING') {
+    return {
+      label: 'Candidate Profile',
+      shortLabel: 'Candidate',
+      description: 'TWENTY 8 · Employment offer awaiting acceptance; no employee appointment is active yet',
+    };
+  }
+
+  if (career?.status === 'RESIGNED') {
+    return {
+      label: 'Former Employee Profile',
+      shortLabel: 'Alumni',
+      description: 'Personal identity and completed TWENTY 8 employment record; business ownership is not currently recorded',
+    };
+  }
+
   if (career?.status === 'ACTIVE') {
     const requestedLevel = Number.isFinite(career.level) ? Math.floor(career.level) : 1;
     const levelIndex = Math.max(0, Math.min(TXT_CAREER_LEVELS.length - 1, requestedLevel - 1));

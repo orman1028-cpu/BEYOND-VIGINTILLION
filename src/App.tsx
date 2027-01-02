@@ -25,6 +25,7 @@ import { SECTORS, SECTOR_MAP } from './engine/data/industries';
 import { ACHIEVEMENTS, WEALTH_MILESTONES } from './engine/data/milestones';
 import { RESEARCH_BRANCHES, RESEARCH_NODES } from './engine/data/research';
 import { computeEconomy } from './engine/economy';
+import { hasPlayerCompanyOwnership } from './engine/organization';
 import { div, fromNumber, sub, toNumberClamped, ZERO } from './engine/bigNum';
 import { getPersonalFundsBalance, postPersonalCredit, reconcilePersonalFinance } from './engine/finance/core';
 import {
@@ -697,7 +698,7 @@ export default function App({ initialLoadOverride }: AppProps) {
     []
   );
 
-  const hasCompanyOwnership = Object.values(state.businesses).some((business) => business.owned > 0);
+  const hasCompanyOwnership = hasPlayerCompanyOwnership(state);
 
   useEffect(() => {
     if (activeTab === 'workforce' && !hasCompanyOwnership) setActiveTab('dashboard');
@@ -3992,7 +3993,7 @@ export default function App({ initialLoadOverride }: AppProps) {
     const current = stateRef.current;
     const bpe = current.bpe ?? createInitialBpeState();
     const nowMs = getWorldTimeSnapshot(current.worldTime).calendarTimestamp;
-    const hasCompanyOwnership = Object.values(current.businesses).some((b) => b.owned > 0);
+    const hasCompanyOwnership = hasPlayerCompanyOwnership(current);
     const activeSectorCount = computeEconomy(current).activeSectorCount;
     const policy = deriveMonetaryPolicy(buildMacroSignalFromGame({
       activeSectorCount,

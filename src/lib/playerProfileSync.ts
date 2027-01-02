@@ -218,7 +218,11 @@ export function resolvePlayerUiDisplayName(profile?: PlayerProfile | null): stri
  * Separates Company / Leaderboard display identity from the owner's personal name.
  * Never automatically mirrors `profile.displayName` onto global company standings.
  */
-export function resolvePlayerCompanyDisplayName(profile?: PlayerProfile | null): string {
+export function resolvePlayerCompanyDisplayName(
+  profile?: PlayerProfile | null,
+  hasCompanyOwnership = false
+): string {
+  if (!hasCompanyOwnership) return '';
   const companyName = profile?.companyPublicName?.trim() ?? '';
   return companyName.length > 0 ? companyName : PLAYER_DEFAULT_COMPANY_PUBLIC_NAME;
 }
@@ -264,7 +268,10 @@ export function validateAvatarFileMeta(input: {
   return { ok: true, mimeType: normalizedMime };
 }
 
-export function buildProfileSyncPayload(profile: PlayerProfile): PublicProfileSyncPayload {
+export function buildProfileSyncPayload(
+  profile: PlayerProfile,
+  options: { hasCompanyOwnership?: boolean } = {}
+): PublicProfileSyncPayload {
   const avatarRef = profile.avatarRef ?? createDefaultPlayerAvatarRef(profile.updatedAt);
   return {
     displayName: resolvePlayerUiDisplayName(profile),
@@ -276,7 +283,7 @@ export function buildProfileSyncPayload(profile: PlayerProfile): PublicProfileSy
     emblem: profile.emblem,
     profileVisibility: profile.profileVisibility === 'public' ? 'public' : 'private',
     leaderboardOptIn: profile.leaderboardOptIn === true,
-    companyPublicName: (profile.companyPublicName ?? '').trim().slice(0, PLAYER_PROFILE_LIMITS.companyPublicNameMax),
+    companyPublicName: resolvePlayerCompanyDisplayName(profile, options.hasCompanyOwnership === true).slice(0, PLAYER_PROFILE_LIMITS.companyPublicNameMax),
     avatarKind: avatarRef.kind,
     avatarMediaId: avatarRef.kind === 'custom' ? avatarRef.mediaId ?? null : null,
     avatarCrop: clampAvatarCrop(avatarRef.crop),
@@ -291,7 +298,7 @@ export function buildProfileSyncPayload(profile: PlayerProfile): PublicProfileSy
  */
 export function projectPublicPlayerProfile(
   profile: PlayerProfile,
-  options: { customAvatarDataUrl?: string | null; baseUrl?: string; allowPrivatePreview?: boolean } = {}
+  options: { customAvatarDataUrl?: string | null; baseUrl?: string; allowPrivatePreview?: boolean; hasCompanyOwnership?: boolean; earnedTitle?: string } = {}
 ): PublicPlayerProfileProjection | null {
   const visibility = profile.profileVisibility === 'public' ? 'public' : 'private';
   if (visibility !== 'public' && !options.allowPrivatePreview) {
@@ -300,7 +307,7 @@ export function projectPublicPlayerProfile(
   const avatarRef = profile.avatarRef ?? createDefaultPlayerAvatarRef(profile.updatedAt);
   return {
     displayName: resolvePlayerUiDisplayName(profile),
-    earnedTitle: profile.title,
+    earnedTitle: options.earnedTitle ?? (options.hasCompanyOwnership === true ? profile.title : 'Independent Player'),
     customHeadline: (profile.customHeadline ?? '').trim(),
     motto: (profile.motto ?? '').trim(),
     location: (profile.location ?? '').trim(),
@@ -309,7 +316,7 @@ export function projectPublicPlayerProfile(
     emblem: profile.emblem,
     avatarUrl: resolvePlayerPortraitUrl(avatarRef, options.customAvatarDataUrl, options.baseUrl),
     avatarCrop: clampAvatarCrop(avatarRef.crop),
-    companyPublicName: resolvePlayerCompanyDisplayName(profile),
+    companyPublicName: resolvePlayerCompanyDisplayName(profile, options.hasCompanyOwnership === true),
     profileVisibility: visibility,
     leaderboardOptIn: profile.leaderboardOptIn === true,
   };
