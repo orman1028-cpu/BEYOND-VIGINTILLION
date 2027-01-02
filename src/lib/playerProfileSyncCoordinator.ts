@@ -332,9 +332,11 @@ export async function isolatePlayerProfileForOwner(
     );
     nextProfile = {
       ...nextProfile,
-      lastSyncedRevision: latest.attempts > 0
-        ? latest.baseSyncedRevision
-        : latestAcknowledgedRevision,
+      lastSyncedRevision: latest.status === 'SYNCED' || latest.status === 'RESOLVED'
+        ? latest.remoteRevision ?? latestAcknowledgedRevision
+        : latest.attempts > 0
+          ? latest.baseSyncedRevision
+          : latestAcknowledgedRevision,
       profileUpdatedOffline: latest.status !== 'SYNCED' && latest.status !== 'RESOLVED',
     };
   } else {

@@ -1114,6 +1114,35 @@ test('Hydration for a new owner isolates the previous account profile while reta
 });
 
 
+
+test('Restoring an acknowledged owner profile uses the ACK server revision, not its old submission base', async () => {
+  const store = createMemoryLeaderboardBackend();
+  const acknowledged = makeProfileQueueEntry(2, PROFILE_OWNER_A);
+  acknowledged.status = 'SYNCED';
+  acknowledged.attempts = 1;
+  acknowledged.baseSyncedRevision = 4;
+  acknowledged.remoteRevision = 5;
+  await store.putProfileOutboxEntry(acknowledged);
+
+  let current: PlayerProfile = {
+    ...createInitialPlayerProfile(100),
+    displayName: 'Account B profile',
+    profileSyncOwnerUserId: PROFILE_OWNER_B,
+  };
+  const restored = await isolatePlayerProfileForOwner({
+    store,
+    getActiveOwnerUserId: () => PROFILE_OWNER_A,
+    getCurrentProfile: () => current,
+    hasCompanyOwnership: () => false,
+    onProfileChanged: (next) => { current = next; },
+  }, PROFILE_OWNER_A);
+
+  assert.equal(restored, 'restored');
+  assert.equal(current.displayName, acknowledged.snapshot.displayName);
+  assert.equal(current.lastSyncedRevision, 5);
+  assert.equal(current.profileUpdatedOffline, false);
+});
+
 test('Account switch restores only the target owner outbox snapshot and never claims anonymous or foreign entries', async () => {
   const store = createMemoryLeaderboardBackend();
   const accountA = makeProfileQueueEntry(2, PROFILE_OWNER_A);
