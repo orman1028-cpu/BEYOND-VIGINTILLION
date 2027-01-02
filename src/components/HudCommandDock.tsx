@@ -89,7 +89,7 @@ function getActivePillarId(tab: NavTab): HudPillarId {
   return 'hq';
 }
 
-const BRAND_LOGO_PATH = `${import.meta.env.BASE_URL}assets/aistudio/Gemini_Generated_Image_2f67c4c1.png`;
+const BRAND_LOGO_PATH = `${import.meta.env.BASE_URL}assets/aistudio/1798801220608_08cb02c3.png`;
 
 interface HudCommandDockProps {
   items: readonly NavigationItem[];

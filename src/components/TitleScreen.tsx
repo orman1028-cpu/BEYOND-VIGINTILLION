@@ -23,7 +23,7 @@ interface TitleScreenProps {
 }
 
 const TITLE_BG_PATH = `${import.meta.env.BASE_URL}src/assets/images/title_cosmic_vault_1798100572663.jpg`;
-const TITLE_LOGO_PATH = `${import.meta.env.BASE_URL}assets/aistudio/Gemini_Generated_Image_2f67c4c1.png`;
+const TITLE_LOGO_PATH = `${import.meta.env.BASE_URL}assets/aistudio/1798801220608_08cb02c3.png`;
 
 function readOAuthCallbackError(): string | null {
   if (typeof window === 'undefined') return null;

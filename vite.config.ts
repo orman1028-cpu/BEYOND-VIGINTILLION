@@ -62,7 +62,7 @@ export default defineConfig(() => {
             ...collectFiles(path.resolve(distDir, 'fonts')),
           ].filter((file) => {
             if (!/\.(?:js|css|png|svg|webp|jpe?g|avif|woff2?|ttf)$/i.test(file)) return false;
-            if (file.startsWith('assets/aistudio/') && file !== 'assets/aistudio/Gemini_Generated_Image_2f67c4c1.png') {
+            if (file.startsWith('assets/aistudio/') && file !== 'assets/aistudio/1798801220608_08cb02c3.png') {
               return false;
             }
             return true;

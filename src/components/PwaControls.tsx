@@ -174,7 +174,7 @@ export function PwaControls({
         <div className="flex items-start justify-between gap-3">
           <div className="flex min-w-0 items-center gap-3">
             <img
-              src={`${import.meta.env.BASE_URL}assets/aistudio/Gemini_Generated_Image_2f67c4c1.png`}
+              src={`${import.meta.env.BASE_URL}assets/aistudio/1798801220608_08cb02c3.png`}
               alt="Beyond Vigintillion"
               className="h-14 w-14 shrink-0 object-contain"
             />
@@ -296,7 +296,7 @@ export function PwaControls({
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-3">
             <img
-              src={`${import.meta.env.BASE_URL}assets/aistudio/Gemini_Generated_Image_2f67c4c1.png`}
+              src={`${import.meta.env.BASE_URL}assets/aistudio/1798801220608_08cb02c3.png`}
               alt="Beyond Vigintillion"
               className="h-14 w-14 shrink-0 object-contain"
             />

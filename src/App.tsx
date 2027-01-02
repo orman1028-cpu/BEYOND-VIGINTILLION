@@ -5455,7 +5455,7 @@ export default function App({ initialLoadOverride }: AppProps) {
               className="shrink-0 cursor-pointer"
             >
               <img
-                src={`${import.meta.env.BASE_URL}assets/aistudio/Gemini_Generated_Image_2f67c4c1.png`}
+                src={`${import.meta.env.BASE_URL}assets/aistudio/1798801220608_08cb02c3.png`}
                 alt="Beyond Vigintillion"
                 className="h-8 w-8 shrink-0 object-contain"
               />
@@ -5559,7 +5559,7 @@ export default function App({ initialLoadOverride }: AppProps) {
             className="flex shrink-0 items-center gap-2 cursor-pointer"
           >
             <img
-              src={`${import.meta.env.BASE_URL}assets/aistudio/Gemini_Generated_Image_2f67c4c1.png`}
+              src={`${import.meta.env.BASE_URL}assets/aistudio/1798801220608_08cb02c3.png`}
               alt="Beyond Vigintillion"
               className="h-9 w-9 shrink-0 object-contain"
             />
