@@ -1,6 +1,6 @@
 {
   "name": "BEYOND VIGINTILLION",
-  "description": "One-button infinite wealth and business empire simulator. Build businesses across 10 interconnected industries, master deterministic upgrades, and accumulate beyond Vigintillion and Googol.",
+  "description": "A Deterministic Civilization Accounting Simulation.",
   "requestFramePermissions": [],
   "majorCapabilities": [
     "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"

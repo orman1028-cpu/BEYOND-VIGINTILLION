@@ -291,9 +291,8 @@ export function TitleScreen({
           Beyond Vigintillion
         </h1>
 
-        <p className="mt-4 sm:mt-5 text-sm sm:text-base tracking-[0.02em] text-[#A1A1AA] max-w-xl leading-relaxed">
-          Build businesses. Expand 15 interconnected industries. Master deterministic upgrades and
-          accumulate sovereign wealth beyond 10⁶³ and Googol.
+        <p className="mt-4 sm:mt-5 text-base sm:text-xl font-medium tracking-[0.015em] text-[#FFFFFF] max-w-2xl leading-snug">
+          A Deterministic Civilization Accounting Simulation
         </p>
 
         {hasSave && savedWealth && (
