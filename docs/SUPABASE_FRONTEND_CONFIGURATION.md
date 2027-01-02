@@ -42,7 +42,7 @@ The app uses the shared PKCE Supabase client and the Title Screen's Continue wit
 
 ## Existing database foundation — do not recreate
 
-The connected project currently has seven migrations:
+The connected project currently has eight migrations:
 
 1. `001_offline_first_sync_foundation`
 2. `002_sync_foreign_key_indexes`
@@ -51,6 +51,7 @@ The connected project currently has seven migrations:
 5. `005_string_safe_sync_cursors`
 6. `player_profile_persistence`
 7. `player_profile_revision_constraints`
+8. `profile_avatar_kind_type_guard`
 
 The six application tables are in the non-exposed `bv_private` schema:
 
