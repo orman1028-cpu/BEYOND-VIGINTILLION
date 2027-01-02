@@ -289,7 +289,16 @@ export async function isolatePlayerProfileForOwner(
   const latest = entries.at(-1);
   let nextProfile: PlayerProfile;
   if (latest) {
-    let avatarRef: PlayerProfile['avatarRef'];
+    const avatarUpdatedAt = Date.now();
+    let avatarRef: PlayerProfile['avatarRef'] = {
+      kind: 'default',
+      assetPath: '/assets/player/player-default-portrait.png',
+      mediaId: null,
+      crop: latest.snapshot.avatarCrop,
+      mimeType: 'image/png',
+      updatedAt: avatarUpdatedAt,
+      uploadStatus: 'local_only',
+    };
     if (latest.snapshot.avatarKind === 'custom' && latest.snapshot.avatarMediaId) {
       const media = await dependencies.store.getProfileMedia(latest.snapshot.avatarMediaId, ownerId);
       if (normalizeOwnerId(dependencies.getActiveOwnerUserId()) !== ownerId) return 'owner-changed';

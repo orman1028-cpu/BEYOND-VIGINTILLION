@@ -1175,6 +1175,18 @@ test('Account switch clears the previous owner identity when the new account has
     ...createInitialPlayerProfile(100),
     displayName: 'Account A private identity',
     customHeadline: 'Private headline',
+    avatarRef: {
+      kind: 'custom',
+      assetPath: '/assets/player/player-default-portrait.png',
+      mediaId: 'account-a-avatar-missing',
+      crop: { x: 0, y: 0, zoom: 1 },
+      mimeType: 'image/jpeg',
+      width: 512,
+      height: 512,
+      sizeBytes: 128,
+      updatedAt: 120,
+      uploadStatus: 'uploaded',
+    },
     profileSyncOwnerUserId: PROFILE_OWNER_A,
     profileUpdatedOffline: true,
     title: 'Engine Career Title',
@@ -1190,6 +1202,8 @@ test('Account switch clears the previous owner identity when the new account has
   assert.equal(reset, 'reset');
   assert.equal(current.displayName, 'Founder');
   assert.equal(current.customHeadline, '');
+  assert.equal(current.avatarRef?.kind, 'default');
+  assert.equal(current.avatarRef?.mediaId, null);
   assert.equal(current.profileSyncOwnerUserId, PROFILE_OWNER_B);
   assert.equal(current.lastSyncedRevision, 0);
   assert.equal(current.profileUpdatedOffline, false);
