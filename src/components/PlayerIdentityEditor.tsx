@@ -13,7 +13,12 @@ import {
   X,
 } from 'lucide-react';
 import type { GameState, PlayerAvatarCrop, PlayerAvatarRef, PlayerProfile } from '../engine/types';
-import { updatePlayerProfile } from '../engine/organization';
+import {
+  getPlayerCareerProfilePresentation,
+  getPlayerSystemVerifiedTitle,
+  hasPlayerCompanyOwnership,
+  updatePlayerProfile,
+} from '../engine/organization';
 import {
   PLAYER_DEFAULT_PORTRAIT_PATH,
   PLAYER_PLACEHOLDER_DISPLAY_NAME,
@@ -92,6 +97,9 @@ export function PlayerIdentityEditor({
 }: PlayerIdentityEditorProps) {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const initialUiName = resolvePlayerUiDisplayName(profile);
+  const careerPresentation = getPlayerCareerProfilePresentation(state);
+  const hasCompanyOwnership = hasPlayerCompanyOwnership(state);
+  const systemTitle = mode === 'executive' ? getPlayerSystemVerifiedTitle(state) : careerPresentation.value;
   const untouchedFounderName = profile.displayName === 'Founder' && profile.updatedAt <= profile.createdAt;
   const initialBio = profile.updatedAt <= profile.createdAt && profile.biography.startsWith('Founder and strategic owner')
     ? ''
@@ -111,7 +119,7 @@ export function PlayerIdentityEditor({
   );
   const [leaderboardOptIn, setLeaderboardOptIn] = useState(profile.leaderboardOptIn === true);
   const [selectedEmblem, setSelectedEmblem] = useState<EmblemOption['id']>(safeInitialEmblem);
-  const [selectedTitle, setSelectedTitle] = useState(profile.title);
+  const [selectedTitle, setSelectedTitle] = useState(getPlayerSystemVerifiedTitle(state));
 
   // Avatar editing state
   const currentAvatarRef = profile.avatarRef ?? createDefaultPlayerAvatarRef(profile.updatedAt);
@@ -135,6 +143,8 @@ export function PlayerIdentityEditor({
   const expertiseKey = (profile.expertiseTags ?? []).join('\u0000');
   const cropForKey = clampAvatarCrop(avatarRefForKey.crop);
   const profileSyncKey = [
+    hasCompanyOwnership ? 'company-owner' : 'personal-only',
+    systemTitle,
     profile.profileVersion ?? 1,
     profile.updatedAt,
     initialUiName,
@@ -171,7 +181,7 @@ export function PlayerIdentityEditor({
     setProfileVisibility(profile.profileVisibility === 'public' ? 'public' : 'private');
     setLeaderboardOptIn(profile.leaderboardOptIn === true);
     setSelectedEmblem(safeInitialEmblem);
-    setSelectedTitle(profile.title);
+    setSelectedTitle(getPlayerSystemVerifiedTitle(state));
     const nextAvatar = profile.avatarRef ?? createDefaultPlayerAvatarRef(profile.updatedAt);
     setDraftAvatarKind(nextAvatar.kind);
     setDraftCrop(clampAvatarCrop(nextAvatar.crop));
@@ -255,8 +265,7 @@ export function PlayerIdentityEditor({
       expertiseTags,
       profileVisibility,
       leaderboardOptIn,
-      companyPublicName,
-      ...(mode === 'executive' ? { title: selectedTitle, emblem: selectedEmblem } : {}),
+      ...(mode === 'executive' ? { companyPublicName, title: selectedTitle, emblem: selectedEmblem } : {}),
     };
 
     const parsed = mode === 'executive'
@@ -345,7 +354,7 @@ export function PlayerIdentityEditor({
       const safeTitle =
         mode === 'executive' && availableTitles.includes(selectedTitle)
           ? selectedTitle
-          : profile.title;
+          : getPlayerSystemVerifiedTitle(state);
 
       const nextState = updatePlayerProfile(
         state,
@@ -358,7 +367,7 @@ export function PlayerIdentityEditor({
           expertiseTags: sanitizeExpertiseTags(parsed.data.expertiseTags),
           profileVisibility: parsed.data.profileVisibility ?? 'private',
           leaderboardOptIn: parsed.data.leaderboardOptIn === true,
-          companyPublicName: parsed.data.companyPublicName ?? '',
+          ...(mode === 'executive' ? { companyPublicName: parsed.data.companyPublicName ?? '' } : {}),
           emblem: selectedEmblem,
           title: safeTitle,
           avatarRef: nextAvatarRef,
@@ -386,7 +395,7 @@ export function PlayerIdentityEditor({
           createdAt: now,
           updatedAt: now,
           lastError: null,
-          snapshot: buildProfileSyncPayload(savedProfile),
+          snapshot: buildProfileSyncPayload(savedProfile, { hasCompanyOwnership: hasPlayerCompanyOwnership(nextState) }),
         })
         .catch(() => {
           // Non-fatal: authoritative local save already committed.
@@ -557,15 +566,15 @@ export function PlayerIdentityEditor({
         </div>
       </div>
 
-      {/* Identity Names & Earned Title Separation */}
-      <div className="grid gap-3 sm:grid-cols-2">
+      {/* Personal identity stays separate from the owned-company identity. */}
+      <div className={'grid gap-3 ' + (mode === 'executive' ? 'sm:grid-cols-2' : 'grid-cols-1')}>
         <div className="space-y-1">
-          <label className="flex items-center justify-between text-[10px] uppercase tracking-wider text-[var(--text-muted)]" htmlFor={`bv-id-name-${mode}`}>
+          <label className="flex items-center justify-between text-[10px] uppercase tracking-wider text-[var(--text-muted)]" htmlFor={'bv-id-name-' + mode}>
             <span>Display name</span>
             <span className="font-mono tabular-nums">{displayName.length}/{PLAYER_PROFILE_LIMITS.displayNameMax}</span>
           </label>
           <input
-            id={`bv-id-name-${mode}`}
+            id={'bv-id-name-' + mode}
             value={displayName}
             maxLength={PLAYER_PROFILE_LIMITS.displayNameMax}
             onChange={(e) => {
@@ -573,36 +582,45 @@ export function PlayerIdentityEditor({
               markDirty();
             }}
             placeholder={PLAYER_PLACEHOLDER_DISPLAY_NAME}
-            className={`${inputBase} min-h-10 ${fieldErrors.displayName ? 'border-[var(--led-critical)]' : 'border-[var(--border-default)] focus:border-[var(--border-gold)]'}`}
+            className={inputBase + ' min-h-10 ' + (fieldErrors.displayName ? 'border-[var(--led-critical)]' : 'border-[var(--border-default)] focus:border-[var(--border-gold)]')}
           />
           {fieldErrors.displayName && <p role="alert" className="text-[10px] text-[var(--led-critical)]">{fieldErrors.displayName}</p>}
         </div>
 
-        <div className="space-y-1">
-          <label className="flex items-center justify-between text-[10px] uppercase tracking-wider text-[var(--text-muted)]" htmlFor={`bv-id-company-${mode}`}>
-            <span>Public company name</span>
-            <span className="font-mono tabular-nums">{companyPublicName.length}/{PLAYER_PROFILE_LIMITS.companyPublicNameMax}</span>
-          </label>
-          <input
-            id={`bv-id-company-${mode}`}
-            value={companyPublicName}
-            maxLength={PLAYER_PROFILE_LIMITS.companyPublicNameMax}
-            onChange={(e) => {
-              setCompanyPublicName(e.target.value);
-              markDirty();
-            }}
-            placeholder="Independent Enterprise"
-            className={`${inputBase} min-h-10 border-[var(--border-default)] focus:border-[var(--border-gold)]`}
-          />
-        </div>
+        {mode === 'executive' && (
+          <div className="space-y-1">
+            <label className="flex items-center justify-between text-[10px] uppercase tracking-wider text-[var(--text-muted)]" htmlFor="bv-id-company-executive">
+              <span>Public company name</span>
+              <span className="font-mono tabular-nums">{companyPublicName.length}/{PLAYER_PROFILE_LIMITS.companyPublicNameMax}</span>
+            </label>
+            <input
+              id="bv-id-company-executive"
+              value={companyPublicName}
+              maxLength={PLAYER_PROFILE_LIMITS.companyPublicNameMax}
+              onChange={(e) => {
+                setCompanyPublicName(e.target.value);
+                markDirty();
+              }}
+              placeholder="Independent Enterprise"
+              className={inputBase + ' min-h-10 border-[var(--border-default)] focus:border-[var(--border-gold)]'}
+            />
+          </div>
+        )}
       </div>
+      {mode === 'personal' && (
+        <p className="border border-dashed border-[var(--border-subtle)] px-3 py-2 text-[10px] leading-relaxed text-[var(--text-muted)]">
+          {hasCompanyOwnership
+            ? 'Your company identity is managed separately in the Executive Profile. Your TWENTY 8 position remains independent.'
+            : 'Company identity and Executive Profile unlock only after your first business acquisition is recorded.'}
+        </p>
+      )}
 
       {/* Earned Title (domain authoritative) vs Editable Custom Headline */}
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="space-y-1">
           <div className="flex items-center gap-1.5 text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
             <Trophy className="h-3 w-3 text-[var(--accent-gold)]" aria-hidden="true" />
-            <span>Earned title (system-verified)</span>
+            <span>{mode === 'executive' ? 'Earned title (system-verified)' : careerPresentation.label}</span>
           </div>
           {mode === 'executive' && availableTitles.length > 0 ? (
             <select
@@ -623,9 +641,10 @@ export function PlayerIdentityEditor({
             </select>
           ) : (
             <div className="flex min-h-10 items-center border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-3 text-xs text-[var(--accent-gold-bright)]">
-              {profile.title}
+              {mode === 'executive' ? systemTitle : careerPresentation.value}
             </div>
           )}
+          {mode === 'personal' && <p className="text-[10px] leading-relaxed text-[var(--text-muted)]">{careerPresentation.detail}</p>}
         </div>
 
         <div className="space-y-1">
