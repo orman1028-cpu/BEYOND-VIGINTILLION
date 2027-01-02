@@ -161,16 +161,21 @@ function createActiveCreatorAccount(id: CreatorPlatformId, day: number): Creator
  */
 export function activateCreatorEconomyForBankAccount(state: GameState): GameState {
   if (!resolvePrimaryReceivingAccountCode(state.banking)) return state;
+
   const day = dayOf(state);
   const ec = normalized(state, day);
   let changed = false;
   const accounts = { ...ec.accounts };
+
   for (const id of IDS) {
     if (accounts[id].created) continue;
     accounts[id] = createActiveCreatorAccount(id, day);
     changed = true;
   }
-  return changed ? { ...state, creatorEconomy: { ...ec, accounts } } : state;
+
+  return changed
+    ? { ...state, creatorEconomy: { ...ec, accounts } }
+    : state;
 }
 
 export function createCreatorAccount(state: GameState, id: CreatorPlatformId): CreatorActionResult {
@@ -204,7 +209,10 @@ function dailyRevenue(id: CreatorPlatformId, a: CreatorPlatformAccountState, qv:
 /** Automatic deterministic creator simulation. Aggregate followers never exceed 65% of world population. */
 export function advanceCreatorEconomy(state: GameState, dtSeconds: number): GameState {
   if (!Number.isFinite(dtSeconds) || dtSeconds <= 0) return state;
+  // Creator activity remains dormant until a real personal bank account is active.
+  // This prevents monetization from starting before the player's financial onboarding.
   if (!resolvePrimaryReceivingAccountCode(state.banking)) return state;
+
   const activatedState = activateCreatorEconomyForBankAccount(state);
   const day = dayOf(activatedState);
   const population = populationOf(activatedState);
