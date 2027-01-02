@@ -798,6 +798,7 @@ export type NavTab =
   | 'empire'
   | 'operations'
   | 'inventory'
+  | 'asset-empire'
   | 'corporate'
   | 'banking'
   | 'industries'

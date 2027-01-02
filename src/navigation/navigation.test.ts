@@ -7,9 +7,10 @@ import { SECTORS } from '../engine/data/industries';
 import { getBreadcrumbItems, getQuickAccessItems } from './engine';
 import { createNavigationHash, parseNavigationHash, resolveAccessibleNavigationRoute } from './routes';
 import { getPlayerNavigationItems, NAVIGATION_GROUPS, NAVIGATION_ITEMS, resolvePlayerNavigationTab } from './registry';
+import { ASSET_EMPIRE_PAGES } from '../assetEmpire/types';
 
-test('navigation registry defines 30 unique modules grouped under six IA categories', () => {
-  assert.equal(NAVIGATION_ITEMS.length, 30);
+test('navigation registry defines 31 unique modules grouped under six IA categories', () => {
+  assert.equal(NAVIGATION_ITEMS.length, 31);
   assert.ok(NAVIGATION_ITEMS.some((item) => item.id === 'banking'));
   assert.ok(NAVIGATION_ITEMS.some((item) => item.id === 'global-corporate'));
   assert.ok(NAVIGATION_ITEMS.some((item) => item.id === 'creator-economy'));
@@ -26,6 +27,8 @@ test('navigation registry defines 30 unique modules grouped under six IA categor
   assert.ok(NAVIGATION_ITEMS.some((item) => item.id === 'freelance'));
   assert.ok(getPlayerNavigationItems(false).some((item) => item.id === 'freelance'));
   assert.ok(NAVIGATION_ITEMS.some((item) => item.id === 'inventory'));
+  assert.ok(NAVIGATION_ITEMS.some((item) => item.id === 'asset-empire'));
+  assert.ok(getPlayerNavigationItems(false).some((item) => item.id === 'asset-empire'));
   assert.ok(getPlayerNavigationItems(false).some((item) => item.id === 'inventory'));
   assert.ok(NAVIGATION_ITEMS.some((item) => item.id === 'workforce'));
   assert.equal(new Set(NAVIGATION_ITEMS.map((item) => item.id)).size, NAVIGATION_ITEMS.length);
@@ -77,6 +80,22 @@ test('every primary module round-trips through a stable deep-link hash', () => {
     const route = { tab: item.id };
     assert.deepEqual(parseNavigationHash(createNavigationHash(route)), route);
   }
+});
+
+test('ASSET EMPIRE pages round-trip through canonical deep links and breadcrumbs', () => {
+  for (const page of ASSET_EMPIRE_PAGES) {
+    const route = page.id === 'overview'
+      ? { tab: 'asset-empire' as const }
+      : { tab: 'asset-empire' as const, assetEmpireSection: page.id };
+    assert.deepEqual(parseNavigationHash(createNavigationHash(route)), route);
+    const crumbs = getBreadcrumbItems({
+      tab: 'asset-empire',
+      assetEmpireSection: page.id,
+    });
+    assert.equal(crumbs[2]?.label, 'ASSET EMPIRE');
+    assert.equal(crumbs.at(-1)?.label, page.label);
+  }
+  assert.equal(parseNavigationHash('#/game/asset-empire/not-a-page'), null);
 });
 
 test('every sector and research branch has a resolvable deep link', () => {

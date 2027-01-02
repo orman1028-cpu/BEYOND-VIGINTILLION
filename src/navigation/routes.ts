@@ -4,6 +4,7 @@ import { RESEARCH_BRANCHES } from '../engine/data/research';
 import { BUSINESS_MAP, SECTORS } from '../engine/data/industries';
 import { SUPPLY_CHAINS } from '../engine/data/supplyChain';
 import { NAVIGATION_ITEMS, resolvePlayerNavigationTab } from './registry';
+import { isAssetEmpirePageId, type AssetEmpirePageId } from '../assetEmpire/types';
 
 export type OrganizationRouteSection =
   | 'overview'
@@ -78,6 +79,7 @@ export interface NavigationRoute {
   profileSection?: ProfileRouteSection;
   infrastructureSection?: InfrastructureRouteSection;
   workforceSection?: WorkforceRouteSection;
+  assetEmpireSection?: AssetEmpirePageId;
 }
 
 const BASE_SEGMENT = 'game';
@@ -149,6 +151,10 @@ export function createNavigationHash(route: NavigationRoute): string {
   }
   if (route.tab === 'npc-contacts' && isSafeEntitySegment(route.npcId)) {
     segments.push(route.npcId);
+  }
+
+  if (route.tab === 'asset-empire' && isAssetEmpirePageId(route.assetEmpireSection ?? 'overview') && route.assetEmpireSection !== 'overview') {
+    segments.push(route.assetEmpireSection);
   }
 
   return '#/' + segments.map((segment) => encodeURIComponent(segment)).join('/');
@@ -229,6 +235,14 @@ export function parseNavigationHash(hash: string): NavigationRoute | null {
   }
   if (item.id === 'npc-contacts' && segments.length === 3 && isSafeEntitySegment(segments[2])) {
     return { tab: 'npc-contacts', npcId: segments[2] };
+  }
+
+  if (item.id === 'asset-empire' && segments.length === 3) {
+    const pageId = segments[2];
+    if (!isAssetEmpirePageId(pageId)) return null;
+    return pageId === 'overview'
+      ? { tab: 'asset-empire' }
+      : { tab: 'asset-empire', assetEmpireSection: pageId };
   }
 
   if (segments.length > 2) return null;
