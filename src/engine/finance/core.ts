@@ -160,7 +160,7 @@ export interface PersonalPostingInput {
   postedAt: number;
   description: string;
   counterAccountCode?: string;
-  /** Defaults to the legacy aggregate until the player opens a bank account. */
+  /** Explicit personal ledger destination; omission is allowed only for canonical save migration. */
   personalAccountCode?: string;
 }
 
@@ -306,7 +306,8 @@ export function reservePersonalAuthorizationHold(
   const reference = input.sourceReference.trim();
   const accountCode = input.accountCode.trim();
   if (!key || key.length > 200 || !reference || reference.length > 200 ||
-      !isPersonalAccountCode(accountCode) || !validAmount(input.amount) ||
+      !isPersonalAccountCode(accountCode) || accountCode === PERSONAL_FUNDS_ACCOUNT ||
+      !validAmount(input.amount) ||
       state.transactions.some((transaction) => transaction.idempotencyKey === key) ||
       !Number.isFinite(input.reservedAt) || input.reservedAt < 0 ||
       !Number.isFinite(input.expiresAt) || input.expiresAt <= input.reservedAt) {
@@ -705,6 +706,24 @@ export function postPersonalCredit(
   state: PersonalFinanceState,
   input: PersonalCreditPostingInput
 ): PersonalPostingResult {
+  const requestedAccountCode = input.personalAccountCode?.trim();
+  const isCanonicalLegacyMigration =
+    input.sourceType === 'legacy-opening-balance' &&
+    !requestedAccountCode &&
+    input.idempotencyKey.trim().startsWith('migration:legacy-personal-savings:v') &&
+    input.sourceReference.trim() === 'career.personalSavings';
+  if (
+    (input.sourceType === 'legacy-opening-balance' && !isCanonicalLegacyMigration) ||
+    (input.sourceType !== 'legacy-opening-balance' &&
+      (!requestedAccountCode || requestedAccountCode === PERSONAL_FUNDS_ACCOUNT))
+  ) {
+    return {
+      state,
+      ok: false,
+      duplicate: false,
+      message: 'Open an active personal bank account before receiving or posting personal financial transactions.',
+    };
+  }
   const defaultCounter = input.sourceType === 'legacy-opening-balance'
     ? 'EQUITY.OPENING_PERSONAL_BALANCE'
     : input.sourceType === 'txt-payroll'
@@ -735,6 +754,15 @@ export function postPersonalDebit(
   state: PersonalFinanceState,
   input: PersonalDebitPostingInput
 ): PersonalPostingResult {
+  const requestedAccountCode = input.personalAccountCode?.trim();
+  if (!requestedAccountCode || requestedAccountCode === PERSONAL_FUNDS_ACCOUNT) {
+    return {
+      state,
+      ok: false,
+      duplicate: false,
+      message: 'Open an active personal bank account before spending or posting personal financial transactions.',
+    };
+  }
   return postJournal(
     state,
     input,
@@ -767,7 +795,10 @@ export function transferPersonalFunds(
   const fromCode = input.fromAccountCode.trim();
   const toCode = input.toAccountCode.trim();
   const description = input.description.trim().slice(0, 240);
-  if (!idempotencyKey || idempotencyKey.length > 200 ||
+  if (
+      ((fromCode === PERSONAL_FUNDS_ACCOUNT || toCode === PERSONAL_FUNDS_ACCOUNT) &&
+        input.sourceType !== 'bank-account-migration') ||
+      !idempotencyKey || idempotencyKey.length > 200 ||
       !sourceReference || sourceReference.length > 200 ||
       !description || !isPersonalAccountCode(fromCode) || !isPersonalAccountCode(toCode) ||
       fromCode === toCode ||
