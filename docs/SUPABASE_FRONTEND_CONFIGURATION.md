@@ -52,7 +52,7 @@ The connected project currently has seven migrations:
 6. `player_profile_persistence`
 7. `player_profile_revision_constraints`
 
-The five application tables are in the non-exposed `bv_private` schema:
+The six application tables are in the non-exposed `bv_private` schema:
 
 - `device_registry`
 - `sync_commands`
