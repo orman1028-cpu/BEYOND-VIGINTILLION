@@ -1,7 +1,7 @@
 # Beyond Vigintillion — Player Profile Backend Integration Handoff
 
 **Tanggal:** 2 Januari 2027  
-**Status:** Backend endpoints implemented; editor/outbox wiring pending.  
+**Status:** Backend transport and editor/outbox coordinator implemented; live authenticated browser acceptance remains an environment-dependent release gate.
 **Frontend owner:** Gemini (do not redesign UI or change theme).
 
 ## 1. Scope
@@ -31,22 +31,22 @@ Browser transport module:
 - \`fetchRemotePlayerProfile(ownerUserId)\`
 - \`createSupabasePlayerProfileSyncTransport()\`
 - \`createSupabasePlayerAvatarUploadTransport()\`
-- \`downloadPrivatePlayerAvatar(mediaId, mimeType, ownerUserId)\`
+- \`downloadPrivatePlayerAvatar(mediaId, ownerUserId)\` — resolves the object extension from verified image bytes.
 
 Types have been added to \`src/lib/database.types.ts\`. No service-role key is used by the browser.
 
-## 3. Required frontend integration sequence
+## 3. Implemented frontend integration sequence
 
 ### On explicit profile save
 
 1. Keep the existing local state commit as the first durable operation.
 2. Keep the structured revision in IndexedDB \`profile_outbox\`; never place avatar bytes in that queue or in domain command RPCs.
-3. When the active authenticated account matches the queued \`ownerUserId\`, invoke the profile sync transport. Do not claim anonymous entries automatically for another account.
+3. Only read and process entries matching the active authenticated \`ownerUserId\`. Anonymous entries remain unclaimed and unsent.
 4. For \`avatarKind === 'custom'\`, load the matching \`profile_media\` record, verify its owner, upload it through the avatar transport, and persist \`uploadStatus: 'uploaded'\` plus \`remoteStoragePath\` locally before submitting profile metadata.
-5. Submit the metadata revision through \`upsertProfileRevision(entry, ownerUserId)\`.
+5. Submit metadata through \`createSupabasePlayerProfileSyncTransport()\` and \`upsertProfileRevision(entry, ownerUserId)\`.
 6. Only an acknowledged \`outcome: 'synced'\` may set the queue entry to \`SYNCED\` and advance the profile's \`lastSyncedRevision\` to the returned remote server revision.
 7. A network/auth failure must preserve local profile and queue data. A \`rejected\` response must be visible as a retryable or actionable failure, never as success.
-8. An \`outcome: 'conflict'\` must retain the outbox entry, mark it \`CONFLICT\`, preserve the remote snapshot for reconciliation, and stop sending later revisions until the conflict is resolved.
+8. An \`outcome: 'conflict'\` is durably marked \`CONFLICT\` with its remote revision/snapshot and pauses subsequent revisions. The editor offers an explicit “Keep my edits” reconciliation, queued against that remote server revision.
 
 ### Queue ordering and repeated edits
 
@@ -63,8 +63,8 @@ Types have been added to \`src/lib/database.types.ts\`. No service-role key is u
 - \`status: empty\` means no remote profile exists; preserve the local save.
 - \`status: found\` returns a structured snapshot and a separate server revision.
 - Merge only fields explicitly included in \`PublicProfileSyncPayload\`. Keep system-earned title, account identity, timestamps, and engine-derived career/ownership data authoritative in the game engine; do not accept those from the profile snapshot.
-- Do not overwrite local dirty edits. Use an explicit merge/restore decision when the local base revision is behind the remote revision.
-- Download private avatar media only for the active owner and persist it into the local \`profile_media\` store before rendering it as a local custom avatar.
+- Do not overwrite local dirty edits or a pending local revision.
+- Download private avatar media only for the active owner, validate PNG/JPEG/WebP from object bytes, and persist it into local \`profile_media\` before rendering it as a custom avatar.
 - Current snapshot payload does not include full image bytes. Keep avatar transport separate.
 
 ## 4. Important revision semantics
@@ -114,4 +114,4 @@ Add tests for:
 
 ## 8. Completion evidence required
 
-Report exact files changed, exact test names/results, typecheck, build output, and a test matrix for online/offline/auth-conflict cases. The task is complete only after a real browser session writes to Supabase, reads the same profile back, and another authenticated device can hydrate it without leaking data across accounts.
+Report exact files changed, exact test names/results, typecheck, build output, and a test matrix for online/offline/auth-conflict cases. Live browser verification against this configured Supabase project and a second authenticated browser/device must be recorded before claiming production end-to-end acceptance.

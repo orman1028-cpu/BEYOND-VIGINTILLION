@@ -356,24 +356,75 @@ export async function fetchRemotePlayerProfile(
  */
 export async function downloadPrivatePlayerAvatar(
   mediaId: string,
-  mimeType: PlayerAvatarMediaRecord['mimeType'],
   ownerUserId: string
-): Promise<Blob> {
+): Promise<{
+  blob: Blob;
+  mimeType: PlayerAvatarMediaRecord['mimeType'];
+  remoteStoragePath: string;
+}> {
   return runStrictRuntimeOnlineCall({
     serviceId: PROFILE_SYNC_SERVICE_ID,
     onRemoteError: (error) => reportSupabaseBackendError(error),
     remoteCall: async () => {
       const owner = normalizeOwnerId(ownerUserId);
-      const objectPath = buildPrivateProfileAvatarObjectPath(owner, mediaId, mimeType);
       const { client } = await assertActiveSessionOwner(owner);
-      const { data, error } = await client.storage
-        .from(PLAYER_PROFILE_AVATAR_BUCKET)
-        .download(objectPath);
-      if (error) throw error;
-      if (data.size <= 0 || data.size > 2 * 1024 * 1024 || data.type !== mimeType) {
-        throw new Error('Downloaded profile avatar failed its size or MIME validation.');
+
+      const candidates = [
+        { extension: 'png', mimeType: 'image/png' },
+        { extension: 'jpg', mimeType: 'image/jpeg' },
+        { extension: 'webp', mimeType: 'image/webp' },
+      ] as const;
+      let lastError: Error | null = null;
+      for (const candidate of candidates) {
+        const remoteStoragePath = buildPrivateProfileAvatarObjectPath(
+          owner,
+          mediaId,
+          candidate.mimeType
+        );
+        const { data, error } = await client.storage
+          .from(PLAYER_PROFILE_AVATAR_BUCKET)
+          .download(remoteStoragePath);
+        if (error) {
+          lastError = error;
+          continue;
+        }
+        if (data.size <= 0 || data.size > 2 * 1024 * 1024) {
+          throw new Error('Downloaded profile avatar failed its size validation.');
+        }
+
+        const bytes = new Uint8Array(await data.arrayBuffer());
+        const isPng =
+          bytes.length >= 8 &&
+          bytes[0] === 0x89 &&
+          bytes[1] === 0x50 &&
+          bytes[2] === 0x4e &&
+          bytes[3] === 0x47 &&
+          bytes[4] === 0x0d &&
+          bytes[5] === 0x0a &&
+          bytes[6] === 0x1a &&
+          bytes[7] === 0x0a;
+        const isJpeg = bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
+        const isWebp =
+          bytes.length >= 12 &&
+          bytes[0] === 0x52 &&
+          bytes[1] === 0x49 &&
+          bytes[2] === 0x46 &&
+          bytes[3] === 0x46 &&
+          bytes[8] === 0x57 &&
+          bytes[9] === 0x45 &&
+          bytes[10] === 0x42 &&
+          bytes[11] === 0x50;
+        const verifiedMimeType = isPng ? 'image/png' : isJpeg ? 'image/jpeg' : isWebp ? 'image/webp' : null;
+        if (verifiedMimeType !== candidate.mimeType) {
+          throw new Error('Downloaded profile avatar MIME does not match its private object extension.');
+        }
+        return {
+          blob: new Blob([bytes], { type: verifiedMimeType }),
+          mimeType: verifiedMimeType,
+          remoteStoragePath,
+        };
       }
-      return data;
+      throw lastError ?? new Error('Private profile avatar was not found for the active account.');
     },
   });
 }

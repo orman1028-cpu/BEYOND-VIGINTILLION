@@ -30,9 +30,22 @@ import {
   sanitizeExpertiseTags,
   validateAvatarFileMeta,
   type PlayerAvatarMediaRecord,
+  type PlayerProfileSyncQueueEntry,
 } from '../lib/playerProfileSync';
 import { getLeaderboardStoreBackend } from '../lib/leaderboardStore';
 import { generateCausalUuidV4 } from '../engine/causal/syncOutboxBridge';
+import {
+  createSupabasePlayerAvatarUploadTransport,
+  createSupabasePlayerProfileSyncTransport,
+  downloadPrivatePlayerAvatar,
+  fetchRemotePlayerProfile,
+} from '../lib/supabasePlayerProfile';
+import {
+  hydrateRemotePlayerProfile,
+  markProfileRevisionAcknowledged,
+  mergeRemoteProfilePayload,
+  syncPlayerProfileOutbox,
+} from '../lib/playerProfileSyncCoordinator';
 import { LuxuryButton } from './ui/LuxuryButton';
 import { PlayerAvatar } from './PlayerAvatar';
 import { personalProfileSchema, executiveProfileSchema } from '../engine/validation/profileSchemas';
@@ -131,6 +144,7 @@ export function PlayerIdentityEditor({
     width: number;
     height: number;
     sizeBytes: number;
+    ownerUserId: string | null;
   } | null>(null);
   const [avatarError, setAvatarError] = useState<string | null>(null);
 
@@ -138,6 +152,17 @@ export function PlayerIdentityEditor({
   const [saveStatus, setSaveStatus] = useState<'idle' | 'saving' | 'saved' | 'failed'>('idle');
   const [saveNotice, setSaveNotice] = useState<string | null>(null);
   const [isDirty, setIsDirty] = useState(false);
+  const [syncNotice, setSyncNotice] = useState<string | null>(null);
+  const [syncState, setSyncState] = useState<'idle' | 'pending' | 'synced' | 'conflict' | 'failed'>('idle');
+  const [conflictEntry, setConflictEntry] = useState<PlayerProfileSyncQueueEntry | null>(null);
+  const [syncRequest, setSyncRequest] = useState(0);
+  const latestStateRef = useRef(state);
+  const latestSaveRef = useRef(onSaveState);
+  const activeOwnerRef = useRef(activeOwnerUserId);
+  const lastOwnerKeyRef = useRef(activeOwnerUserId?.trim().toLowerCase() ?? null);
+  latestStateRef.current = state;
+  latestSaveRef.current = onSaveState;
+  activeOwnerRef.current = activeOwnerUserId;
 
   const avatarRefForKey = profile.avatarRef ?? createDefaultPlayerAvatarRef(profile.updatedAt);
   const expertiseKey = (profile.expertiseTags ?? []).join('\u0000');
@@ -165,6 +190,118 @@ export function PlayerIdentityEditor({
     cropForKey.zoom,
   ].join('|');
   const lastSyncedKeyRef = useRef<string>(profileSyncKey);
+
+  useEffect(() => {
+    let cancelled = false;
+    const ownerKey = activeOwnerUserId?.trim().toLowerCase() ?? null;
+    if (lastOwnerKeyRef.current !== ownerKey) {
+      lastOwnerKeyRef.current = ownerKey;
+      setConflictEntry(null);
+      setSyncNotice(null);
+      setSyncState('idle');
+    }
+    if (!activeOwnerUserId) {
+      setConflictEntry(null);
+      return;
+    }
+
+    const synchronizeAndHydrate = async () => {
+      try {
+        const store = await getLeaderboardStoreBackend();
+        if (store.mode !== 'indexeddb') {
+          if (!cancelled) {
+            setSyncState('pending');
+            setSyncNotice('Saved locally · Sync pending. IndexedDB is unavailable, so cloud sync is paused.');
+          }
+          return;
+        }
+
+        const syncResult = await syncPlayerProfileOutbox(
+          {
+            store,
+            profileTransport: createSupabasePlayerProfileSyncTransport(),
+            avatarTransport: createSupabasePlayerAvatarUploadTransport(),
+            getActiveOwnerUserId: () => activeOwnerRef.current ?? null,
+            onAcknowledged: (entry, remoteRevision) => {
+              const latestState = latestStateRef.current;
+              const latestProfile = latestState.playerProfile ?? profile;
+              const acknowledgedState = {
+                ...latestState,
+                playerProfile: markProfileRevisionAcknowledged(latestProfile, entry, remoteRevision),
+              };
+              if (!latestSaveRef.current(acknowledgedState)) {
+                throw new Error('Server acknowledged the profile, but its local sync marker could not be saved.');
+              }
+              latestStateRef.current = acknowledgedState;
+            },
+          },
+          activeOwnerUserId,
+          profile.lastSyncedRevision ?? 0
+        );
+        if (cancelled || activeOwnerRef.current?.trim().toLowerCase() !== activeOwnerUserId.trim().toLowerCase()) return;
+
+        if (syncResult.outcome === 'conflict') {
+          setConflictEntry(syncResult.entry);
+          setSyncState('conflict');
+          setSyncNotice(syncResult.entry.lastError ?? 'Profile conflict. Reconcile this revision before syncing newer edits.');
+          return;
+        }
+        if (syncResult.outcome === 'failed') {
+          setSyncState('failed');
+          setSyncNotice(`Sync failed; your local save is safe. ${syncResult.entry.lastError ?? 'Retry when online.'}`);
+          return;
+        }
+        if (syncResult.outcome === 'owner-changed') return;
+
+        setConflictEntry(null);
+        if (syncResult.outcome === 'synced') {
+          setSyncState('synced');
+          setSyncNotice('Synced');
+          setSaveNotice('Synced');
+          return;
+        }
+
+        const hydration = await hydrateRemotePlayerProfile(
+          {
+            store,
+            getActiveOwnerUserId: () => activeOwnerRef.current ?? null,
+            getCurrentProfile: () => latestStateRef.current.playerProfile ?? profile,
+            hasCompanyOwnership: () => hasPlayerCompanyOwnership(latestStateRef.current),
+            fetchRemoteProfile: fetchRemotePlayerProfile,
+            downloadAvatar: downloadPrivatePlayerAvatar,
+            onHydrated: (hydratedProfile) => {
+              const latestState = latestStateRef.current;
+              const hydratedState = { ...latestState, playerProfile: hydratedProfile };
+              if (!latestSaveRef.current(hydratedState)) {
+                throw new Error('Remote profile was fetched but could not be saved locally.');
+              }
+              latestStateRef.current = hydratedState;
+            },
+          },
+          activeOwnerUserId
+        );
+        if (cancelled) return;
+        if (hydration === 'hydrated') {
+          setSyncState('synced');
+          setSyncNotice('Synced');
+          setSaveNotice('Synced');
+        } else if (hydration === 'local-dirty') {
+          setSyncState('pending');
+          setSyncNotice('Saved locally · Sync pending. Local edits were kept; review the pending revision.');
+        }
+      } catch (error) {
+        if (!cancelled) {
+          setSyncState('failed');
+          setSyncNotice(`Sync unavailable; your local save is safe. ${error instanceof Error ? error.message : 'Retry when online.'}`);
+        }
+      }
+    };
+
+    void synchronizeAndHydrate();
+    return () => {
+      cancelled = true;
+    };
+  }, [activeOwnerUserId, profile.profileVersion, profile.lastSyncedRevision, syncRequest]);
 
   // Sync from profile only when form has no unsaved edits AND scalar values actually changed.
   useEffect(() => {
@@ -216,6 +353,7 @@ export function PlayerIdentityEditor({
         width: dims.width,
         height: dims.height,
         sizeBytes: file.size,
+        ownerUserId: activeOwnerUserId,
       });
       setDraftAvatarKind('custom');
       setDraftCrop({ x: 0, y: 0, zoom: 1 });
@@ -251,10 +389,25 @@ export function PlayerIdentityEditor({
     markDirty();
   };
 
-  const handleSubmit = async (event: FormEvent) => {
-    event.preventDefault();
+  const handleSubmit = async (event: FormEvent | undefined, reconcileConflict = false) => {
+    event?.preventDefault();
     setFieldErrors({});
     setSaveNotice(null);
+
+    if (conflictEntry && !reconcileConflict) {
+      setSyncNotice('A server conflict is paused. Choose “Keep my edits” to submit them as a new revision.');
+      setSyncState('conflict');
+      return;
+    }
+    if (
+      pendingUpload &&
+      (pendingUpload.ownerUserId?.trim().toLowerCase() ?? null) !==
+        (activeOwnerUserId?.trim().toLowerCase() ?? null)
+    ) {
+      setSaveStatus('failed');
+      setAvatarError('The signed-in account changed. Select the portrait again before saving it.');
+      return;
+    }
 
     const candidate = {
       displayName,
@@ -341,8 +494,6 @@ export function PlayerIdentityEditor({
           updatedAt: now,
           uploadStatus: 'pending_upload',
         };
-      } else if (draftAvatarKind === 'default' && currentAvatarRef.kind === 'custom' && currentAvatarRef.mediaId) {
-        await store.deleteProfileMedia(currentAvatarRef.mediaId).catch(() => {});
       }
 
       const trimmedName = parsed.data.displayName.trim();
@@ -356,7 +507,7 @@ export function PlayerIdentityEditor({
           ? selectedTitle
           : getPlayerSystemVerifiedTitle(state);
 
-      const nextState = updatePlayerProfile(
+      let nextState = updatePlayerProfile(
         state,
         {
           displayName: resolvedDisplayName,
@@ -374,6 +525,20 @@ export function PlayerIdentityEditor({
         },
         now
       );
+      if (reconcileConflict && conflictEntry?.remoteSnapshot?.profileVersion !== undefined) {
+        const newProfile = nextState.playerProfile ?? profile;
+        const minimumVersion = Math.floor(conflictEntry.remoteSnapshot.profileVersion) + 1;
+        if ((newProfile.profileVersion ?? 1) < minimumVersion) {
+          nextState = {
+            ...nextState,
+            playerProfile: {
+              ...newProfile,
+              profileVersion: minimumVersion,
+              profileUpdatedOffline: true,
+            },
+          };
+        }
+      }
 
       const persisted = onSaveState(nextState);
       if (!persisted) {
@@ -381,38 +546,54 @@ export function PlayerIdentityEditor({
         setSaveNotice('Could not save profile to local storage. Retry after checking storage space.');
         return;
       }
+      latestStateRef.current = nextState;
 
-      // Queue structured profile revision metadata (NEVER image blobs!) for future backend sync seam.
+      // Queue structured metadata only; avatar bytes remain isolated in profile_media.
       const savedProfile = nextState.playerProfile ?? profile;
-      await store
-        .putProfileOutboxEntry({
-          revisionId: generateCausalUuidV4(),
+      const revisionId = generateCausalUuidV4();
+      const queueEntry: PlayerProfileSyncQueueEntry = {
+          revisionId,
           ownerUserId: activeOwnerUserId,
           profileVersion: savedProfile.profileVersion ?? 1,
-          baseSyncedRevision: savedProfile.lastSyncedRevision ?? 0,
+          baseSyncedRevision: reconcileConflict
+            ? conflictEntry?.remoteRevision ?? savedProfile.lastSyncedRevision ?? 0
+            : savedProfile.lastSyncedRevision ?? 0,
           status: 'PENDING_LOCAL',
           attempts: 0,
           createdAt: now,
           updatedAt: now,
           lastError: null,
           snapshot: buildProfileSyncPayload(savedProfile, { hasCompanyOwnership: hasPlayerCompanyOwnership(nextState) }),
-        })
-        .catch(() => {
-          // Non-fatal: authoritative local save already committed.
+          remoteRevision: null,
+          remoteSnapshot: null,
+      };
+      await store.putProfileOutboxEntry(queueEntry);
+
+      if (reconcileConflict && conflictEntry) {
+        await store.putProfileOutboxEntry({
+          ...conflictEntry,
+          status: 'RESOLVED',
+          updatedAt: now,
+          lastError: `Reconciled by explicit local revision ${revisionId}.`,
         });
+      }
 
       setPendingUpload(null);
       setIsDirty(false);
       onDirtyChange?.(false);
       setSaveStatus('saved');
-      setSaveNotice(
-        store.mode === 'indexeddb'
-          ? `Saved locally (Rev v${savedProfile.profileVersion ?? 1}) · Sync pending backend adapter.`
-          : `Saved in session memory (Rev v${savedProfile.profileVersion ?? 1}) · IndexedDB unavailable.`
-      );
-    } catch {
+      setSaveNotice(store.mode === 'indexeddb'
+        ? `Saved locally · Sync pending (Rev v${savedProfile.profileVersion ?? 1}).`
+        : `Saved in session memory (Rev v${savedProfile.profileVersion ?? 1}) · IndexedDB unavailable.`);
+      setSyncState('pending');
+      setSyncNotice(activeOwnerUserId
+        ? 'Saved locally · Sync pending.'
+        : 'Saved locally · Sync pending. Sign in to sync; this anonymous revision will not be claimed automatically.');
+      if (reconcileConflict) setConflictEntry(null);
+      setSyncRequest((request) => request + 1);
+    } catch (error) {
       setSaveStatus('failed');
-      setSaveNotice('Unexpected storage error while saving profile.');
+      setSaveNotice(`Profile is saved locally, but its sync queue could not be persisted. Retry Save. ${error instanceof Error ? error.message : ''}`);
     }
   };
 
@@ -457,8 +638,15 @@ export function PlayerIdentityEditor({
             <PlayerAvatar
               avatarRef={previewAvatarRef}
               customDataUrlOverride={
-                draftAvatarKind === 'default' ? null : pendingUpload ? pendingUpload.dataUrl : undefined
+                draftAvatarKind === 'default'
+                  ? null
+                  : pendingUpload &&
+                      (pendingUpload.ownerUserId?.trim().toLowerCase() ?? null) ===
+                        (activeOwnerUserId?.trim().toLowerCase() ?? null)
+                    ? pendingUpload.dataUrl
+                    : undefined
               }
+              ownerUserId={activeOwnerUserId}
               alt={`${displayName || PLAYER_PLACEHOLDER_DISPLAY_NAME} portrait preview`}
               sizeClass="h-24 w-24 sm:h-28 sm:w-28"
             />
@@ -895,6 +1083,48 @@ export function PlayerIdentityEditor({
         >
           {saveNotice}
         </p>
+      )}
+      {syncNotice && (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p
+            role={syncState === 'failed' || syncState === 'conflict' ? 'alert' : 'status'}
+            className={`text-[11px] font-medium ${
+              syncState === 'failed' || syncState === 'conflict'
+                ? 'text-[var(--led-warning)]'
+                : syncState === 'synced'
+                  ? 'text-[var(--led-operational)]'
+                  : 'text-[var(--text-secondary)]'
+            }`}
+          >
+            {syncNotice}
+          </p>
+          {conflictEntry?.remoteSnapshot && (
+            <p className="w-full text-[10px] text-[var(--text-muted)]">
+              Server revision {conflictEntry.remoteRevision ?? 'unknown'}: {conflictEntry.remoteSnapshot.displayName ?? 'Profile'} · {conflictEntry.remoteSnapshot.customHeadline || 'No headline'}
+            </p>
+          )}
+          {conflictEntry && (
+            <LuxuryButton
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={saveStatus === 'saving'}
+              onClick={() => void handleSubmit(undefined, true)}
+            >
+              Keep my edits
+            </LuxuryButton>
+          )}
+          {!conflictEntry && activeOwnerUserId && (syncState === 'failed' || syncState === 'pending') && (
+            <LuxuryButton
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setSyncRequest((request) => request + 1)}
+            >
+              Retry sync
+            </LuxuryButton>
+          )}
+        </div>
       )}
     </form>
   );

@@ -1,0 +1,379 @@
+import type { PlayerProfile } from '../engine/types';
+import type { LeaderboardStoreBackend } from './leaderboardStore';
+import type {
+  PlayerAvatarUploadTransport,
+  PlayerAvatarMediaRecord,
+  PlayerProfileSyncQueueEntry,
+  PlayerProfileSyncTransport,
+  PublicProfileSyncPayload,
+} from './playerProfileSync';
+
+type ProfileSyncStore = Pick<
+  LeaderboardStoreBackend,
+  'getProfileMedia' | 'listProfileOutbox' | 'putProfileMedia' | 'putProfileOutboxEntry'
+>;
+
+export interface PlayerProfileSyncCoordinatorDependencies {
+  store: ProfileSyncStore;
+  profileTransport: PlayerProfileSyncTransport;
+  avatarTransport: PlayerAvatarUploadTransport;
+  getActiveOwnerUserId: () => string | null;
+  onAcknowledged: (entry: PlayerProfileSyncQueueEntry, remoteRevision: number) => void | Promise<void>;
+}
+
+export type PlayerProfileSyncRunResult =
+  | { outcome: 'idle' | 'synced' | 'owner-changed' }
+  | { outcome: 'conflict'; entry: PlayerProfileSyncQueueEntry }
+  | { outcome: 'failed'; entry: PlayerProfileSyncQueueEntry };
+
+const ownerSyncs = new Map<string, Promise<PlayerProfileSyncRunResult>>();
+const ownerHydrations = new Map<string, Promise<'hydrated' | 'empty' | 'local-dirty' | 'owner-changed'>>();
+
+function normalizeOwnerId(ownerUserId: string | null | undefined): string {
+  return ownerUserId?.trim().toLowerCase() ?? '';
+}
+
+function getErrorMessage(error: unknown): string {
+  return (error instanceof Error ? error.message : 'Profile synchronization failed.').slice(0, 240);
+}
+
+function hasOwnerScopedPath(path: string | null, ownerUserId: string, mediaId: string): boolean {
+  return path !== null &&
+    path.startsWith(`${ownerUserId}/`) &&
+    new RegExp(`^${ownerUserId}/${mediaId}\\.(png|jpg|webp)$`).test(path);
+}
+
+async function saveQueueEntry(
+  store: ProfileSyncStore,
+  entry: PlayerProfileSyncQueueEntry
+): Promise<PlayerProfileSyncQueueEntry> {
+  const updated = { ...entry, updatedAt: Date.now() };
+  await store.putProfileOutboxEntry(updated);
+  return updated;
+}
+
+async function prepareAvatarReference(
+  dependencies: PlayerProfileSyncCoordinatorDependencies,
+  entry: PlayerProfileSyncQueueEntry,
+  ownerUserId: string
+): Promise<void> {
+  const mediaId = entry.snapshot.avatarMediaId;
+  if (entry.snapshot.avatarKind !== 'custom') return;
+  if (!mediaId) throw new Error('Custom avatar revision is missing its media reference.');
+
+  const record = await dependencies.store.getProfileMedia(mediaId, ownerUserId);
+  if (!record || normalizeOwnerId(record.ownerUserId) !== ownerUserId || record.mediaId !== mediaId) {
+    throw new Error('Custom avatar media is unavailable for this signed-in account.');
+  }
+  if (record.sizeBytes <= 0 || record.sizeBytes > 2 * 1024 * 1024) {
+    throw new Error('Custom avatar metadata failed its size validation.');
+  }
+
+  if (record.uploadStatus === 'uploaded') {
+    if (!hasOwnerScopedPath(record.remoteStoragePath, ownerUserId, mediaId)) {
+      throw new Error('Uploaded avatar path does not belong to the active account.');
+    }
+    return;
+  }
+
+  const uploaded = await dependencies.avatarTransport.uploadAvatarMedia(record, ownerUserId);
+  if (!uploaded.ok) {
+    const persisted = await dependencies.store.putProfileMedia({
+      ...record,
+      uploadStatus: 'error',
+      updatedAt: Date.now(),
+    });
+    if (!persisted) throw new Error('Avatar upload failed and its error state could not be saved.');
+    throw new Error(uploaded.message);
+  }
+  if (!hasOwnerScopedPath(uploaded.remoteStoragePath, ownerUserId, mediaId)) {
+    throw new Error('Supabase returned an invalid owner-scoped avatar path.');
+  }
+
+  const persisted = await dependencies.store.putProfileMedia({
+    ...record,
+    uploadStatus: 'uploaded',
+    remoteStoragePath: uploaded.remoteStoragePath,
+    updatedAt: Date.now(),
+  });
+  if (!persisted) {
+    throw new Error('Uploaded avatar could not be durably recorded in profile_media.');
+  }
+}
+
+async function runOwnerQueue(
+  dependencies: PlayerProfileSyncCoordinatorDependencies,
+  ownerUserId: string,
+  initialBaseRevision: number
+): Promise<PlayerProfileSyncRunResult> {
+  const ownerId = normalizeOwnerId(ownerUserId);
+  if (!ownerId || normalizeOwnerId(dependencies.getActiveOwnerUserId()) !== ownerId) {
+    return { outcome: 'owner-changed' };
+  }
+
+  const entries = await dependencies.store.listProfileOutbox(ownerId);
+  let latestAckRevision = Math.max(0, Math.floor(initialBaseRevision));
+  let didSync = false;
+
+  for (const queued of entries) {
+    if (normalizeOwnerId(dependencies.getActiveOwnerUserId()) !== ownerId) {
+      return { outcome: 'owner-changed' };
+    }
+    if (normalizeOwnerId(queued.ownerUserId) !== ownerId) continue;
+    if (queued.status === 'SYNCED' || queued.status === 'RESOLVED') {
+      latestAckRevision = Math.max(latestAckRevision, queued.remoteRevision ?? 0);
+      continue;
+    }
+    if (queued.status === 'CONFLICT') return { outcome: 'conflict', entry: queued };
+
+    const entry: PlayerProfileSyncQueueEntry = {
+      ...queued,
+      baseSyncedRevision: latestAckRevision,
+      status: 'SUBMITTED',
+      attempts: queued.attempts + 1,
+      updatedAt: Date.now(),
+      lastError: null,
+    };
+    await dependencies.store.putProfileOutboxEntry(entry);
+
+    try {
+      await prepareAvatarReference(dependencies, entry, ownerId);
+      if (normalizeOwnerId(dependencies.getActiveOwnerUserId()) !== ownerId) {
+        return { outcome: 'owner-changed' };
+      }
+
+      const response = await dependencies.profileTransport.upsertProfileRevision(entry, ownerId);
+      if (response.outcome === 'conflict') {
+        const conflictEntry = await saveQueueEntry(dependencies.store, {
+          ...entry,
+          status: 'CONFLICT',
+          remoteRevision: response.remoteRevision,
+          remoteSnapshot: response.remoteSnapshot ?? null,
+          lastError: `Server profile changed at revision ${response.remoteRevision}. Reconcile before retrying.`,
+        });
+        return { outcome: 'conflict', entry: conflictEntry };
+      }
+      if (response.outcome === 'rejected') throw new Error(response.message);
+      if (!Number.isSafeInteger(response.remoteRevision) || response.remoteRevision <= entry.baseSyncedRevision) {
+        throw new Error('Server acknowledgement did not advance the profile revision.');
+      }
+
+      await dependencies.onAcknowledged(entry, response.remoteRevision);
+      await saveQueueEntry(dependencies.store, {
+        ...entry,
+        status: 'SYNCED',
+        remoteRevision: response.remoteRevision,
+        remoteSnapshot: null,
+        lastError: null,
+      });
+      latestAckRevision = response.remoteRevision;
+      didSync = true;
+    } catch (error) {
+      const failedEntry = await saveQueueEntry(dependencies.store, {
+        ...entry,
+        status: 'FAILED',
+        lastError: getErrorMessage(error),
+      });
+      return { outcome: 'failed', entry: failedEntry };
+    }
+  }
+
+  return { outcome: didSync ? 'synced' : 'idle' };
+}
+
+export function syncPlayerProfileOutbox(
+  dependencies: PlayerProfileSyncCoordinatorDependencies,
+  ownerUserId: string,
+  initialBaseRevision = 0
+): Promise<PlayerProfileSyncRunResult> {
+  const ownerId = normalizeOwnerId(ownerUserId);
+  if (!ownerId) return Promise.resolve({ outcome: 'owner-changed' });
+  const current = ownerSyncs.get(ownerId);
+  if (current) return current;
+
+  const run = runOwnerQueue(dependencies, ownerId, initialBaseRevision).finally(() => {
+    if (ownerSyncs.get(ownerId) === run) ownerSyncs.delete(ownerId);
+  });
+  ownerSyncs.set(ownerId, run);
+  return run;
+}
+
+export function mergeRemoteProfilePayload(
+  current: PlayerProfile,
+  remote: PublicProfileSyncPayload,
+  remoteRevision: number,
+  avatarRef?: PlayerProfile['avatarRef'],
+  hasCompanyOwnership = false
+): PlayerProfile {
+  return {
+    ...current,
+    displayName: remote.displayName,
+    customHeadline: remote.customHeadline,
+    motto: remote.motto,
+    location: remote.location,
+    biography: remote.biography,
+    expertiseTags: [...remote.expertiseTags],
+    emblem: remote.emblem,
+    profileVisibility: remote.profileVisibility,
+    leaderboardOptIn: remote.leaderboardOptIn,
+    companyPublicName: hasCompanyOwnership ? remote.companyPublicName : current.companyPublicName,
+    ...(avatarRef ? { avatarRef } : {}),
+    profileVersion: remote.profileVersion,
+    lastSyncedRevision: remoteRevision,
+    profileUpdatedOffline: false,
+  };
+}
+
+export function markProfileRevisionAcknowledged(
+  current: PlayerProfile,
+  entry: PlayerProfileSyncQueueEntry,
+  remoteRevision: number
+): PlayerProfile {
+  const currentVersion = current.profileVersion ?? 1;
+  return {
+    ...current,
+    lastSyncedRevision: remoteRevision,
+    profileUpdatedOffline: currentVersion > entry.profileVersion,
+  };
+}
+
+function blobToDataUrl(blob: Blob, mimeType: string): Promise<string> {
+  return blob.arrayBuffer().then((buffer) => {
+    const bytes = new Uint8Array(buffer);
+    let binary = '';
+    for (let offset = 0; offset < bytes.length; offset += 0x8000) {
+      binary += String.fromCharCode(...bytes.subarray(offset, Math.min(offset + 0x8000, bytes.length)));
+    }
+    return `data:${mimeType};base64,${btoa(binary)}`;
+  });
+}
+
+export interface PlayerProfileHydrationDependencies {
+  store: ProfileSyncStore;
+  getActiveOwnerUserId: () => string | null;
+  getCurrentProfile: () => PlayerProfile;
+  hasCompanyOwnership: () => boolean;
+  fetchRemoteProfile: (ownerUserId: string) => Promise<
+    | { status: 'empty'; remoteRevision: 0; profileSnapshot: null }
+    | { status: 'found'; remoteRevision: number; profileSnapshot: PublicProfileSyncPayload }
+  >;
+  downloadAvatar: (mediaId: string, ownerUserId: string) => Promise<{
+    blob: Blob;
+    mimeType: PlayerAvatarMediaRecord['mimeType'];
+    remoteStoragePath: string;
+  }>;
+  onHydrated: (profile: PlayerProfile) => void | Promise<void>;
+}
+
+async function runProfileHydration(
+  dependencies: PlayerProfileHydrationDependencies,
+  ownerUserId: string
+): Promise<'hydrated' | 'empty' | 'local-dirty' | 'owner-changed'> {
+  const ownerId = normalizeOwnerId(ownerUserId);
+  if (!ownerId || normalizeOwnerId(dependencies.getActiveOwnerUserId()) !== ownerId) {
+    return 'owner-changed';
+  }
+  const initialProfile = dependencies.getCurrentProfile();
+  if (initialProfile.profileUpdatedOffline) return 'local-dirty';
+  const queued = await dependencies.store.listProfileOutbox(ownerId);
+  if (queued.some((entry) => entry.status !== 'SYNCED' && entry.status !== 'RESOLVED')) {
+    return 'local-dirty';
+  }
+
+  const remote = await dependencies.fetchRemoteProfile(ownerId);
+  if (normalizeOwnerId(dependencies.getActiveOwnerUserId()) !== ownerId) return 'owner-changed';
+  if (remote.status === 'empty') return 'empty';
+
+  const currentProfile = dependencies.getCurrentProfile();
+  if (
+    currentProfile.profileUpdatedOffline ||
+    currentProfile.profileVersion !== initialProfile.profileVersion ||
+    currentProfile.updatedAt !== initialProfile.updatedAt
+  ) {
+    return 'local-dirty';
+  }
+
+  let avatarRef: PlayerProfile['avatarRef'];
+  if (remote.profileSnapshot.avatarKind === 'custom') {
+    const mediaId = remote.profileSnapshot.avatarMediaId;
+    if (!mediaId) throw new Error('Remote custom avatar is missing its media ID.');
+    const avatar = await dependencies.downloadAvatar(mediaId, ownerId);
+    if (normalizeOwnerId(dependencies.getActiveOwnerUserId()) !== ownerId) return 'owner-changed';
+    const dataUrl = await blobToDataUrl(avatar.blob, avatar.mimeType);
+    const now = Date.now();
+    const mediaRecord: PlayerAvatarMediaRecord = {
+      mediaId,
+      ownerUserId: ownerId,
+      mimeType: avatar.mimeType,
+      dataUrl,
+      width: 512,
+      height: 512,
+      sizeBytes: avatar.blob.size,
+      crop: remote.profileSnapshot.avatarCrop,
+      uploadStatus: 'uploaded',
+      remoteStoragePath: avatar.remoteStoragePath,
+      createdAt: now,
+      updatedAt: now,
+    };
+    const stored = await dependencies.store.putProfileMedia(mediaRecord);
+    if (!stored) throw new Error('Downloaded avatar could not be durably saved to profile_media.');
+    avatarRef = {
+      kind: 'custom',
+      assetPath: '/assets/player/player-default-portrait.png',
+      mediaId,
+      crop: remote.profileSnapshot.avatarCrop,
+      mimeType: avatar.mimeType,
+      width: 512,
+      height: 512,
+      sizeBytes: avatar.blob.size,
+      updatedAt: now,
+      uploadStatus: 'uploaded',
+    };
+  } else {
+    avatarRef = {
+      kind: 'default',
+      assetPath: '/assets/player/player-default-portrait.png',
+      mediaId: null,
+      crop: remote.profileSnapshot.avatarCrop,
+      mimeType: 'image/png',
+      updatedAt: currentProfile.updatedAt,
+      uploadStatus: 'local_only',
+    };
+  }
+
+  if (normalizeOwnerId(dependencies.getActiveOwnerUserId()) !== ownerId) return 'owner-changed';
+  const latestProfile = dependencies.getCurrentProfile();
+  if (
+    latestProfile.profileUpdatedOffline ||
+    latestProfile.profileVersion !== initialProfile.profileVersion ||
+    latestProfile.updatedAt !== initialProfile.updatedAt
+  ) {
+    return 'local-dirty';
+  }
+  await dependencies.onHydrated(
+    mergeRemoteProfilePayload(
+      latestProfile,
+      remote.profileSnapshot,
+      remote.remoteRevision,
+      avatarRef,
+      dependencies.hasCompanyOwnership()
+    )
+  );
+  return 'hydrated';
+}
+
+export function hydrateRemotePlayerProfile(
+  dependencies: PlayerProfileHydrationDependencies,
+  ownerUserId: string
+): Promise<'hydrated' | 'empty' | 'local-dirty' | 'owner-changed'> {
+  const ownerId = normalizeOwnerId(ownerUserId);
+  if (!ownerId) return Promise.resolve('owner-changed');
+  const current = ownerHydrations.get(ownerId);
+  if (current) return current;
+
+  const run = runProfileHydration(dependencies, ownerId).finally(() => {
+    if (ownerHydrations.get(ownerId) === run) ownerHydrations.delete(ownerId);
+  });
+  ownerHydrations.set(ownerId, run);
+  return run;
+}
