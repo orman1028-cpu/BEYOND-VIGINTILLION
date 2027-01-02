@@ -7,7 +7,7 @@
 
 ## 1. Status ringkas
 
-Project Supabase berstatus `ACTIVE_HEALTHY`. Delapan migration telah diterapkan: lima migration offline-sync foundation, satu migration persistensi profil, dan satu migration pengencangan constraint hash, dan satu migration guard tipe avatar. Enam tabel private dan enam authenticated RPC tersedia. Dua private Storage bucket telah dibuat.
+Project Supabase berstatus `ACTIVE_HEALTHY`. Delapan migration telah diterapkan: lima migration offline-sync foundation, satu migration persistensi profil, dan satu migration pengencangan constraint hash, serta satu migration guard tipe avatar. Enam tabel private dan enam authenticated RPC tersedia. Dua private Storage bucket telah dibuat.
 
 Persistensi profil kini tersedia pada backend dan memiliki transport TypeScript. Integrasi dari editor/outbox UI ke transport masih harus diselesaikan. Ini tetap bukan cloud synchronization end-to-end: command processor, event producer, receipt confirmation, world/public fan-out, dan snapshot client workflow belum tersedia. Tidak ada Edge Function terpasang.
 
@@ -47,6 +47,7 @@ Versi migration aktual:
 - 20261230053009
 - 20270102031741
 - 20270102032005
+- 20270102033612
 
 ## 4. Tabel schema bv_private
 
