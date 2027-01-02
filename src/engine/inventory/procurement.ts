@@ -59,6 +59,7 @@ export function procureInventoryStockWithSettlement(
       state,
     };
   }
+
   const def = getUniversalItemDef(params.itemId);
   if (!def) {
     return {
