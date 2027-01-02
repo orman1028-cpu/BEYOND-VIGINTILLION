@@ -105,21 +105,11 @@ function makeInfrastructureState(
 }
 
 function setupFundedBankCardAtm(now = 1_700_000_000_000) {
-  let state = createInitialState(now);
-  const credited = postPersonalCredit(state.personalFinance, {
-    idempotencyKey: 'seed-bca-deposit',
-    sourceType: 'txt-payroll',
-    sourceReference: 'seed-bca-deposit',
-    amount: fromNumber(5_000),
-    postedAt: now,
-    description: 'Initial salary settlement',
-  });
-  assert.equal(credited.ok, true, credited.message);
-
+  const state = createInitialState(now);
   const banking = state.banking!;
   const digitalBanking = state.digitalBanking!;
 
-  const openedBca = openBankAccount(credited.state, banking, {
+  const openedBca = openBankAccount(state.personalFinance, banking, {
     idempotencyKey: 'open-bca',
     institutionId: 'bca',
     productId: 'bca.transaction',
@@ -128,8 +118,18 @@ function setupFundedBankCardAtm(now = 1_700_000_000_000) {
   });
   assert.equal(openedBca.ok, true, openedBca.message);
   const bca = openedBca.account!;
+  const credited = postPersonalCredit(openedBca.personalFinance, {
+    idempotencyKey: 'seed-bca-deposit',
+    sourceType: 'txt-payroll',
+    sourceReference: 'seed-bca-deposit',
+    personalAccountCode: bca.ledgerAccountCode,
+    amount: fromNumber(5_000),
+    postedAt: now + 2,
+    description: 'Initial salary settlement',
+  });
+  assert.equal(credited.ok, true, credited.message);
 
-  const openedMandiri = openBankAccount(openedBca.personalFinance, openedBca.banking, {
+  const openedMandiri = openBankAccount(credited.state, openedBca.banking, {
     idempotencyKey: 'open-mandiri',
     institutionId: 'mandiri',
     productId: 'mandiri.transaction',
@@ -645,9 +645,22 @@ test('compound career-to-restaurant transition rolls back atomically on failure 
   const initial = createInitialState(startTs);
   const accepted = acceptTxtEmployment(initial);
   assert.equal(accepted.ok, true);
-  const beforeSavings = getPersonalFundsBalance(accepted.state.personalFinance);
+  const firstBank = openBankAccount(accepted.state.personalFinance, accepted.state.banking!, {
+    idempotencyKey: 'career-e2e:first-bank',
+    institutionId: 'bca',
+    productId: 'bca.transaction',
+    postedAt: startTs + 1,
+    consentAccepted: true,
+  });
+  assert.equal(firstBank.ok, true, firstBank.message);
+  const bankedAccepted = {
+    ...accepted.state,
+    personalFinance: firstBank.personalFinance,
+    banking: firstBank.banking,
+  };
+  const beforeSavings = getPersonalFundsBalance(bankedAccepted.personalFinance);
 
-  const failedTransition = resignAndBuyFirstRestaurant(accepted.state);
+  const failedTransition = resignAndBuyFirstRestaurant(bankedAccepted);
   assert.equal(failedTransition.ok, false);
   assert.equal(failedTransition.state.career?.status, 'ACTIVE');
   assert.equal(failedTransition.state.businesses.restaurant?.owned ?? 0, 0);
@@ -655,7 +668,7 @@ test('compound career-to-restaurant transition rolls back atomically on failure 
 
   // 2. Full end-to-end causal chain:
   // TXT shifts -> open 2 banks -> deposit -> debit card & PIN -> ATM withdraw -> interbank transfer & settle -> resign & buy restaurant -> order wholesale -> advanceTick -> ecosystem causal audit
-  let current = accepted.state;
+  let current: GameState = bankedAccepted;
   const clockIn = clockInTxtShift(current);
   assert.equal(clockIn.ok, true, clockIn.message);
   current = {
@@ -670,20 +683,21 @@ test('compound career-to-restaurant transition rolls back atomically on failure 
     idempotencyKey: 'e2e-seed-bank',
     sourceType: 'txt-payroll',
     sourceReference: 'e2e-seed-bank',
+    personalAccountCode: current.banking!.accounts.find((account) => account.id === current.banking!.primaryReceivingAccountId)!.ledgerAccountCode,
     amount: fromNumber(240_000),
     postedAt: 1_700_000_050_000,
     description: 'Accumulated TXT career savings',
   });
   assert.equal(credited.ok, true, credited.message);
 
-  const bank1 = openBankAccount(credited.state, current.banking!, {
-    idempotencyKey: 'e2e-bank-1',
-    institutionId: 'bca',
-    productId: 'bca.transaction',
-    postedAt: 1_700_000_050_001,
-    consentAccepted: true,
-  });
-  assert.equal(bank1.ok, true, bank1.message);
+  const bank1 = {
+    ok: true,
+    duplicate: false,
+    account: current.banking!.accounts.find((account) => account.id === current.banking!.primaryReceivingAccountId)!,
+    banking: current.banking!,
+    personalFinance: credited.state,
+    message: 'The existing primary BCA account retains the settled TXT savings.',
+  };
   const bank2 = openBankAccount(bank1.personalFinance, bank1.banking, {
     idempotencyKey: 'e2e-bank-2',
     institutionId: 'mandiri',

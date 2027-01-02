@@ -17,7 +17,6 @@ import { computeEssentialServicesMetrics } from './essentialServices';
 import {
   getPersonalAccountAvailableBalance,
   getPersonalFundsBalance,
-  PERSONAL_FUNDS_ACCOUNT,
   PLAYER_CASH_ON_HAND_ACCOUNT,
   postPersonalDebit,
 } from './finance/core';
@@ -372,6 +371,7 @@ export function getChronoPaymentAccounts(state: GameState): ChronoPaymentAccount
   const finance = state.personalFinance;
   if (!finance) return [];
   const primaryCode = resolvePrimaryReceivingAccountCode(state.banking);
+  if (!primaryCode) return [];
   const accounts: ChronoPaymentAccountOption[] = [];
   const seen = new Set<string>();
 
@@ -391,10 +391,7 @@ export function getChronoPaymentAccounts(state: GameState): ChronoPaymentAccount
       pushAccount(account.ledgerAccountCode, `${account.institutionNameSnapshot} · ${account.productNameSnapshot}`);
     }
   }
-  const personalFundsBalance = getPersonalAccountAvailableBalance(finance, PERSONAL_FUNDS_ACCOUNT);
-  if (cmp(personalFundsBalance, ZERO) > 0 || accounts.length === 0) {
-    pushAccount(PERSONAL_FUNDS_ACCOUNT, 'Personal Funds Wallet');
-  }
+  // Legacy aggregate is used only during the first-account migration.
   const cashBalance = getPersonalAccountAvailableBalance(finance, PLAYER_CASH_ON_HAND_ACCOUNT);
   if (cmp(cashBalance, ZERO) > 0) {
     pushAccount(PLAYER_CASH_ON_HAND_ACCOUNT, 'Cash on Hand');
@@ -425,6 +422,10 @@ export function quoteChronoAction(
   accountCode?: string,
   nowMs: number = Date.now()
 ): ChronoQuoteResult {
+  const primaryReceivingAccountCode = resolvePrimaryReceivingAccountCode(state.banking);
+  if (!primaryReceivingAccountCode) {
+    return { ok: false, message: 'Open an active personal bank account before using Chrono services.' };
+  }
   const tier = getChronoTier(tierId);
   if (!tier) return { ok: false, message: 'Selected Chrono tier does not exist.' };
 
@@ -472,7 +473,7 @@ export function quoteChronoAction(
         tier,
         amount: ZERO,
         usesDailyFreeCharge: true,
-        accountCode: accountCode || PERSONAL_FUNDS_ACCOUNT,
+        accountCode: accountCode || primaryReceivingAccountCode,
         availableBalance: ZERO,
         remainingBalance: ZERO,
         preview,

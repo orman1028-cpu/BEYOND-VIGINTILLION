@@ -588,22 +588,25 @@ test('D. Living World Event Propagation handles outage detection, deduplication,
 test('E. UI Causal Readiness Contract, Stale Snapshot Guard, and Backward-Compatible Save Roundtrip', () => {
   registerBuiltInCausalModules();
   const base = createInitialState(1_700_000_000_000);
-  const seeded = postPersonalCredit(base.personalFinance, {
-    idempotencyKey: 'ui-seed',
-    sourceType: 'txt-payroll',
-    sourceReference: 'ui-seed',
-    amount: fromNumber(10_000),
-    postedAt: 1_700_000_000_001,
-    description: 'Salary',
-  });
-  const bank1 = openBankAccount(seeded.state, base.banking!, {
+  const bank1 = openBankAccount(base.personalFinance, base.banking!, {
     idempotencyKey: 'ui-bank-1',
     institutionId: 'bca',
     productId: 'bca.transaction',
-    postedAt: 1_700_000_000_002,
+    postedAt: 1_700_000_000_001,
     consentAccepted: true,
   });
-  const card = issueDebitCard(bank1.personalFinance, bank1.banking, base.digitalBanking!, {
+  assert.equal(bank1.ok, true, bank1.message);
+  const seeded = postPersonalCredit(bank1.personalFinance, {
+    idempotencyKey: 'ui-seed',
+    sourceType: 'txt-payroll',
+    sourceReference: 'ui-seed',
+    personalAccountCode: bank1.account!.ledgerAccountCode,
+    amount: fromNumber(10_000),
+    postedAt: 1_700_000_000_002,
+    description: 'Salary',
+  });
+  assert.equal(seeded.ok, true, seeded.message);
+  const card = issueDebitCard(seeded.state, bank1.banking, base.digitalBanking!, {
     idempotencyKey: 'ui-card',
     accountId: bank1.account!.id,
     scheme: 'GPN_SIM',

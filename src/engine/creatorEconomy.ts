@@ -142,13 +142,52 @@ export function getCreatorTrackProgress(a: CreatorPlatformAccountState, t: Creat
   const n = t.minimumActivities ? clamp(a.activityCount / t.minimumActivities, 0, 1) : 1;
   return { unlocked: isCreatorTrackUnlocked(a, t), progress: Math.round(Math.min(f, v, n) * 100), followerProgress: f, viewProgress: v, activityProgress: n };
 }
+function createActiveCreatorAccount(id: CreatorPlatformId, day: number): CreatorPlatformAccountState {
+  return {
+    ...emptyAccount(day),
+    created: true,
+    handle: '@beyond_' + id,
+    createdAtDay: day,
+    lastActivityDay: day,
+    lastMetricsDay: day,
+    autoPublisherEnabled: true,
+  };
+}
+
+/**
+ * First personal bank-account activation is the causal trigger for Creator Economy
+ * onboarding. Every simulated platform is initialized once, with no manual tap loop.
+ * Existing platform history and account state are preserved on subsequent calls.
+ */
+export function activateCreatorEconomyForBankAccount(state: GameState): GameState {
+  if (!resolvePrimaryReceivingAccountCode(state.banking)) return state;
+
+  const day = dayOf(state);
+  const ec = normalized(state, day);
+  let changed = false;
+  const accounts = { ...ec.accounts };
+
+  for (const id of IDS) {
+    if (accounts[id].created) continue;
+    accounts[id] = createActiveCreatorAccount(id, day);
+    changed = true;
+  }
+
+  return changed
+    ? { ...state, creatorEconomy: { ...ec, accounts } }
+    : state;
+}
+
 export function createCreatorAccount(state: GameState, id: CreatorPlatformId): CreatorActionResult {
   const p = CREATOR_PLATFORM_CONFIGS[id];
   if (!p) return { state, ok: false, message: 'Unknown creator platform.' };
+  if (!resolvePrimaryReceivingAccountCode(state.banking)) {
+    return { state, ok: false, message: 'Open an active personal bank account before activating Creator Economy.' };
+  }
   const day = dayOf(state);
   const ec = normalized(state, day);
   if (ec.accounts[id].created) return { state, ok: false, message: 'The ' + p.name + ' account has already been created.' };
-  const account = { ...emptyAccount(day), created: true, handle: '@beyond_' + id, createdAtDay: day, lastActivityDay: day, lastMetricsDay: day, autoPublisherEnabled: true };
+  const account = createActiveCreatorAccount(id, day);
   return { state: { ...state, creatorEconomy: { ...ec, accounts: { ...ec.accounts, [id]: account } } }, ok: true, message: 'The simulated ' + p.name + ' account was created. Automatic publishing and monetization simulation are now active.' };
 }
 function whole(value: number, remainder: number) {
@@ -170,11 +209,16 @@ function dailyRevenue(id: CreatorPlatformId, a: CreatorPlatformAccountState, qv:
 /** Automatic deterministic creator simulation. Aggregate followers never exceed 65% of world population. */
 export function advanceCreatorEconomy(state: GameState, dtSeconds: number): GameState {
   if (!Number.isFinite(dtSeconds) || dtSeconds <= 0) return state;
-  const day = dayOf(state);
-  const population = populationOf(state);
-  const ec = normalized(state, day);
+  // Creator activity remains dormant until a real personal bank account is active.
+  // This prevents monetization from starting before the player's financial onboarding.
+  if (!resolvePrimaryReceivingAccountCode(state.banking)) return state;
+
+  const activatedState = activateCreatorEconomyForBankAccount(state);
+  const day = dayOf(activatedState);
+  const population = populationOf(activatedState);
+  const ec = normalized(activatedState, day);
   const active = IDS.filter(id => ec.accounts[id].created && ec.accounts[id].autoPublisherEnabled);
-  if (!active.length) return { ...state, creatorEconomy: ec };
+  if (!active.length) return { ...activatedState, creatorEconomy: ec };
   const weightTotal = active.reduce((sum, id) => sum + AUDIENCE_WEIGHTS[id], 0);
   const capacity = Math.min(population, Math.floor(population * POPULATION_PENETRATION));
   const currentFollowers = IDS.reduce((sum, id) => sum + ec.accounts[id].followers, 0);
@@ -255,7 +299,7 @@ export function advanceCreatorEconomy(state: GameState, dtSeconds: number): Game
     ...ec, accounts: capFollowers(accounts, population), activityHistory: records.slice(-40),
     lifetimeRevenueUsd: ec.lifetimeRevenueUsd + totalAccrued,
   };
-  return { ...state, creatorEconomy: nextEconomy };
+  return { ...activatedState, creatorEconomy: nextEconomy };
 }
 function activityReward(track: CreatorRevenueTrack, qualifiedViews: number, engagement: number) {
   if (track.model === 'views') return qualifiedViews / 1000 * track.rate;
@@ -266,6 +310,9 @@ export function runCreatorActivity(state: GameState, id: CreatorPlatformId, acti
   const platform = CREATOR_PLATFORM_CONFIGS[id];
   const activity = platform?.activities.find(item => item.id === activityId);
   if (!platform || !activity) return { state, ok: false, message: 'This activity is not available on this platform.' };
+  if (!resolvePrimaryReceivingAccountCode(state.banking)) {
+    return { state, ok: false, message: 'Open an active personal bank account before running Creator Economy activity.' };
+  }
   const day = dayOf(state), ec = normalized(state, day), old = ec.accounts[id];
   if (!old.created) return { state, ok: false, message: 'Create a ' + platform.name + ' account first.' };
   const population = populationOf(state);

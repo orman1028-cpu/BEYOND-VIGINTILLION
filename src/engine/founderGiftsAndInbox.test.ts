@@ -32,6 +32,19 @@ import { ACHIEVEMENTS } from './data/milestones';
 import { createNavigationHash, parseNavigationHash } from '../navigation/routes';
 import { evaluateStrategicAdvice } from './strategicAdvisor';
 import { fromNumber } from './bigNum';
+import { openBankAccount } from './finance/banking';
+
+function withFirstBankAccount(state: ReturnType<typeof createInitialState>) {
+  const opened = openBankAccount(state.personalFinance, state.banking!, {
+    idempotencyKey: 'founder-gift-test-first-account',
+    institutionId: 'bca',
+    productId: 'bca.basic-savings',
+    postedAt: state.createdAt + 1_000,
+    consentAccepted: true,
+  });
+  assert.equal(opened.ok, true, opened.message);
+  return { ...state, personalFinance: opened.personalFinance, banking: opened.banking };
+}
 
 test('initial state seeds an opening Founder Gift and linked Executive Mail correspondence', () => {
   const now = 1_760_000_000_000;
@@ -76,9 +89,23 @@ test('automatic 5-minute dispatch delivers new gifts and matching inbox notifica
   assert.equal(longLater.deliveredGifts.length, MAX_FOUNDER_GIFT_BATCH_PER_CHECK);
 });
 
-test('redeeming a Founder Gift credits personal income ledger and blocks double redemption', () => {
+test('Founder Gift claims are blocked until the player opens a personal bank account', () => {
   const now = 1_760_000_000_000;
   const state = createInitialState(now);
+  const gift = state.founderGifts!.items[0];
+  const one = redeemFounderGift(state, gift.id, now + 1000);
+  const all = redeemAllFounderGifts(state, now + 1000);
+  assert.equal(one.ok, false);
+  assert.equal(one.state, state);
+  assert.equal(all.ok, false);
+  assert.equal(all.state, state);
+  assert.equal(state.founderGifts!.items[0].status, 'AVAILABLE');
+  assert.equal(state.personalFinance.transactions.length, 0);
+});
+
+test('redeeming a Founder Gift credits personal income ledger and blocks double redemption', () => {
+  const now = 1_760_000_000_000;
+  const state = withFirstBankAccount(createInitialState(now));
   const gift = state.founderGifts!.items[0];
   const initialPersonal = toNumberClamped(getPersonalFundsBalance(state.personalFinance));
 
@@ -105,7 +132,7 @@ test('redeeming a Founder Gift credits personal income ledger and blocks double 
 
 test('redeemAllFounderGifts settles every available gift into personal income atomically', () => {
   const start = 1_760_000_000_000;
-  const base = createInitialState(start);
+  const base = withFirstBankAccount(createInitialState(start));
   const dispatched = processIntegratedGiftAndInboxUpdates(base, start + FOUNDER_GIFT_INTERVAL_MS * 2).state;
   const available = getAvailableFounderGifts(dispatched.founderGifts);
   assert.equal(available.length, 3);
@@ -186,7 +213,7 @@ test('Executive Inbox supports read state, star, archive, reply, compose, delete
 
 test('save serialization round-trips founderGifts, executiveInbox, and gift redemption ledger entries', () => {
   const now = 1_760_000_000_000;
-  const state = createInitialState(now);
+  const state = withFirstBankAccount(createInitialState(now));
   const gift = state.founderGifts!.items[0];
   const redeemed = redeemFounderGift(state, gift.id, now + 1000).state;
   const serialized = serializeState(redeemed);

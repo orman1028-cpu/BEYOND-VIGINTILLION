@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { add, cmp, fromNumber, ZERO } from '../bigNum';
 import { getPersonalFundsBalance, postPersonalCredit } from '../finance/core';
+import { openBankAccount } from '../finance/banking';
 import { createInitialState } from '../gameEngine';
 import { deserializeAndMigrateState, serializeState } from '../saveManager';
 import {
@@ -511,25 +512,35 @@ test('settles inventory procurement and fixed asset capitalization in whole USD 
     timestamp: BASE_TIME + 1_000,
   });
   assert.equal(noFunds.ok, false);
-  assert.equal(noFunds.code, 'INSUFFICIENT_PERSONAL_FUNDS');
+  assert.equal(noFunds.code, 'PERSONAL_BANK_ACCOUNT_REQUIRED');
   assert.equal(
     getLocationStockSummary(noFunds.state.universalInventory!, CANONICAL_LOCATIONS.PLAYER_LOCKER, 'packaged_food').onHand,
     0
   );
 
   // Credit 1,000 USD personal savings and procure 10 cases of packaged_food ($24/case = $240)
-  const credited = postPersonalCredit(state.personalFinance, {
+  const opened = openBankAccount(state.personalFinance, state.banking!, {
+    idempotencyKey: 'inventory-test:first-bank',
+    institutionId: 'bca',
+    productId: 'bca.basic-savings',
+    postedAt: BASE_TIME + 1_400,
+    consentAccepted: true,
+  });
+  assert.equal(opened.ok, true, opened.message);
+  const credited = postPersonalCredit(opened.personalFinance, {
     idempotencyKey: 'seed-personal-1000',
     sourceType: 'txt-payroll',
     sourceReference: 'PAY-001',
+    personalAccountCode: opened.account!.ledgerAccountCode,
     amount: fromNumber(1_000),
     postedAt: BASE_TIME + 1_500,
     description: 'Salary credit',
   });
-  assert.equal(credited.ok, true);
+  assert.equal(credited.ok, true, credited.message);
   state = {
     ...state,
     personalFinance: credited.state,
+    banking: opened.banking,
   };
 
   const personalProc = procureInventoryStockWithSettlement(state, {

@@ -7,6 +7,7 @@ import {
   getPersonalFundsBalance,
   getPersonalAccountBalance,
   reconcilePersonalFinance,
+  migrateLegacyPersonalSavings,
 } from './core';
 import {
   BANK_ACCOUNT_PRODUCTS,
@@ -33,14 +34,12 @@ const product = (institutionId: string, suffix: 'basic-savings' | 'transaction' 
 
 function fundedState(amount = 987.65) {
   const initial = createInitialState(NOW);
-  const posting = postPersonalCredit(initial.personalFinance, {
-    idempotencyKey: 'phase2-test-income',
-    sourceType: 'txt-payroll',
-    sourceReference: 'phase2-test-income',
-    amount: fromNumber(amount),
-    postedAt: NOW,
-    description: 'Test personal opening income',
-  });
+  const posting = migrateLegacyPersonalSavings(
+    initial.personalFinance,
+    fromNumber(amount),
+    22,
+    NOW
+  );
   assert.equal(posting.ok, true, posting.message);
   return { ...initial, personalFinance: posting.state };
 }
@@ -195,7 +194,8 @@ test('primary receiving account resolver routes income to selected active bank a
   const switched = setPrimaryReceivingAccount(second.personalFinance, second.banking, second.account!.id);
   assert.equal(switched.ok, true, switched.message);
   assert.equal(resolvePrimaryReceivingAccountCode(switched.banking), second.account!.ledgerAccountCode);
-  assert.equal(resolvePrimaryReceivingAccountCode(undefined), 'PLAYER.PERSONAL_FUNDS');
+  assert.equal(resolvePrimaryReceivingAccountCode(undefined), null);
+  assert.equal(resolvePrimaryReceivingAccountCode(createInitialBankingState()), null);
   const frozenPrimary = setBankAccountStatus(switched.personalFinance, switched.banking, second.account!.id, 'FROZEN');
   assert.equal(frozenPrimary.ok, false);
 });

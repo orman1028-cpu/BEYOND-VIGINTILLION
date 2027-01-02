@@ -41,17 +41,7 @@ function product(institutionId: string) {
 
 function fundedTwoBankState(amount = 1_200) {
   const initial = createInitialState(NOW);
-  const credit = postPersonalCredit(initial.personalFinance, {
-    idempotencyKey: 'phase4-fixture:opening-income',
-    sourceType: 'txt-payroll',
-    sourceReference: 'phase4-fixture:opening-income',
-    amount: fromNumber(amount),
-    postedAt: NOW,
-    description: 'Phase 4 test opening income',
-  });
-  assert.equal(credit.ok, true, credit.message);
-
-  let personalFinance = credit.state;
+  let personalFinance = initial.personalFinance;
   let banking = createInitialBankingState();
   const first = openBankAccount(personalFinance, banking, {
     idempotencyKey: 'phase4-fixture:open-bca',
@@ -62,7 +52,17 @@ function fundedTwoBankState(amount = 1_200) {
   });
   assert.equal(first.ok, true, first.message);
   assert.ok(first.account);
-  personalFinance = first.personalFinance;
+  const credit = postPersonalCredit(first.personalFinance, {
+    idempotencyKey: 'phase4-fixture:opening-income',
+    sourceType: 'txt-payroll',
+    sourceReference: 'phase4-fixture:opening-income',
+    personalAccountCode: first.account!.ledgerAccountCode,
+    amount: fromNumber(amount),
+    postedAt: NOW + 1,
+    description: 'Phase 4 test opening income',
+  });
+  assert.equal(credit.ok, true, credit.message);
+  personalFinance = credit.state;
   banking = first.banking;
 
   const second = openBankAccount(personalFinance, banking, {

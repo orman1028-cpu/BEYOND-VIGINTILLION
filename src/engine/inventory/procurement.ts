@@ -11,7 +11,8 @@
 
 import { fromNumber, gte, subFloorZero } from '../bigNum';
 import { checkParentEntityCompliance } from '../causal/compliance';
-import { getPersonalFundsBalance, postPersonalDebit } from '../finance/core';
+import { getPersonalAccountAvailableBalance, postPersonalDebit } from '../finance/core';
+import { resolvePrimaryReceivingAccountCode } from '../finance/banking';
 import { postSimpleJournal } from '../regulatory/accounting';
 import type { GameState } from '../types';
 import { convertUnitQuantity, getUniversalItemDef } from './catalogue';
@@ -47,6 +48,18 @@ export function procureInventoryStockWithSettlement(
     notes?: string;
   }
 ): InventorySettlementResult<InventoryLot> {
+  const personalAccountCode = params.fundingSource === 'PERSONAL'
+    ? resolvePrimaryReceivingAccountCode(state.banking)
+    : null;
+  if (params.fundingSource === 'PERSONAL' && !personalAccountCode) {
+    return {
+      ok: false,
+      code: 'PERSONAL_BANK_ACCOUNT_REQUIRED',
+      message: 'Open an active personal bank account before using personal savings for inventory procurement or capitalization.',
+      state,
+    };
+  }
+
   const def = getUniversalItemDef(params.itemId);
   if (!def) {
     return {
@@ -126,7 +139,7 @@ export function procureInventoryStockWithSettlement(
   }
 
   if (params.fundingSource === 'PERSONAL') {
-    const personalBal = getPersonalFundsBalance(state.personalFinance);
+    const personalBal = getPersonalAccountAvailableBalance(state.personalFinance, personalAccountCode!);
     if (!gte(personalBal, amountBN)) {
       return {
         ok: false,
@@ -142,6 +155,7 @@ export function procureInventoryStockWithSettlement(
       amount: amountBN,
       postedAt,
       description: `Inventory procurement: ${qty} ${def.baseUnit} ${def.name}`,
+      personalAccountCode: personalAccountCode!,
       counterAccountCode: 'EXPENSE.PERSONAL_SHOP_PURCHASES',
     });
     if (!debit.ok) {
@@ -241,6 +255,17 @@ export function capitalizeFixedAssetWithSettlement(
     timestamp: number;
   }
 ): InventorySettlementResult<FixedAssetRecord> {
+  const personalAccountCode = params.fundingSource === 'PERSONAL'
+    ? resolvePrimaryReceivingAccountCode(state.banking)
+    : null;
+  if (params.fundingSource === 'PERSONAL' && !personalAccountCode) {
+    return {
+      ok: false,
+      code: 'PERSONAL_BANK_ACCOUNT_REQUIRED',
+      message: 'Open an active personal bank account before using personal savings for inventory procurement or capitalization.',
+      state,
+    };
+  }
   const def = getUniversalItemDef(params.itemId);
   if (!def || def.assetClass !== 'FIXED_ASSET') {
     return {
@@ -298,7 +323,7 @@ export function capitalizeFixedAssetWithSettlement(
   }
 
   if (params.fundingSource === 'PERSONAL') {
-    const personalBal = getPersonalFundsBalance(state.personalFinance);
+    const personalBal = getPersonalAccountAvailableBalance(state.personalFinance, personalAccountCode!);
     if (!gte(personalBal, amountBN)) {
       return {
         ok: false,
@@ -314,6 +339,7 @@ export function capitalizeFixedAssetWithSettlement(
       amount: amountBN,
       postedAt,
       description: `Fixed asset capitalization: ${def.name}`,
+      personalAccountCode: personalAccountCode!,
       counterAccountCode: 'EXPENSE.PERSONAL_SHOP_PURCHASES',
     });
     if (!debit.ok) {

@@ -18,7 +18,6 @@ import {
   getPersonalAccountAvailableBalance,
   getPersonalFundsBalance,
   postPersonalDebit,
-  PERSONAL_FUNDS_ACCOUNT,
   PLAYER_CASH_ON_HAND_ACCOUNT,
   type PersonalFinanceState,
 } from './finance/core';
@@ -420,6 +419,7 @@ export function getShopPaymentAccounts(state: GameState, payerPolicy: ShopPayerP
   if (!finance) return [];
 
   const primaryCode = resolvePrimaryReceivingAccountCode(state.banking);
+  if (!primaryCode) return [];
   const accounts: ShopPaymentAccount[] = [];
   const seen = new Set<string>();
 
@@ -440,11 +440,7 @@ export function getShopPaymentAccounts(state: GameState, payerPolicy: ShopPayerP
     }
   }
 
-  const personalFundsBalance = getPersonalAccountAvailableBalance(finance, PERSONAL_FUNDS_ACCOUNT);
-  if (cmp(personalFundsBalance, ZERO) > 0 || accounts.length === 0) {
-    addAccount(PERSONAL_FUNDS_ACCOUNT, 'Personal Funds Wallet');
-  }
-
+  // Legacy aggregate remains a migration source only and is never a selectable payer.
   const cashBalance = getPersonalAccountAvailableBalance(finance, PLAYER_CASH_ON_HAND_ACCOUNT);
   if (payerPolicy === 'ANY_PERSONAL_ACCOUNT' && cmp(cashBalance, ZERO) > 0) {
     addAccount(PLAYER_CASH_ON_HAND_ACCOUNT, 'Cash on Hand');

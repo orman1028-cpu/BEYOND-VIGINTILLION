@@ -35,6 +35,17 @@ function advanceDay(state: ReturnType<typeof createInitialState>) {
 
 function completeContract(state: ReturnType<typeof createInitialState>, contractId: string) {
   let current = state;
+  if (!current.banking?.accounts.some((account) => account.status === 'ACTIVE')) {
+    const opened = openBankAccount(current.personalFinance, current.banking!, {
+      idempotencyKey: 'freelance-test-first-bank',
+      institutionId: 'bca',
+      productId: 'bca.basic-savings',
+      postedAt: current.createdAt + 1_000,
+      consentAccepted: true,
+    });
+    assert.equal(opened.ok, true, opened.message);
+    current = { ...current, personalFinance: opened.personalFinance, banking: opened.banking };
+  }
   const contract = current.freelanceMarket!.contracts.find((item) => item.id === contractId)!;
   for (let i = contract.workUnitsCompleted; i < contract.workUnitsRequired; i += 1) {
     const step = advanceFreelanceContract(current, contractId);
@@ -79,7 +90,16 @@ test('freelance activity is blocked while the primary TXT shift is active', () =
   const initial = createInitialState(Date.UTC(2026, 0, 5, 8, 0));
   const employed = acceptTxtEmployment(initial);
   assert.equal(employed.ok, true);
-  const clockedIn = clockInTxtShift(employed.state);
+  const opened = openBankAccount(employed.state.personalFinance, employed.state.banking!, {
+    idempotencyKey: 'freelance-clock-in-first-bank',
+    institutionId: 'bca',
+    productId: 'bca.basic-savings',
+    postedAt: employed.state.createdAt + 1_000,
+    consentAccepted: true,
+  });
+  assert.equal(opened.ok, true, opened.message);
+  const banked = { ...employed.state, personalFinance: opened.personalFinance, banking: opened.banking };
+  const clockedIn = clockInTxtShift(banked);
   assert.equal(clockedIn.ok, true);
   const offer = clockedIn.state.freelanceMarket!.opportunities[0];
   const result = acceptFreelanceOpportunity(clockedIn.state, offer.id);

@@ -583,12 +583,22 @@ export function PersonalProfileView({
                   </>
                 )}
               </div>
-              <h1
-                className="mt-1 truncate text-xl font-light tracking-[0.03em] text-[var(--accent-champagne)] sm:text-2xl"
-                style={{ fontFamily: 'var(--font-sans)', fontWeight: 300 }}
-              >
-                {uiDisplayName}
-              </h1>
+              <div className="mt-1 flex flex-wrap items-center gap-2">
+                <h1
+                  className="min-w-0 truncate text-xl font-light tracking-[0.03em] text-[var(--accent-champagne)] sm:text-2xl"
+                  style={{ fontFamily: 'var(--font-sans)', fontWeight: 300 }}
+                >
+                  {uiDisplayName}
+                </h1>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('identity')}
+                  className="inline-flex min-h-8 shrink-0 items-center rounded-md border border-[var(--border-gold)] bg-[rgba(212,175,55,0.08)] px-2.5 text-[10px] font-semibold uppercase tracking-[0.1em] text-[var(--accent-gold-soft)] transition-colors hover:bg-[rgba(212,175,55,0.16)]"
+                  aria-label="Edit player name and identity"
+                >
+                  Edit name
+                </button>
+              </div>
               {profile.customHeadline && (
                 <p className="mt-0.5 truncate text-xs text-[var(--accent-gold-soft)]">{profile.customHeadline}</p>
               )}
