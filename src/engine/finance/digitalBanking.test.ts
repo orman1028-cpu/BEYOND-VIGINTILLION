@@ -41,18 +41,7 @@ const NOW = Date.UTC(2026, 11, 27, 8, 0, 0);
 
 function setupBankedPlayer(amountUsd = 2_500) {
   const initial = createInitialState(NOW);
-  const credit = amountUsd > 0
-    ? postPersonalCredit(initial.personalFinance, {
-      idempotencyKey: 'phase3-fixture-income',
-      sourceType: 'txt-payroll',
-      sourceReference: 'phase3-fixture-income',
-      amount: fromNumber(amountUsd),
-      postedAt: NOW,
-      description: 'Phase 3 test income',
-    })
-    : { ok: true as const, state: initial.personalFinance, message: 'No opening funds.' };
-  assert.equal(credit.ok, true, credit.message);
-  const banking = openBankAccount(credit.state, initial.banking ?? createInitialBankingState(), {
+  const banking = openBankAccount(initial.personalFinance, initial.banking ?? createInitialBankingState(), {
     idempotencyKey: 'phase3-fixture-account',
     institutionId: 'bca',
     productId: 'bca.basic-savings',
@@ -60,11 +49,23 @@ function setupBankedPlayer(amountUsd = 2_500) {
     consentAccepted: true,
   });
   assert.equal(banking.ok, true, banking.message);
+  const credit = amountUsd > 0
+    ? postPersonalCredit(banking.personalFinance, {
+      idempotencyKey: 'phase3-fixture-income',
+      sourceType: 'txt-payroll',
+      sourceReference: 'phase3-fixture-income',
+      personalAccountCode: banking.account!.ledgerAccountCode,
+      amount: fromNumber(amountUsd),
+      postedAt: NOW + 2,
+      description: 'Phase 3 test income',
+    })
+    : { ok: true as const, state: banking.personalFinance, message: 'No opening funds.' };
+  assert.equal(credit.ok, true, credit.message);
   const digital = createInitialDigitalBankingState();
-  assert.equal(reconcileBanking(banking.banking, banking.personalFinance).ok, true);
-  assert.equal(reconcileDigitalBanking(digital, banking.banking, banking.personalFinance).ok, true);
+  assert.equal(reconcileBanking(banking.banking, credit.state).ok, true);
+  assert.equal(reconcileDigitalBanking(digital, banking.banking, credit.state).ok, true);
   return {
-    personalFinance: banking.personalFinance,
+    personalFinance: credit.state,
     banking: banking.banking,
     digital,
     account: banking.account!,
