@@ -547,3 +547,217 @@ export function projectAssetEmpireLeaderboardView(params: {
     canonicalBridge,
   };
 }
+
+function mapWingToLeaderboardCategory(
+  wing: string
+): Exclude<AssetEmpireLeaderboardCategoryId, 'global-asset-owners' | 'asset-growth-champions'> {
+  switch (wing) {
+    case 'real-estate':
+      return 'real-estate-titans';
+    case 'automotive-mobility':
+    case 'maritime-aviation':
+      return 'mobility-transportation-leaders';
+    case 'infrastructure-energy':
+      return 'infrastructure-energy-leaders';
+    case 'collectibles-intangible':
+      return 'collectibles-intangible-leaders';
+    default:
+      return 'industrial-asset-giants';
+  }
+}
+
+function getWingDisplayLabel(wing: string): string {
+  switch (wing) {
+    case 'real-estate':
+      return 'Real Estate';
+    case 'automotive-mobility':
+      return 'Automotive & Mobility';
+    case 'maritime-aviation':
+      return 'Maritime & Aviation';
+    case 'infrastructure-energy':
+      return 'Infrastructure & Energy';
+    case 'collectibles-intangible':
+      return 'Collectibles & IP';
+    default:
+      return 'Industrial Assets';
+  }
+}
+
+/**
+ * Builds a verified `AssetEmpireLeaderboardFeed` directly from reconciled
+ * `state.assetEmpire.deeds`, formal appraisals, active contracts, and historical
+ * snapshots. Returns `null` when no verified reconciled deeds exist yet so the UI
+ * preserves its honest empty state without fabricating scores or competitors.
+ */
+export function buildVerifiedAssetEmpireLeaderboardFeed(
+  state: GameState,
+  league?: LocalRivalLeagueState,
+  nowMs = state.lastSavedTimestamp || Date.now()
+): AssetEmpireLeaderboardFeed | null {
+  const ae = state.assetEmpire;
+  if (!ae) return null;
+
+  const activeDeeds = Object.values(ae.deeds).filter((d) => d.lifecycleStatus !== 'DISPOSED');
+  if (activeDeeds.length === 0) return null;
+
+  const hasCompany = hasPlayerCompanyOwnership(state);
+  const rawContributions: VerifiedAssetContributionInput[] = [];
+
+  for (const deed of activeDeeds) {
+    if (deed.ownerScope === 'CORPORATE_ENTITY' && !hasCompany) continue;
+    if (deed.appraisedMarketValueUsd === null) continue;
+    const fraction = computeEconomicOwnershipFraction(
+      deed.ownershipTitle.interestKind,
+      deed.ownershipTitle.interestPercent
+    );
+    if (fraction <= 0) continue;
+
+    // Our deed records already hold the attributable cost/market stake value, so normalize
+    // underlying gross asset value before passing to deduplicateVerifiedAssetContributions
+    // to ensure net attribution equals exact deed market value minus encumbrance.
+    const grossMarketUsd = Math.round(deed.appraisedMarketValueUsd / fraction);
+    const grossLiabilitiesUsd = Math.round(deed.encumbranceUsd / fraction);
+
+    rawContributions.push({
+      assetId: deed.globalAssetId,
+      ownerId: deed.ownerId,
+      ownerScope: deed.ownerScope,
+      category: mapWingToLeaderboardCategory(deed.wing),
+      interestKind: deed.ownershipTitle.interestKind,
+      ownershipPercent: deed.ownershipTitle.interestPercent,
+      valuationBasis: 'APPRAISED_MARKET_VALUE',
+      marketValueUsd: grossMarketUsd,
+      associatedLiabilitiesUsd: grossLiabilitiesUsd,
+      verifiedEvidenceRef: deed.ownershipTitle.evidenceReference,
+    });
+  }
+
+  const deduped = deduplicateVerifiedAssetContributions(rawContributions);
+  if (deduped.accepted.length === 0) return null;
+
+  const isoNow = new Date(Math.max(0, Math.floor(nowMs))).toISOString();
+  const snapshots = ae.snapshots ?? [];
+  const latestSnap = snapshots.length > 0 ? snapshots[snapshots.length - 1] : null;
+  const prevSnap = snapshots.length > 1 ? snapshots[snapshots.length - 2] : null;
+  const snapshotId = latestSnap?.snapshotId ?? `ae-live-${ae.lastProcessedDay}`;
+
+  const activeContracts = Object.values(ae.contracts).filter((c) => c.status === 'ACTIVE');
+  const deedById = new Map(activeDeeds.map((d) => [d.globalAssetId, d]));
+
+  const periods: readonly AssetEmpireLeaderboardPeriodId[] = [
+    'daily',
+    'weekly',
+    'monthly',
+    'quarterly',
+    'yearly',
+    'all-time',
+  ];
+  const entries: AssetEmpireLeaderboardEntryRecord[] = [];
+
+  for (const scope of ['PERSONAL', 'CORPORATE_ENTITY'] as const) {
+    const scopeAccepted = deduped.accepted.filter((item) => item.ownerScope === scope);
+    if (scopeAccepted.length === 0) continue;
+
+    const scopeDeeds = activeDeeds.filter((d) => d.ownerScope === scope);
+    const ownerId = scopeDeeds[0]?.ownerId ?? (scope === 'PERSONAL' ? 'player:personal' : 'player-parent-entity');
+    const displayName =
+      scope === 'PERSONAL'
+        ? state.playerProfile?.displayName?.trim() || 'Player Principal'
+        : state.corporateRegistry?.entities?.find((e) => e.id === ownerId)?.legalName ??
+          scopeDeeds[0]?.ownerLabel ??
+          'Player Holdings';
+
+    const scopeIncome = activeContracts
+      .filter((c) => c.ownerScope === scope)
+      .reduce((sum, c) => sum + c.amountPerPeriodUsd, 0);
+    const avgCondition =
+      scopeDeeds.length > 0
+        ? Math.round(scopeDeeds.reduce((sum, d) => sum + d.conditionPct, 0) / scopeDeeds.length)
+        : null;
+    const avgSharePct =
+      scopeDeeds.length > 0
+        ? Math.round(
+            scopeDeeds.reduce(
+              (sum, d) => sum + (d.ownershipTitle.interestPercent ?? 100),
+              0
+            ) / scopeDeeds.length
+          )
+        : 100;
+
+    const prevEquity = prevSnap
+      ? scope === 'PERSONAL'
+        ? prevSnap.personalNetEquityUsd
+        : prevSnap.corporateNetEquityUsd
+      : 0;
+    const curEquityTotal = scopeAccepted.reduce((sum, a) => sum + a.netAssetEquityUsd, 0);
+    const curValueTotal = scopeAccepted.reduce((sum, a) => sum + a.attributedAssetValueUsd, 0);
+
+    const growthPct =
+      prevSnap && prevEquity > 0
+        ? Number((((curEquityTotal - prevEquity) / prevEquity) * 100).toFixed(1))
+        : null;
+
+    // Dominant wing label for Global Owners row
+    const wingTotals = new Map<string, number>();
+    for (const row of scopeAccepted) {
+      const deed = deedById.get(row.assetId);
+      const wing = deed?.wing ?? 'industrial-assets';
+      wingTotals.set(wing, (wingTotals.get(wing) ?? 0) + row.netAssetEquityUsd);
+    }
+    const topWing =
+      [...wingTotals.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? 'industrial-assets';
+
+    // Category buckets (Global + Asset Classes + Growth if 2+ snapshots)
+    const buckets: AssetEmpireLeaderboardCategoryId[] = [
+      'global-asset-owners',
+      ...new Set(scopeAccepted.map((a) => a.category)),
+      ...(growthPct !== null ? (['asset-growth-champions'] as const) : []),
+    ];
+
+    for (const category of buckets) {
+      const matchingRows =
+        category === 'global-asset-owners' || category === 'asset-growth-champions'
+          ? scopeAccepted
+          : scopeAccepted.filter((r) => r.category === category);
+      if (matchingRows.length === 0) continue;
+
+      const totalVal = matchingRows.reduce((s, r) => s + r.attributedAssetValueUsd, 0);
+      const netEq = matchingRows.reduce((s, r) => s + r.netAssetEquityUsd, 0);
+      const catLabel =
+        category === 'global-asset-owners' || category === 'asset-growth-champions'
+          ? getWingDisplayLabel(topWing)
+          : getWingDisplayLabel(deedById.get(matchingRows[0].assetId)?.wing ?? topWing);
+
+      for (const period of periods) {
+        entries.push({
+          ownerId,
+          displayName,
+          entityScope: scope,
+          category,
+          period,
+          isCurrentPlayer: true,
+          totalAssetValueUsd: totalVal,
+          netAssetEquityUsd: netEq,
+          assetIncomeUsd: scopeIncome > 0 ? scopeIncome : null,
+          portfolioGrowthPct: growthPct,
+          assetProductivityScore: avgCondition,
+          ownershipStrengthPct: avgSharePct,
+          primaryCategoryLabel: catLabel,
+          previousSnapshotRank: prevSnap ? 1 : null,
+          snapshotId,
+          verifiedAt: isoNow,
+        });
+      }
+    }
+  }
+
+  if (entries.length === 0) return null;
+
+  return {
+    sourceName: `Verified Asset Empire Ledger (${league ? 'League Synced' : 'Local Verified'})`,
+    algorithmVersion: LEADERBOARD_RANKING_ALGORITHM_VERSION,
+    snapshotId,
+    capturedAt: isoNow,
+    entries,
+  };
+}

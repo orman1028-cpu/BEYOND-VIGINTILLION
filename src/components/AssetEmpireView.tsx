@@ -1,27 +1,43 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowUpRight,
+  Building2,
+  CheckCircle2,
   ChevronDown,
   FileCheck2,
-  Lock,
+  Landmark,
+  RefreshCw,
   Scale,
   Shield,
   SlidersHorizontal,
+  Sparkles,
   Trophy,
+  UserRound,
+  Wrench,
 } from 'lucide-react';
 import { add, fromNumber, formatBN, ZERO, type BigNum } from '../engine/bigNum';
+import { checkParentEntityCompliance } from '../engine/causal/compliance';
+import { resolvePrimaryReceivingAccountCode } from '../engine/finance/banking';
+import { getPersonalAccountAvailableBalance } from '../engine/finance/core';
+import { hasPlayerCompanyOwnership } from '../engine/organization';
 import type { GameState } from '../engine/types';
 import { formatUsd } from '../utils/format';
 import { BvModuleFrame } from './ui';
+import { ASSET_EMPIRE_CATALOG } from '../assetEmpire/catalog';
 import {
   ASSET_EMPIRE_PAGES,
-  ASSET_EMPIRE_SUBSYSTEMS,
+  type AssetClassWingId,
+  type AssetContractKind,
+  type AssetEmpireDeed,
   type AssetEmpirePageId,
+  type AssetOwnershipInterestKind,
 } from '../assetEmpire/types';
 import {
   ASSET_EMPIRE_CATEGORY_TERMS,
   filterAssetRegisterRows,
+  filterDeedsByWing,
   getAssetEmpireKpiReadiness,
+  getAssetEmpireLiveSubsystems,
   getAssetEmpireReconciliationReport,
   getAssetEmpireSourceSnapshot,
   getCorporateAssetBookValue,
@@ -35,10 +51,43 @@ import {
   VALUATION_BASIS_NOTES,
 } from './assetEmpire/wingConfig';
 
+export interface AssetEmpireActionDispatcher {
+  onAcquire: (input: {
+    catalogId?: string;
+    listingId?: string;
+    fundingScope: 'PERSONAL' | 'CORPORATE_ENTITY';
+    interestKind?: 'FULL_OWNERSHIP' | 'FRACTIONAL_OWNERSHIP';
+    ownershipPercent?: number;
+  }) => void;
+  onReconcileLegacy: (input: {
+    source: 'CORPORATE_CAPITAL_REGISTER' | 'UNIVERSAL_INVENTORY_FIXED_ASSETS';
+    sourceAssetId: string;
+  }) => void;
+  onAppraise: (assetId: string) => void;
+  onMaintain: (assetId: string) => void;
+  onRegisterContract: (input: {
+    assetId: string;
+    kind?: AssetContractKind;
+    monthlyRateUsd?: number;
+  }) => void;
+  onTerminateContract: (contractId: string) => void;
+  onCreateListing: (input: { assetId: string; askingPriceUsd: number }) => void;
+  onCancelListing: (listingId: string) => void;
+  onRegisterTitle: (input: {
+    assetId: string;
+    interestKind: AssetOwnershipInterestKind;
+    interestPercent: number | null;
+    encumbranceUsd?: number;
+    counterpartyId?: string;
+  }) => void;
+  onDispose: (assetId: string) => void;
+}
+
 interface AssetEmpireViewProps {
   state: GameState;
   activePage: AssetEmpirePageId;
   onSelectPage: (page: AssetEmpirePageId) => void;
+  actions?: AssetEmpireActionDispatcher;
   onOpenCanonicalLeaderboard?: () => void;
 }
 
@@ -107,7 +156,6 @@ function ArchitecturalPlate({
         />
       )}
 
-      {/* Atmospheric obsidian scrim preserving focal architecture on the right */}
       <div
         aria-hidden="true"
         className="absolute inset-0"
@@ -163,12 +211,9 @@ function DualCustodyEmblem({
         role="img"
         aria-label="Isolated asset custody architecture diagram showing Personal Custody, Corporate Capital, and Corporate Physical Holdings separated by reconciliation boundaries"
       >
-        {/* Outer fine brass compass arcs */}
         <circle cx="130" cy="78" r="68" fill="none" stroke="rgba(212,175,55,0.16)" strokeWidth="1" />
         <circle cx="130" cy="78" r="56" fill="none" stroke="rgba(212,175,55,0.10)" strokeWidth="0.75" strokeDasharray="2 4" />
-        {/* Vertical separation meridian */}
         <line x1="130" y1="12" x2="130" y2="144" stroke="rgba(212,175,55,0.42)" strokeWidth="1" strokeDasharray="3 3" />
-        {/* Left ring: Personal Custody */}
         <circle cx="76" cy="78" r="34" fill="rgba(16,17,20,0.88)" stroke="rgba(232,200,117,0.45)" strokeWidth="1" />
         <text x="76" y="75" textAnchor="middle" fill="#E8C875" fontSize="15" fontFamily="JetBrains Mono, monospace" fontWeight="600">
           {personalCount}
@@ -176,15 +221,13 @@ function DualCustodyEmblem({
         <text x="76" y="90" textAnchor="middle" fill="#A1A1AA" fontSize="7" letterSpacing="1.2">
           PERSONAL
         </text>
-        {/* Right upper ring: Corporate Capital */}
         <circle cx="184" cy="52" r="24" fill="rgba(16,17,20,0.88)" stroke="rgba(212,175,55,0.42)" strokeWidth="1" />
         <text x="184" y="50" textAnchor="middle" fill="#E8C875" fontSize="12" fontFamily="JetBrains Mono, monospace" fontWeight="600">
           {corporateCount}
         </text>
         <text x="184" y="61" textAnchor="middle" fill="#A1A1AA" fontSize="5.8" letterSpacing="0.9">
-          CAPITAL
+          CORP DEEDS
         </text>
-        {/* Right lower ring: Corporate Physical */}
         <circle cx="184" cy="106" r="24" fill="rgba(16,17,20,0.88)" stroke="rgba(212,175,55,0.32)" strokeWidth="1" />
         <text x="184" y="104" textAnchor="middle" fill="#E8C875" fontSize="12" fontFamily="JetBrains Mono, monospace" fontWeight="600">
           {corporatePhysicalCount}
@@ -192,7 +235,6 @@ function DualCustodyEmblem({
         <text x="184" y="115" textAnchor="middle" fill="#A1A1AA" fontSize="5.8" letterSpacing="0.9">
           PHYSICAL
         </text>
-        {/* Center diamond seal */}
         <polygon points="130,71 136,78 130,85 124,78" fill="#0B0C0E" stroke="#D4AF37" strokeWidth="1" />
       </svg>
       <div className="mt-1 text-center">
@@ -200,7 +242,7 @@ function DualCustodyEmblem({
           Separated Custody Meridian
         </div>
         <p className="mt-1 max-w-[240px] text-[11px] leading-relaxed text-[#A1A1AA]">
-          Registers are intentionally kept distinct — never summed into net worth or treated as cash.
+          Personal holdings and Corporate deeds settle through isolated ledgers — never summed into net worth or treated as cash.
         </p>
       </div>
     </div>
@@ -226,24 +268,6 @@ function QuietRegisterNote({ title, detail }: { title: string; detail: string })
   );
 }
 
-function SealedAction({ label, reason }: { label: string; reason: string }) {
-  return (
-    <div className="border-t border-[var(--border-subtle)] pt-3">
-      <button
-        type="button"
-        disabled
-        aria-disabled="true"
-        title={reason}
-        className="inline-flex min-h-9 cursor-not-allowed items-center gap-2 border border-[var(--border-subtle)] bg-[#0C0D10] px-3.5 py-2 text-[11px] font-medium uppercase tracking-[0.12em] text-[var(--text-muted)] opacity-75"
-      >
-        <Lock className="h-3.5 w-3.5 text-[#D4AF37]/50" aria-hidden="true" />
-        {label}
-      </button>
-      <p className="mt-1.5 max-w-sm text-[11px] leading-relaxed text-[var(--text-muted)]">{reason}</p>
-    </div>
-  );
-}
-
 function ProvenanceLedgerDrawer({
   snapshot,
   open,
@@ -255,6 +279,7 @@ function ProvenanceLedgerDrawer({
 }) {
   const reconciliation = useMemo(() => getAssetEmpireReconciliationReport(snapshot), [snapshot]);
   const kpis = useMemo(() => getAssetEmpireKpiReadiness(snapshot), [snapshot]);
+  const liveSubsystems = useMemo(() => getAssetEmpireLiveSubsystems(snapshot), [snapshot]);
 
   return (
     <section className="border-t border-[var(--border-gold)]/35 pt-4">
@@ -302,14 +327,16 @@ function ProvenanceLedgerDrawer({
 
           <div>
             <div className="mb-2.5 text-[10px] font-medium uppercase tracking-[0.2em] text-[#D4AF37]">
-              Consolidated Metrics Awaiting Reconciliation
+              {reconciliation.reconciled
+                ? 'Verified Portfolio Telemetry'
+                : 'Consolidated Metrics Awaiting Reconciliation'}
             </div>
             <div className="divide-y divide-[var(--border-subtle)] border-t border-b border-[var(--border-subtle)]">
               {kpis.map((kpi) => (
                 <div key={kpi.id} className="grid grid-cols-1 gap-1 py-2.5 sm:grid-cols-[200px_1fr_auto] sm:items-baseline sm:gap-4">
                   <div className="text-xs font-medium text-[var(--text-primary)]">{kpi.label}</div>
                   <div className="text-[11px] leading-relaxed text-[var(--text-muted)]">{kpi.reason}</div>
-                  <div className="font-mono text-[10px] uppercase tracking-wider text-[#E8C875]/75">
+                  <div className="font-mono text-[10px] uppercase tracking-wider text-[#E8C875]">
                     {kpi.valueLabel}
                   </div>
                 </div>
@@ -322,18 +349,24 @@ function ProvenanceLedgerDrawer({
               Nine Sovereign Subsystems
             </div>
             <div className="grid grid-cols-1 gap-x-8 divide-y divide-[var(--border-subtle)] md:grid-cols-2">
-              {ASSET_EMPIRE_SUBSYSTEMS.map((subsystem) => (
+              {liveSubsystems.map((subsystem) => (
                 <div key={subsystem.id} className="flex items-start justify-between gap-3 py-2.5">
                   <div className="min-w-0">
                     <div className="text-xs font-medium text-[var(--text-primary)]">{subsystem.label}</div>
                     <p className="mt-0.5 text-[11px] leading-relaxed text-[var(--text-muted)]">{subsystem.description}</p>
                   </div>
-                  <span className="shrink-0 font-mono text-[10px] uppercase tracking-wider text-[#E8C875]/80">
-                    {subsystem.status === 'READ_ONLY_PARTIAL'
-                      ? 'Active (View)'
-                      : subsystem.status === 'CONTRACT_ONLY'
-                        ? 'Specified'
-                        : 'Pending'}
+                  <span
+                    className={`shrink-0 font-mono text-[10px] uppercase tracking-wider ${
+                      subsystem.status === 'LIVE' ? 'text-[#E8C875]' : 'text-[#A1A1AA]'
+                    }`}
+                  >
+                    {subsystem.status === 'LIVE'
+                      ? 'Live'
+                      : subsystem.status === 'READ_ONLY_PARTIAL'
+                        ? 'Active (View)'
+                        : subsystem.status === 'CONTRACT_ONLY'
+                          ? 'Specified'
+                          : 'Pending'}
                   </span>
                 </div>
               ))}
@@ -345,24 +378,139 @@ function ProvenanceLedgerDrawer({
   );
 }
 
+function DeedRegistryTable({
+  deeds,
+  state,
+  actions,
+  onSelectPage,
+  emptyTitle,
+  emptyDetail,
+}: {
+  deeds: readonly AssetEmpireDeed[];
+  state: GameState;
+  actions?: AssetEmpireActionDispatcher;
+  onSelectPage?: (page: AssetEmpirePageId) => void;
+  emptyTitle: string;
+  emptyDetail: string;
+}) {
+  if (deeds.length === 0) {
+    return <QuietRegisterNote title={emptyTitle} detail={emptyDetail} />;
+  }
+
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full min-w-[780px] border-collapse text-left text-xs">
+        <thead>
+          <tr className="border-b border-[#D4AF37]/30 text-[10px] uppercase tracking-[0.18em] text-[#D4AF37]/85">
+            <th className="py-2.5 pr-4 font-medium">Deed & Title Interest</th>
+            <th className="px-3 py-2.5 font-medium">Status & Condition</th>
+            <th className="px-3 py-2.5 text-right font-medium">Historical Cost</th>
+            <th className="px-3 py-2.5 text-right font-medium">Book Value</th>
+            <th className="px-3 py-2.5 text-right font-medium">Appraised Value</th>
+            <th className="py-2.5 pl-3 text-right font-medium">Stewardship</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-[var(--border-subtle)]">
+          {deeds.map((deed) => {
+            const share =
+              deed.ownershipTitle.interestPercent !== null
+                ? `${deed.ownershipTitle.interestPercent}%`
+                : 'Non-equity';
+            return (
+              <tr key={deed.globalAssetId} className="transition-colors hover:bg-white/[0.02]">
+                <td className="py-3.5 pr-4">
+                  <div className="font-medium text-[#F5E6C4]">{deed.title}</div>
+                  <div className="mt-0.5 font-mono text-[10px] text-[var(--text-muted)]">
+                    {deed.globalAssetId} · {formatStatusLabel(deed.ownershipTitle.interestKind)} ({share})
+                  </div>
+                  {deed.encumbranceUsd > 0 && (
+                    <div className="mt-0.5 font-mono text-[10px] text-[#E8C875]/80">
+                      Encumbrance: {formatInventoryAmount(deed.encumbranceUsd, state)}
+                    </div>
+                  )}
+                </td>
+                <td className="px-3 py-3.5">
+                  <div className="text-[var(--text-secondary)]">{formatStatusLabel(deed.lifecycleStatus)}</div>
+                  <div className="mt-0.5 font-mono text-[10px] tabular-nums text-[#E8C875]">
+                    Condition {deed.conditionPct}%
+                  </div>
+                </td>
+                <td className="px-3 py-3.5 text-right font-mono tabular-nums text-[var(--text-secondary)]">
+                  {formatInventoryAmount(deed.acquisitionCostUsd, state)}
+                </td>
+                <td className="px-3 py-3.5 text-right font-mono tabular-nums text-[var(--text-secondary)]">
+                  {formatInventoryAmount(deed.bookValueUsd, state)}
+                </td>
+                <td className="px-3 py-3.5 text-right font-mono tabular-nums text-[#F5E6C4]">
+                  {deed.appraisedMarketValueUsd === null
+                    ? 'Unassessed'
+                    : formatInventoryAmount(deed.appraisedMarketValueUsd, state)}
+                </td>
+                <td className="py-3.5 pl-3 text-right">
+                  <div className="inline-flex flex-wrap items-center justify-end gap-1.5">
+                    {actions && (
+                      <>
+                        <button
+                          type="button"
+                          aria-label={`Appraise ${deed.title}`}
+                          onClick={() => actions.onAppraise(deed.globalAssetId)}
+                          className="border border-[var(--border-subtle)] bg-[#0C0D10] px-2.5 py-1 text-[10px] uppercase tracking-wider text-[var(--text-secondary)] transition-colors hover:border-[#D4AF37]/60 hover:text-[#F5E6C4]"
+                        >
+                          Appraise
+                        </button>
+                        {deed.conditionPct < 100 && (
+                          <button
+                            type="button"
+                            aria-label={`Maintain ${deed.title}`}
+                            onClick={() => actions.onMaintain(deed.globalAssetId)}
+                            className="border border-[#D4AF37]/45 bg-[#D4AF37]/10 px-2.5 py-1 text-[10px] uppercase tracking-wider text-[#E8C875] transition-colors hover:bg-[#D4AF37]/20"
+                          >
+                            Maintain
+                          </button>
+                        )}
+                      </>
+                    )}
+                    {onSelectPage && (
+                      <button
+                        type="button"
+                        aria-label={`Manage ${deed.title}`}
+                        onClick={() => onSelectPage('asset-management')}
+                        className="border border-[#D4AF37]/40 px-2.5 py-1 text-[10px] uppercase tracking-wider text-[#E8C875] transition-colors hover:border-[#D4AF37] hover:bg-[#D4AF37]/12"
+                      >
+                        Stewardship
+                      </button>
+                    )}
+                  </div>
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 function CorporateLedgerList({
   rows,
   state,
+  actions,
 }: {
   rows: ReturnType<typeof getAssetEmpireSourceSnapshot>['corporateAssets'];
   state: GameState;
+  actions?: AssetEmpireActionDispatcher;
 }) {
   if (rows.length === 0) {
     return (
       <QuietRegisterNote
-        title="No corporate capital entries recorded"
-        detail="Recorded corporate holdings will appear here with entity attribution, journal verification, historical cost, and carrying book value."
+        title="No unlinked corporate capital entries recorded"
+        detail="Recorded corporate holdings appear here with entity attribution, journal verification, historical cost, and carrying book value."
       />
     );
   }
   return (
     <div className="overflow-x-auto">
-      <table className="w-full min-w-[700px] border-collapse text-left text-xs">
+      <table className="w-full min-w-[740px] border-collapse text-left text-xs">
         <thead>
           <tr className="border-b border-[#D4AF37]/30 text-[10px] uppercase tracking-[0.18em] text-[#D4AF37]/85">
             <th className="py-2.5 pr-4 font-medium">Asset & Class</th>
@@ -370,11 +518,12 @@ function CorporateLedgerList({
             <th className="px-3 py-2.5 font-medium">Ledger Proof</th>
             <th className="px-3 py-2.5 font-medium">Lifecycle</th>
             <th className="px-3 py-2.5 text-right font-medium">Historical Cost</th>
-            <th className="py-2.5 pl-3 text-right font-medium">Book Value</th>
+            <th className="px-3 py-2.5 text-right font-medium">Book Value</th>
+            <th className="py-2.5 pl-3 text-right font-medium">Deed Link</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-[var(--border-subtle)]">
-          {rows.map(({ asset, ownerLabel, hasLinkedJournal }) => (
+          {rows.map(({ asset, ownerLabel, hasLinkedJournal, reconciledDeedId }) => (
             <tr key={asset.id} className="transition-colors hover:bg-white/[0.02]">
               <td className="py-3.5 pr-4">
                 <div className="font-medium text-[var(--text-primary)]">{asset.assetClass}</div>
@@ -390,8 +539,33 @@ function CorporateLedgerList({
               <td className="px-3 py-3.5 text-right font-mono tabular-nums text-[var(--text-secondary)]">
                 {formatCorporateAmount(asset.capitalizedCost, asset.currency, state)}
               </td>
-              <td className="py-3.5 pl-3 text-right font-mono tabular-nums text-[#F5E6C4]">
+              <td className="px-3 py-3.5 text-right font-mono tabular-nums text-[#F5E6C4]">
                 {formatCorporateAmount(getCorporateAssetBookValue(asset), asset.currency, state)}
+              </td>
+              <td className="py-3.5 pl-3 text-right">
+                {reconciledDeedId ? (
+                  <span className="inline-flex items-center gap-1 font-mono text-[10px] uppercase tracking-wider text-[#E8C875]">
+                    <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
+                    Reconciled
+                  </span>
+                ) : actions && asset.status !== 'DISPOSED' ? (
+                  <button
+                    type="button"
+                    aria-label={`Reconcile corporate asset ${asset.id}`}
+                    onClick={() =>
+                      actions.onReconcileLegacy({
+                        source: 'CORPORATE_CAPITAL_REGISTER',
+                        sourceAssetId: asset.id,
+                      })
+                    }
+                    className="inline-flex items-center gap-1 border border-[#D4AF37]/50 bg-[#D4AF37]/10 px-2.5 py-1 text-[10px] font-medium uppercase tracking-wider text-[#F5E6C4] transition-colors hover:bg-[#D4AF37]/20"
+                  >
+                    <RefreshCw className="h-3 w-3" aria-hidden="true" />
+                    Reconcile Deed
+                  </button>
+                ) : (
+                  <span className="font-mono text-[10px] text-[var(--text-muted)]">Unlinked</span>
+                )}
               </td>
             </tr>
           ))}
@@ -404,11 +578,15 @@ function CorporateLedgerList({
 function PhysicalLedgerList({
   rows,
   state,
+  actions,
+  allowReconcile = false,
   emptyTitle,
   emptyDetail,
 }: {
   rows: ReturnType<typeof getAssetEmpireSourceSnapshot>['inventoryAssets'];
   state: GameState;
+  actions?: AssetEmpireActionDispatcher;
+  allowReconcile?: boolean;
   emptyTitle: string;
   emptyDetail: string;
 }) {
@@ -417,18 +595,19 @@ function PhysicalLedgerList({
   }
   return (
     <div className="overflow-x-auto">
-      <table className="w-full min-w-[680px] border-collapse text-left text-xs">
+      <table className="w-full min-w-[720px] border-collapse text-left text-xs">
         <thead>
           <tr className="border-b border-[#D4AF37]/30 text-[10px] uppercase tracking-[0.18em] text-[#D4AF37]/85">
             <th className="py-2.5 pr-4 font-medium">Item & Serial</th>
             <th className="px-3 py-2.5 font-medium">Custody</th>
             <th className="px-3 py-2.5 font-medium">Status</th>
             <th className="px-3 py-2.5 text-right font-medium">Acquisition Cost</th>
-            <th className="py-2.5 pl-3 text-right font-medium">Carrying Value</th>
+            <th className="px-3 py-2.5 text-right font-medium">Carrying Value</th>
+            <th className="py-2.5 pl-3 text-right font-medium">Deed Link</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-[var(--border-subtle)]">
-          {rows.map(({ asset, ownerLabel }) => (
+          {rows.map(({ asset, ownerLabel, reconciledDeedId }) => (
             <tr key={asset.assetId} className="transition-colors hover:bg-white/[0.02]">
               <td className="py-3.5 pr-4">
                 <div className="font-medium text-[var(--text-primary)]">{asset.itemId}</div>
@@ -441,8 +620,33 @@ function PhysicalLedgerList({
               <td className="px-3 py-3.5 text-right font-mono tabular-nums text-[var(--text-secondary)]">
                 {formatInventoryAmount(asset.acquisitionCostUsd, state)}
               </td>
-              <td className="py-3.5 pl-3 text-right font-mono tabular-nums text-[#F5E6C4]">
+              <td className="px-3 py-3.5 text-right font-mono tabular-nums text-[#F5E6C4]">
                 {formatInventoryAmount(asset.netBookValueUsd, state)}
+              </td>
+              <td className="py-3.5 pl-3 text-right">
+                {reconciledDeedId ? (
+                  <span className="inline-flex items-center gap-1 font-mono text-[10px] uppercase tracking-wider text-[#E8C875]">
+                    <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
+                    Reconciled
+                  </span>
+                ) : allowReconcile && actions && asset.operationalStatus !== 'DECOMMISSIONED' ? (
+                  <button
+                    type="button"
+                    aria-label={`Reconcile physical asset ${asset.itemId} ${asset.assetId}`}
+                    onClick={() =>
+                      actions.onReconcileLegacy({
+                        source: 'UNIVERSAL_INVENTORY_FIXED_ASSETS',
+                        sourceAssetId: asset.assetId,
+                      })
+                    }
+                    className="inline-flex items-center gap-1 border border-[#D4AF37]/50 bg-[#D4AF37]/10 px-2.5 py-1 text-[10px] font-medium uppercase tracking-wider text-[#F5E6C4] transition-colors hover:bg-[#D4AF37]/20"
+                  >
+                    <RefreshCw className="h-3 w-3" aria-hidden="true" />
+                    Reconcile Deed
+                  </button>
+                ) : (
+                  <span className="font-mono text-[10px] text-[var(--text-muted)]">Isolated</span>
+                )}
               </td>
             </tr>
           ))}
@@ -464,7 +668,6 @@ function VaultWingNavigation({
       aria-label="ASSET EMPIRE navigation"
       className="border-b border-[var(--border-subtle)] bg-[#060709]/80 px-1 backdrop-blur-sm"
     >
-      {/* Desktop grouped hairline ledger bar: every single page visible without clipping */}
       <div className="hidden xl:flex flex-wrap items-stretch justify-between gap-x-3 gap-y-0">
         {ASSET_EMPIRE_NAV_GROUPS.map((group) => (
           <div key={group.id} className="flex items-stretch">
@@ -500,7 +703,6 @@ function VaultWingNavigation({
         ))}
       </div>
 
-      {/* Tablet & Mobile clean horizontally scrollable hairline tabs */}
       <div className="flex items-stretch gap-1 overflow-x-auto xl:hidden">
         {ASSET_EMPIRE_PAGES.map((page) => {
           const art = ASSET_WING_ART[page.id];
@@ -625,7 +827,11 @@ function VaultAtriumOverview({
   onInspectProvenance: () => void;
 }) {
   const reconciliation = useMemo(() => getAssetEmpireReconciliationReport(snapshot), [snapshot]);
+  const kpis = useMemo(() => getAssetEmpireKpiReadiness(snapshot), [snapshot]);
+  const reconciledDeedCount = reconciliation.reconciledDeedCount ?? 0;
+  const unlinkedLegacyCount = reconciliation.unlinkedLegacyCount ?? 0;
   const hasAnyRecord =
+    reconciledDeedCount > 0 ||
     reconciliation.corporateRegisterCount > 0 ||
     reconciliation.inventoryPersonalCount > 0 ||
     reconciliation.inventoryCorporateCount > 0 ||
@@ -633,7 +839,6 @@ function VaultAtriumOverview({
 
   return (
     <div className="space-y-10">
-      {/* Asymmetric Editorial Opening: Holdings Posture + Separation Meridian */}
       <section className="grid grid-cols-1 items-center gap-8 border-b border-[var(--border-subtle)] pb-10 lg:grid-cols-[1.35fr_0.9fr]">
         <div className="space-y-5">
           <div>
@@ -644,58 +849,91 @@ function VaultAtriumOverview({
               className="mt-2 text-2xl font-semibold tracking-[0.03em] text-[#F5E6C4] sm:text-3xl"
               style={{ fontFamily: 'var(--font-display)', textWrap: 'balance' }}
             >
-              {hasAnyRecord
-                ? 'Active records preserved across isolated registers.'
-                : 'Your private asset vault awaits its first deed.'}
+              {reconciledDeedCount > 0
+                ? `${reconciledDeedCount} verified deed${reconciledDeedCount === 1 ? '' : 's'} active under isolated custody.`
+                : hasAnyRecord
+                  ? 'Active records preserved across isolated registers awaiting title link.'
+                  : 'Your private asset vault awaits its first deed.'}
             </h2>
             <p className="mt-2 max-w-2xl text-xs leading-relaxed text-[var(--text-secondary)] sm:text-[13px]">
-              {hasAnyRecord
-                ? 'Every corporate asset, personal holding, and physical facility item remains housed in its originating register. Consolidated net equity unlocks once legal title chains and independent appraisals reconcile.'
-                : 'No holdings have been fabricated or assumed. As corporate capital, property deeds, equipment, or personal assets are legitimately acquired through the economy, they will appear cleanly inside their designated wings.'}
+              {reconciledDeedCount > 0
+                ? 'Verified Asset Empire deeds carry deduplicated global identifiers, formal market appraisals, and strict separation between Personal Custody and Corporate Entity balance sheets.'
+                : hasAnyRecord
+                  ? 'Unlinked register entries can be reconciled inside My Assets without double counting, or you may acquire primary titled deeds directly inside the Marketplace Salon.'
+                  : 'No holdings have been fabricated or assumed. Acquire legitimate titled property, vehicles, machinery, energy systems, or intellectual property in the Marketplace Salon.'}
             </p>
           </div>
 
-          {/* Hairline Ledger Counts (never merged, never KPI cards) */}
           <dl className="divide-y divide-[var(--border-subtle)] border-t border-b border-[var(--border-subtle)]">
-            <div className="flex items-baseline justify-between gap-4 py-3">
-              <div>
-                <dt className="text-xs font-medium text-[var(--text-primary)]">Corporate Capital Register</dt>
-                <dd className="text-[11px] text-[var(--text-muted)]">
-                  {reconciliation.corporateLinkedJournalCount} journal-linked · {reconciliation.corporateUnlinkedCount} unlinked
-                </dd>
-              </div>
-              <span className="font-mono text-xl font-semibold tabular-nums text-[#E8C875]">
-                {reconciliation.corporateRegisterCount}
-              </span>
-            </div>
-            <div className="flex items-baseline justify-between gap-4 py-3">
-              <div>
-                <dt className="text-xs font-medium text-[var(--text-primary)]">Personal & Household Custody</dt>
-                <dd className="text-[11px] text-[var(--text-muted)]">Strictly isolated from corporate legal entities</dd>
-              </div>
-              <span className="font-mono text-xl font-semibold tabular-nums text-[#E8C875]">
-                {reconciliation.inventoryPersonalCount}
-              </span>
-            </div>
-            <div className="flex items-baseline justify-between gap-4 py-3">
-              <div>
-                <dt className="text-xs font-medium text-[var(--text-primary)]">Corporate Physical Facilities</dt>
-                <dd className="text-[11px] text-[var(--text-muted)]">Operating equipment & fixed physical holdings</dd>
-              </div>
-              <span className="font-mono text-xl font-semibold tabular-nums text-[#E8C875]">
-                {reconciliation.inventoryCorporateCount}
-              </span>
-            </div>
+            {reconciledDeedCount > 0 ? (
+              kpis.map((kpi) => (
+                <div key={kpi.id} className="flex items-baseline justify-between gap-4 py-3">
+                  <div>
+                    <dt className="text-xs font-medium text-[var(--text-primary)]">{kpi.label}</dt>
+                    <dd className="text-[11px] text-[var(--text-muted)]">{kpi.reason}</dd>
+                  </div>
+                  <span className="font-mono text-sm font-semibold tabular-nums text-[#E8C875] sm:text-base">
+                    {kpi.valueLabel}
+                  </span>
+                </div>
+              ))
+            ) : (
+              <>
+                <div className="flex items-baseline justify-between gap-4 py-3">
+                  <div>
+                    <dt className="text-xs font-medium text-[var(--text-primary)]">Corporate Capital Register</dt>
+                    <dd className="text-[11px] text-[var(--text-muted)]">
+                      {reconciliation.corporateLinkedJournalCount} journal-linked · {reconciliation.corporateUnlinkedCount} unlinked
+                    </dd>
+                  </div>
+                  <span className="font-mono text-xl font-semibold tabular-nums text-[#E8C875]">
+                    {reconciliation.corporateRegisterCount}
+                  </span>
+                </div>
+                <div className="flex items-baseline justify-between gap-4 py-3">
+                  <div>
+                    <dt className="text-xs font-medium text-[var(--text-primary)]">Personal & Household Custody</dt>
+                    <dd className="text-[11px] text-[var(--text-muted)]">Strictly isolated from corporate legal entities</dd>
+                  </div>
+                  <span className="font-mono text-xl font-semibold tabular-nums text-[#E8C875]">
+                    {reconciliation.inventoryPersonalCount}
+                  </span>
+                </div>
+                <div className="flex items-baseline justify-between gap-4 py-3">
+                  <div>
+                    <dt className="text-xs font-medium text-[var(--text-primary)]">Corporate Physical Facilities</dt>
+                    <dd className="text-[11px] text-[var(--text-muted)]">Operating equipment & fixed physical holdings</dd>
+                  </div>
+                  <span className="font-mono text-xl font-semibold tabular-nums text-[#E8C875]">
+                    {reconciliation.inventoryCorporateCount}
+                  </span>
+                </div>
+              </>
+            )}
           </dl>
+
+          {unlinkedLegacyCount > 0 && (
+            <div className="border-l-2 border-[#D4AF37] bg-[#0C0D10] px-4 py-3 text-xs text-[#F5E6C4]">
+              <span className="font-mono text-[#E8C875]">{unlinkedLegacyCount}</span> unlinked legacy
+              register asset(s) detected. Open <strong className="text-[#E8C875]">My Assets</strong> to reconcile them into verified deeds without duplicating cost.
+            </div>
+          )}
 
           <div className="flex flex-wrap items-center gap-4 pt-1">
             <button
               type="button"
+              onClick={() => onSelectPage('marketplace')}
+              className="inline-flex min-h-10 items-center gap-2 border border-[#D4AF37]/70 bg-[#D4AF37]/14 px-4 py-2 text-xs font-medium uppercase tracking-[0.14em] text-[#F5E6C4] transition-colors hover:bg-[#D4AF37]/24"
+            >
+              Open Acquisition Salon
+              <ArrowUpRight className="h-3.5 w-3.5 text-[#E8C875]" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
               onClick={() => onSelectPage('my-assets')}
-              className="inline-flex min-h-10 items-center gap-2 border border-[#D4AF37]/70 bg-[#D4AF37]/12 px-4 py-2 text-xs font-medium uppercase tracking-[0.14em] text-[#F5E6C4] transition-colors hover:bg-[#D4AF37]/22"
+              className="inline-flex min-h-10 items-center gap-2 border border-[var(--border-subtle)] bg-[#0C0D10] px-4 py-2 text-xs font-medium uppercase tracking-[0.14em] text-[var(--text-primary)] transition-colors hover:border-[#D4AF37]/50 hover:text-[#F5E6C4]"
             >
               Open Deed Archive
-              <ArrowUpRight className="h-3.5 w-3.5 text-[#E8C875]" aria-hidden="true" />
             </button>
             <button
               type="button"
@@ -708,13 +946,12 @@ function VaultAtriumOverview({
         </div>
 
         <DualCustodyEmblem
-          corporateCount={reconciliation.corporateRegisterCount}
-          personalCount={reconciliation.inventoryPersonalCount}
+          corporateCount={snapshot.corporateDeeds.length || reconciliation.corporateRegisterCount}
+          personalCount={snapshot.personalDeeds.length || reconciliation.inventoryPersonalCount}
           corporatePhysicalCount={reconciliation.inventoryCorporateCount}
         />
       </section>
 
-      {/* Six Bespoke Photographic Asset Class Wings */}
       <section className="space-y-4">
         <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
           <div>
@@ -729,23 +966,35 @@ function VaultAtriumOverview({
             </h2>
           </div>
           <p className="max-w-md text-[11px] leading-relaxed text-[var(--text-muted)]">
-            Classification relies exclusively on recorded asset identifiers. Unclassified items stay inside My Assets.
+            Counts combine verified deeds with unlinked legacy holdings using zero double-counting.
           </p>
         </div>
 
         <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
           {ASSET_CLASS_PAGES.map((pageId) => {
+            const wing = pageId as AssetClassWingId;
             const terms = ASSET_EMPIRE_CATEGORY_TERMS[pageId] ?? [];
-            const corp = filterAssetRegisterRows(snapshot.corporateAssets, terms).length;
-            const pers = filterAssetRegisterRows(snapshot.personalInventoryAssets, terms).length;
-            const corpInv = filterAssetRegisterRows(snapshot.corporateInventoryAssets, terms).length;
+            const reconciledCorp = filterDeedsByWing(snapshot.corporateDeeds, wing).length;
+            const reconciledPers = filterDeedsByWing(snapshot.personalDeeds, wing).length;
+            const unlinkedCorp = filterAssetRegisterRows(
+              snapshot.corporateAssets.filter((r) => !r.reconciledDeedId),
+              terms
+            ).length;
+            const unlinkedPers = filterAssetRegisterRows(
+              snapshot.personalInventoryAssets.filter((r) => !r.reconciledDeedId),
+              terms
+            ).length;
+            const unlinkedCorpInv = filterAssetRegisterRows(
+              snapshot.corporateInventoryAssets.filter((r) => !r.reconciledDeedId),
+              terms
+            ).length;
             return (
               <AssetClassGalleryPlate
                 key={pageId}
                 pageId={pageId}
-                corporateCount={corp}
-                personalCount={pers}
-                corpPhysicalCount={corpInv}
+                corporateCount={reconciledCorp + unlinkedCorp}
+                personalCount={reconciledPers + unlinkedPers}
+                corpPhysicalCount={unlinkedCorpInv}
                 onOpen={() => onSelectPage(pageId)}
               />
             );
@@ -753,7 +1002,6 @@ function VaultAtriumOverview({
         </div>
       </section>
 
-      {/* Three Quiet Domain Portals */}
       <section className="grid grid-cols-1 gap-6 border-t border-[var(--border-subtle)] pt-8 md:grid-cols-3">
         {[
           {
@@ -761,21 +1009,21 @@ function VaultAtriumOverview({
             icon: FileCheck2,
             kicker: 'Private Salon',
             title: 'Acquisitions & Listings',
-            copy: 'Review verification standards for buying, offering, and transferring titled assets.',
+            copy: 'Acquire institutional primary deeds or secondary listings via Personal Custody or Corporate treasury.',
           },
           {
             page: 'valuation-analytics' as const,
             icon: Scale,
             kicker: 'Monograph',
             title: 'Four Planes of Valuation',
-            copy: 'Historical cost, replacement basis, carrying value, and formal appraisals kept distinct.',
+            copy: 'Run formal appraisals separating historical cost, replacement cost, carrying value, and market appraisal.',
           },
           {
             page: 'asset-management' as const,
             icon: SlidersHorizontal,
             kicker: 'Stewardship',
             title: 'Lifecycle & Contracts',
-            copy: 'Inspect condition, operational state, and contractual cashflow readiness.',
+            copy: 'Restore condition, activate lease or royalty contracts, list deeds, or execute balanced liquidation.',
           },
         ].map((portal) => (
           <button
@@ -806,51 +1054,338 @@ function VaultAtriumOverview({
   );
 }
 
-function MarketplaceSalonPage() {
+function MarketplaceSalonPage({
+  snapshot,
+  state,
+  actions,
+}: {
+  snapshot: ReturnType<typeof getAssetEmpireSourceSnapshot>;
+  state: GameState;
+  actions?: AssetEmpireActionDispatcher;
+}) {
+  const hasCompany = hasPlayerCompanyOwnership(state);
+  const compliance = useMemo(() => checkParentEntityCompliance(state), [state]);
+  const personalBankCode = resolvePrimaryReceivingAccountCode(state.banking);
+  const personalBalance = personalBankCode
+    ? getPersonalAccountAvailableBalance(state.personalFinance, personalBankCode)
+    : ZERO;
+
+  const [fundingScope, setFundingScope] = useState<'PERSONAL' | 'CORPORATE_ENTITY'>(() =>
+    hasCompany ? 'CORPORATE_ENTITY' : 'PERSONAL'
+  );
+  const [ownershipPct, setOwnershipPct] = useState<number>(100);
+  const [wingFilter, setWingFilter] = useState<'ALL' | AssetClassWingId>('ALL');
+
+  const filteredCatalog = useMemo(
+    () =>
+      wingFilter === 'ALL'
+        ? ASSET_EMPIRE_CATALOG
+        : ASSET_EMPIRE_CATALOG.filter((item) => item.wing === wingFilter),
+    [wingFilter]
+  );
+
+  const scopeReadyMessage =
+    fundingScope === 'PERSONAL'
+      ? personalBankCode
+        ? `Personal Bank (${personalBankCode}) available: ${formatUsd(personalBalance, state.settings, 0)}`
+        : 'Personal acquisition blocked until a personal deposit account is opened in Banking.'
+      : !hasCompany
+        ? 'Corporate acquisitions require owning an active business entity. Switch to Personal Custody to acquire privately.'
+        : !compliance.ok
+          ? compliance.message
+          : `Corporate Treasury (${compliance.entity?.legalName ?? 'Parent Entity'}) cash: ${formatUsd(state.cash, state.settings, 0)}`;
+
+  const deedMap = useMemo(
+    () => new Map(snapshot.reconciledDeeds.map((d) => [d.globalAssetId, d])),
+    [snapshot.reconciledDeeds]
+  );
+
   return (
-    <div className="space-y-8">
-      <section className="grid grid-cols-1 gap-8 border-b border-[var(--border-subtle)] pb-8 lg:grid-cols-[1.2fr_1fr]">
-        <div>
-          <div className="text-[10px] font-medium uppercase tracking-[0.22em] text-[#D4AF37]">
-            Private Salon Status
+    <div className="space-y-9">
+      {/* Custody Authority & Share Controls */}
+      <section className="grid grid-cols-1 gap-6 border-b border-[var(--border-subtle)] pb-8 lg:grid-cols-[1.25fr_1fr]">
+        <div className="space-y-4">
+          <div>
+            <div className="text-[10px] font-medium uppercase tracking-[0.22em] text-[#D4AF37]">
+              Private Acquisition Salon
+            </div>
+            <h2
+              className="mt-1.5 text-2xl font-semibold text-[#F5E6C4]"
+              style={{ fontFamily: 'var(--font-display)' }}
+            >
+              Ledger-Settled Primary & Secondary Offerings
+            </h2>
+            <p className="mt-1.5 max-w-xl text-xs leading-relaxed text-[var(--text-secondary)]">
+              Every deed purchase posts directly against verified Personal Bank funds or Corporate Treasury cash under whole-USD conservation. No unbacked credit is invented.
+            </p>
           </div>
-          <h2
-            className="mt-2 text-2xl font-semibold text-[#F5E6C4]"
-            style={{ fontFamily: 'var(--font-display)' }}
-          >
-            The auction floor is sealed until verified listings arrive.
-          </h2>
-          <p className="mt-2 max-w-xl text-xs leading-relaxed text-[var(--text-secondary)]">
-            Unlike speculative marketplaces, Beyond Vigintillion refuses to populate fake properties, synthetic sellers, or invented asking prices. Listings appear here only when backed by genuine ownership proof and settlement authority.
-          </p>
+
+          {/* Buyer Custody Selector */}
+          <div className="space-y-2.5 border-t border-[var(--border-subtle)] pt-4">
+            <div className="text-[10px] font-medium uppercase tracking-[0.18em] text-[#D4AF37]">
+              Funding Custody Account
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                aria-pressed={fundingScope === 'PERSONAL'}
+                onClick={() => setFundingScope('PERSONAL')}
+                className={`inline-flex items-center gap-2 border px-3.5 py-2 text-xs font-medium tracking-wide transition-colors ${
+                  fundingScope === 'PERSONAL'
+                    ? 'border-[#D4AF37] bg-[#D4AF37]/16 text-[#F5E6C4]'
+                    : 'border-[var(--border-subtle)] bg-[#0C0D10] text-[var(--text-secondary)] hover:border-[#D4AF37]/40'
+                }`}
+              >
+                <UserRound className="h-3.5 w-3.5 text-[#E8C875]" aria-hidden="true" />
+                Personal Custody
+              </button>
+              <button
+                type="button"
+                aria-pressed={fundingScope === 'CORPORATE_ENTITY'}
+                onClick={() => setFundingScope('CORPORATE_ENTITY')}
+                className={`inline-flex items-center gap-2 border px-3.5 py-2 text-xs font-medium tracking-wide transition-colors ${
+                  fundingScope === 'CORPORATE_ENTITY'
+                    ? 'border-[#D4AF37] bg-[#D4AF37]/16 text-[#F5E6C4]'
+                    : 'border-[var(--border-subtle)] bg-[#0C0D10] text-[var(--text-secondary)] hover:border-[#D4AF37]/40'
+                }`}
+              >
+                <Building2 className="h-3.5 w-3.5 text-[#E8C875]" aria-hidden="true" />
+                Corporate Entity
+              </button>
+            </div>
+            <p className="font-mono text-[11px] text-[#E8C875]/90">{scopeReadyMessage}</p>
+          </div>
         </div>
 
-        <ol className="divide-y divide-[var(--border-subtle)] border-t border-b border-[var(--border-subtle)]">
-          {MARKETPLACE_VERIFICATION_REQUIREMENTS.map((req) => (
-            <li key={req.step} className="flex gap-4 py-3">
-              <span className="font-mono text-xs text-[#D4AF37]">{req.step}</span>
-              <div>
-                <div className="text-xs font-medium text-[var(--text-primary)]">{req.label}</div>
-                <p className="mt-0.5 text-[11px] leading-relaxed text-[var(--text-muted)]">{req.detail}</p>
-              </div>
-            </li>
-          ))}
-        </ol>
+        {/* Share % & Verification Checklist */}
+        <div className="space-y-4 border-l border-[var(--border-subtle)] pl-0 lg:pl-6">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <label className="block space-y-1.5">
+              <span className="text-[10px] font-medium uppercase tracking-[0.18em] text-[#D4AF37]">
+                Title Share Basis
+              </span>
+              <select
+                value={ownershipPct}
+                onChange={(e) => setOwnershipPct(Number(e.target.value))}
+                className="w-full border border-[var(--border-subtle)] bg-[#0C0D10] px-3 py-2 text-xs text-[#F5E6C4] focus:border-[#D4AF37] focus:outline-none"
+              >
+                <option value={100}>100% Full Ownership</option>
+                <option value={75}>75% Majority Co-Ownership</option>
+                <option value={50}>50% Joint Syndicate</option>
+                <option value={25}>25% Fractional Participation</option>
+              </select>
+            </label>
+            <label className="block space-y-1.5">
+              <span className="text-[10px] font-medium uppercase tracking-[0.18em] text-[#D4AF37]">
+                Asset Class Filter
+              </span>
+              <select
+                value={wingFilter}
+                onChange={(e) => setWingFilter(e.target.value as 'ALL' | AssetClassWingId)}
+                className="w-full border border-[var(--border-subtle)] bg-[#0C0D10] px-3 py-2 text-xs text-[#F5E6C4] focus:border-[#D4AF37] focus:outline-none"
+              >
+                <option value="ALL">All Six Sovereign Wings</option>
+                {ASSET_CLASS_PAGES.map((wingId) => (
+                  <option key={wingId} value={wingId}>
+                    {ASSET_WING_ART[wingId].headline}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+
+          <ol className="divide-y divide-[var(--border-subtle)] border-t border-b border-[var(--border-subtle)]">
+            {MARKETPLACE_VERIFICATION_REQUIREMENTS.map((req) => (
+              <li key={req.step} className="flex gap-3 py-2">
+                <span className="font-mono text-[11px] text-[#D4AF37]">{req.step}</span>
+                <div>
+                  <div className="text-[11px] font-medium text-[var(--text-primary)]">{req.label}</div>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </div>
       </section>
 
-      <section className="grid grid-cols-1 gap-6 md:grid-cols-3">
-        <SealedAction
-          label="List an Asset"
-          reason="Listing opens once documentary title verification and an authorized marketplace service are connected."
-        />
-        <SealedAction
-          label="Submit Acquisition Offer"
-          reason="Offers require a verified seller listing and ledger-backed escrow settlement."
-        />
-        <SealedAction
-          label="Execute Acquisition"
-          reason="Acquisition remains sealed until buyer authority, funding settlement, and idempotent transfer are live."
-        />
+      {/* Secondary Market Listings */}
+      <section className="space-y-3">
+        <div className="flex items-baseline justify-between gap-4 border-b border-[#D4AF37]/30 pb-2">
+          <div>
+            <div className="text-[10px] font-medium uppercase tracking-[0.22em] text-[#D4AF37]">
+              Secondary Custody Desk
+            </div>
+            <h3
+              className="mt-0.5 text-lg font-semibold text-[#F5E6C4]"
+              style={{ fontFamily: 'var(--font-display)' }}
+            >
+              Active Secondary Listings ({snapshot.activeListings.length})
+            </h3>
+          </div>
+        </div>
+
+        {snapshot.activeListings.length === 0 ? (
+          <QuietRegisterNote
+            title="No secondary deeds currently offered"
+            detail="Active player or corporate deeds placed on offer inside Asset Management appear here for inter-custody transfer at verified market pricing."
+          />
+        ) : (
+          <div className="divide-y divide-[var(--border-subtle)] border-b border-[var(--border-subtle)]">
+            {snapshot.activeListings.map((listing) => {
+              const deed = deedMap.get(listing.assetId);
+              const askUsd = Math.round(Number(listing.askingAmount) || 0);
+              const isSameOwner = deed && deed.ownerScope === fundingScope;
+              return (
+                <div
+                  key={listing.listingId}
+                  className="flex flex-col justify-between gap-3 py-4 sm:flex-row sm:items-center"
+                >
+                  <div>
+                    <div className="text-sm font-medium text-[#F5E6C4]">
+                      {deed?.title ?? listing.assetId}
+                    </div>
+                    <div className="mt-0.5 font-mono text-[10px] text-[var(--text-muted)]">
+                      Listing {listing.listingId} · Seller {listing.sellerId} · Proof {listing.evidenceReference}
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <span className="font-mono text-sm font-semibold tabular-nums text-[#E8C875]">
+                      {formatInventoryAmount(askUsd, state)}
+                    </span>
+                    {actions && (
+                      <>
+                        {isSameOwner ? (
+                          <button
+                            type="button"
+                            aria-label={`Withdraw listing ${listing.listingId}`}
+                            onClick={() => actions.onCancelListing(listing.listingId)}
+                            className="border border-[var(--border-subtle)] bg-[#0C0D10] px-3 py-1.5 text-[11px] uppercase tracking-wider text-[var(--text-secondary)] hover:border-[#D4AF37]/60 hover:text-[#F5E6C4]"
+                          >
+                            Withdraw Listing
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            aria-label={`Acquire secondary listing ${deed?.title ?? listing.listingId}`}
+                            onClick={() =>
+                              actions.onAcquire({
+                                listingId: listing.listingId,
+                                fundingScope,
+                              })
+                            }
+                            className="border border-[#D4AF37]/70 bg-[#D4AF37]/16 px-3.5 py-1.5 text-[11px] font-medium uppercase tracking-wider text-[#F5E6C4] hover:bg-[#D4AF37]/26"
+                          >
+                            Acquire Deed
+                          </button>
+                        )}
+                      </>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </section>
+
+      {/* Primary Institutional Registry Catalog */}
+      <section className="space-y-4">
+        <div className="flex flex-wrap items-baseline justify-between gap-3 border-b border-[#D4AF37]/30 pb-2">
+          <div>
+            <div className="text-[10px] font-medium uppercase tracking-[0.22em] text-[#D4AF37]">
+              Institutional Registry Catalog
+            </div>
+            <h3
+              className="mt-0.5 text-lg font-semibold text-[#F5E6C4]"
+              style={{ fontFamily: 'var(--font-display)' }}
+            >
+              Twenty Verified Asset Offerings ({filteredCatalog.length})
+            </h3>
+          </div>
+          <span className="font-mono text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
+            Showing {ownershipPct}% title share pricing
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          {filteredCatalog.map((item) => {
+            const art = ASSET_WING_ART[item.wing];
+            const scaledPrice = Math.max(1, Math.round((item.acquisitionPriceUsd * ownershipPct) / 100));
+            const scaledYield = Math.max(25, Math.round((item.monthlyContractRateUsd * ownershipPct) / 100));
+            const scopeAllowed = item.allowedScopes.includes(fundingScope);
+
+            return (
+              <article
+                key={item.catalogId}
+                className="flex flex-col justify-between rounded-[6px] border border-[var(--border-subtle)] bg-[#0A0B0E] p-5 transition-colors hover:border-[#D4AF37]/45"
+              >
+                <div>
+                  <div className="flex items-center justify-between gap-2 text-[10px] uppercase tracking-[0.18em] text-[#D4AF37]">
+                    <span className="font-mono">{art.folioCode} · {art.shortTitle}</span>
+                    <span className="font-mono text-[var(--text-muted)]">
+                      {item.allowedScopes.includes('PERSONAL') ? 'Personal & Corporate' : 'Corporate Only'}
+                    </span>
+                  </div>
+                  <h4
+                    className="mt-2 text-base font-semibold tracking-wide text-[#F5E6C4]"
+                    style={{ fontFamily: 'var(--font-display)' }}
+                  >
+                    {item.title}
+                  </h4>
+                  <p className="mt-1 text-xs leading-relaxed text-[var(--text-muted)]">{item.subtitle}</p>
+                </div>
+
+                <div className="mt-4 space-y-3 border-t border-[var(--border-subtle)] pt-3">
+                  <dl className="grid grid-cols-3 gap-2 text-[11px]">
+                    <div>
+                      <dt className="text-[var(--text-muted)]">Acquisition ({ownershipPct}%)</dt>
+                      <dd className="mt-0.5 font-mono font-semibold tabular-nums text-[#F5E6C4]">
+                        {formatInventoryAmount(scaledPrice, state)}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-[var(--text-muted)]">Est. {formatStatusLabel(item.defaultContractKind)}</dt>
+                      <dd className="mt-0.5 font-mono tabular-nums text-[#E8C875]">
+                        {formatInventoryAmount(scaledYield, state)}/mo
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-[var(--text-muted)]">Useful Life</dt>
+                      <dd className="mt-0.5 font-mono tabular-nums text-[var(--text-secondary)]">
+                        {item.usefulLifeDays ? `${item.usefulLifeDays.toLocaleString()}d` : 'Perpetual'}
+                      </dd>
+                    </div>
+                  </dl>
+
+                  <div className="flex items-center justify-between gap-3 pt-1">
+                    <span className="text-[10px] text-[var(--text-muted)]">{item.locationLabel}</span>
+                    {actions && (
+                      <button
+                        type="button"
+                        aria-label={`Acquire ${item.title}`}
+                        onClick={() =>
+                          actions.onAcquire({
+                            catalogId: item.catalogId,
+                            fundingScope,
+                            interestKind: ownershipPct === 100 ? 'FULL_OWNERSHIP' : 'FRACTIONAL_OWNERSHIP',
+                            ownershipPercent: ownershipPct,
+                          })
+                        }
+                        className={`inline-flex min-h-9 items-center gap-1.5 border px-3.5 py-1.5 text-[11px] font-medium uppercase tracking-[0.12em] transition-colors ${
+                          scopeAllowed
+                            ? 'border-[#D4AF37]/70 bg-[#D4AF37]/16 text-[#F5E6C4] hover:bg-[#D4AF37]/26'
+                            : 'border-[var(--border-subtle)] bg-[#0C0D10] text-[var(--text-muted)] hover:border-[#D4AF37]/40'
+                        }`}
+                      >
+                        <Landmark className="h-3.5 w-3.5 text-[#E8C875]" aria-hidden="true" />
+                        {scopeAllowed ? 'Acquire Deed' : 'Corporate Only'}
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </article>
+            );
+          })}
+        </div>
       </section>
     </div>
   );
@@ -859,17 +1394,34 @@ function MarketplaceSalonPage() {
 function MyAssetsArchivePage({
   snapshot,
   state,
+  actions,
+  onSelectPage,
 }: {
   snapshot: ReturnType<typeof getAssetEmpireSourceSnapshot>;
   state: GameState;
+  actions?: AssetEmpireActionDispatcher;
+  onSelectPage: (page: AssetEmpirePageId) => void;
 }) {
+  const activeDeeds = snapshot.reconciledDeeds;
+  const [selectedTitleAssetId, setSelectedTitleAssetId] = useState<string>(
+    () => activeDeeds[0]?.globalAssetId ?? ''
+  );
+  const [interestKind, setInterestKind] = useState<AssetOwnershipInterestKind>('FULL_OWNERSHIP');
+  const [interestPct, setInterestPct] = useState<number>(100);
+  const [encumbranceUsd, setEncumbranceUsd] = useState<number>(0);
+
+  const effectiveAssetId =
+    selectedTitleAssetId && activeDeeds.some((d) => d.globalAssetId === selectedTitleAssetId)
+      ? selectedTitleAssetId
+      : activeDeeds[0]?.globalAssetId ?? '';
+
   return (
     <div className="space-y-9">
-      {/* Compact Title Interest Grammar */}
+      {/* Compact Title Interest Grammar + Interactive Title Recording */}
       <section className="border-b border-[var(--border-subtle)] pb-6">
         <div className="mb-3 flex flex-col justify-between gap-1 sm:flex-row sm:items-baseline">
           <div className="text-[10px] font-medium uppercase tracking-[0.22em] text-[#D4AF37]">
-            Recognized Title Interests
+            Recognized Title Interests & Legal Encumbrances
           </div>
           <span className="text-[11px] text-[var(--text-muted)]">
             Entity equity never substitutes for specific asset title
@@ -883,30 +1435,160 @@ function MyAssetsArchivePage({
             </div>
           ))}
         </div>
-        <div className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-2">
-          <SealedAction
-            label="Register Title Interest"
-            reason="Title recording requires documentary proof linked to an individual asset identifier."
-          />
-          <SealedAction
-            label="Transfer Ownership"
-            reason="Ownership transfers execute only through balanced, authorized settlement workflows."
-          />
-        </div>
+
+        {actions && effectiveAssetId ? (
+          <div className="mt-5 grid grid-cols-1 items-end gap-3 border-t border-[var(--border-subtle)] pt-4 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_0.7fr_0.9fr_auto]">
+            <label className="block space-y-1">
+              <span className="text-[10px] uppercase tracking-wider text-[#D4AF37]">Target Deed</span>
+              <select
+                value={effectiveAssetId}
+                onChange={(e) => setSelectedTitleAssetId(e.target.value)}
+                className="w-full border border-[var(--border-subtle)] bg-[#0C0D10] px-2.5 py-2 text-xs text-[#F5E6C4]"
+              >
+                {activeDeeds.map((d) => (
+                  <option key={d.globalAssetId} value={d.globalAssetId}>
+                    {d.title} ({d.ownerScope === 'PERSONAL' ? 'Personal' : 'Corp'})
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="block space-y-1">
+              <span className="text-[10px] uppercase tracking-wider text-[#D4AF37]">Interest Classification</span>
+              <select
+                value={interestKind}
+                onChange={(e) => setInterestKind(e.target.value as AssetOwnershipInterestKind)}
+                className="w-full border border-[var(--border-subtle)] bg-[#0C0D10] px-2.5 py-2 text-xs text-[#F5E6C4]"
+              >
+                <option value="FULL_OWNERSHIP">Full Ownership</option>
+                <option value="FRACTIONAL_OWNERSHIP">Fractional Share</option>
+                <option value="BENEFICIAL_OWNERSHIP">Beneficial Interest</option>
+                <option value="LEASE">Leasehold Interest</option>
+                <option value="ENCUMBRANCE">Encumbrance Lien</option>
+              </select>
+            </label>
+            <label className="block space-y-1">
+              <span className="text-[10px] uppercase tracking-wider text-[#D4AF37]">Share %</span>
+              <input
+                type="number"
+                min={10}
+                max={100}
+                disabled={interestKind === 'LEASE' || interestKind === 'ENCUMBRANCE'}
+                value={interestPct}
+                onChange={(e) => setInterestPct(Math.max(10, Math.min(100, Number(e.target.value) || 100)))}
+                className="w-full border border-[var(--border-subtle)] bg-[#0C0D10] px-2.5 py-2 font-mono text-xs text-[#F5E6C4] disabled:opacity-45"
+              />
+            </label>
+            <label className="block space-y-1">
+              <span className="text-[10px] uppercase tracking-wider text-[#D4AF37]">Encumbrance (USD)</span>
+              <input
+                type="number"
+                min={0}
+                step={1000}
+                value={encumbranceUsd}
+                onChange={(e) => setEncumbranceUsd(Math.max(0, Math.round(Number(e.target.value) || 0)))}
+                className="w-full border border-[var(--border-subtle)] bg-[#0C0D10] px-2.5 py-2 font-mono text-xs text-[#F5E6C4]"
+              />
+            </label>
+            <button
+              type="button"
+              onClick={() =>
+                actions.onRegisterTitle({
+                  assetId: effectiveAssetId,
+                  interestKind,
+                  interestPercent:
+                    interestKind === 'LEASE' || interestKind === 'ENCUMBRANCE' ? null : interestPct,
+                  encumbranceUsd,
+                })
+              }
+              className="min-h-9 border border-[#D4AF37]/70 bg-[#D4AF37]/16 px-4 py-2 text-[11px] font-medium uppercase tracking-wider text-[#F5E6C4] hover:bg-[#D4AF37]/26"
+            >
+              Record Title Interest
+            </button>
+          </div>
+        ) : (
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-subtle)] pt-4">
+            <span className="text-xs text-[var(--text-muted)]">
+              Acquire an asset or reconcile an existing legacy holding below to register title interests.
+            </span>
+            <button
+              type="button"
+              onClick={() => onSelectPage('marketplace')}
+              className="border border-[#D4AF37]/60 bg-[#D4AF37]/14 px-3.5 py-1.5 text-[11px] font-medium uppercase tracking-wider text-[#F5E6C4] hover:bg-[#D4AF37]/22"
+            >
+              Acquire First Deed
+            </button>
+          </div>
+        )}
       </section>
 
-      {/* Wing A: Personal Scope */}
+      {/* Verified Personal Deeds */}
       <section className="space-y-2">
         <div className="flex items-baseline justify-between gap-3">
           <div>
             <div className="text-[10px] font-medium uppercase tracking-[0.22em] text-[#D4AF37]">
-              Personal Custody Wing
+              Verified Title Wing · Personal Custody
             </div>
             <h2
               className="mt-1 text-lg font-semibold text-[#F5E6C4]"
               style={{ fontFamily: 'var(--font-display)' }}
             >
-              Player & Household Holdings
+              Personal Verified Deeds
+            </h2>
+          </div>
+          <span className="font-mono text-sm tabular-nums text-[#E8C875]">
+            {snapshot.personalDeeds.length}
+          </span>
+        </div>
+        <DeedRegistryTable
+          deeds={snapshot.personalDeeds}
+          state={state}
+          actions={actions}
+          onSelectPage={onSelectPage}
+          emptyTitle="No verified personal deeds recorded"
+          emptyDetail="Acquire real estate, vehicles, bullion, or collectibles under Personal Custody inside the Marketplace Salon."
+        />
+      </section>
+
+      {/* Verified Corporate Deeds */}
+      <section className="space-y-2">
+        <div className="flex items-baseline justify-between gap-3">
+          <div>
+            <div className="text-[10px] font-medium uppercase tracking-[0.22em] text-[#D4AF37]">
+              Verified Title Wing · Corporate Legal Entities
+            </div>
+            <h2
+              className="mt-1 text-lg font-semibold text-[#F5E6C4]"
+              style={{ fontFamily: 'var(--font-display)' }}
+            >
+              Corporate Verified Deeds
+            </h2>
+          </div>
+          <span className="font-mono text-sm tabular-nums text-[#E8C875]">
+            {snapshot.corporateDeeds.length}
+          </span>
+        </div>
+        <DeedRegistryTable
+          deeds={snapshot.corporateDeeds}
+          state={state}
+          actions={actions}
+          onSelectPage={onSelectPage}
+          emptyTitle="No verified corporate deeds recorded"
+          emptyDetail="Corporate capital acquisitions and reconciled industrial/property deeds appear here with entity attribution."
+        />
+      </section>
+
+      {/* Legacy Register Reconciliation Sections */}
+      <section className="space-y-2 border-t border-[var(--border-subtle)] pt-6">
+        <div className="flex items-baseline justify-between gap-3">
+          <div>
+            <div className="text-[10px] font-medium uppercase tracking-[0.22em] text-[#D4AF37]">
+              Originating Register · Personal Fixed Assets
+            </div>
+            <h2
+              className="mt-1 text-lg font-semibold text-[#F5E6C4]"
+              style={{ fontFamily: 'var(--font-display)' }}
+            >
+              Personal Physical Fixed Assets
             </h2>
           </div>
           <span className="font-mono text-sm tabular-nums text-[#E8C875]">
@@ -916,17 +1598,18 @@ function MyAssetsArchivePage({
         <PhysicalLedgerList
           rows={snapshot.personalInventoryAssets}
           state={state}
+          actions={actions}
+          allowReconcile
           emptyTitle="No personal fixed assets registered"
-          emptyDetail="Assets held directly by your personal or household profile remain strictly isolated from any company you own."
+          emptyDetail="Personal inventory fixed assets appear here and can be reconciled into verified Asset Empire deeds without double counting."
         />
       </section>
 
-      {/* Wing B: Corporate Capital Register */}
       <section className="space-y-2">
         <div className="flex items-baseline justify-between gap-3">
           <div>
             <div className="text-[10px] font-medium uppercase tracking-[0.22em] text-[#D4AF37]">
-              Corporate Entity Wing · Capital Register
+              Originating Register · Corporate Capital
             </div>
             <h2
               className="mt-1 text-lg font-semibold text-[#F5E6C4]"
@@ -939,15 +1622,14 @@ function MyAssetsArchivePage({
             {snapshot.corporateAssets.length}
           </span>
         </div>
-        <CorporateLedgerList rows={snapshot.corporateAssets} state={state} />
+        <CorporateLedgerList rows={snapshot.corporateAssets} state={state} actions={actions} />
       </section>
 
-      {/* Wing C: Corporate Physical Facilities */}
       <section className="space-y-2">
         <div className="flex items-baseline justify-between gap-3">
           <div>
             <div className="text-[10px] font-medium uppercase tracking-[0.22em] text-[#D4AF37]">
-              Corporate Entity Wing · Physical Register
+              Originating Register · Corporate Physical
             </div>
             <h2
               className="mt-1 text-lg font-semibold text-[#F5E6C4]"
@@ -963,8 +1645,10 @@ function MyAssetsArchivePage({
         <PhysicalLedgerList
           rows={snapshot.corporateInventoryAssets}
           state={state}
+          actions={actions}
+          allowReconcile
           emptyTitle="No corporate facility equipment recorded"
-          emptyDetail="Physical machinery and operating fixtures stay distinct from consumable stock lots and corporate capital entries."
+          emptyDetail="Physical machinery and operating fixtures stay distinct from consumable stock lots."
         />
       </section>
 
@@ -1002,45 +1686,57 @@ function AssetClassWingPage({
   page,
   snapshot,
   state,
+  actions,
+  onSelectPage,
 }: {
   page: AssetEmpirePageId;
   snapshot: ReturnType<typeof getAssetEmpireSourceSnapshot>;
   state: GameState;
+  actions?: AssetEmpireActionDispatcher;
+  onSelectPage: (page: AssetEmpirePageId) => void;
 }) {
+  const wing = page as AssetClassWingId;
   const art = ASSET_WING_ART[page];
   const terms = ASSET_EMPIRE_CATEGORY_TERMS[page] ?? [];
+
+  const personalDeeds = useMemo(() => filterDeedsByWing(snapshot.personalDeeds, wing), [snapshot.personalDeeds, wing]);
+  const corporateDeeds = useMemo(() => filterDeedsByWing(snapshot.corporateDeeds, wing), [snapshot.corporateDeeds, wing]);
+
   const corporateRows = useMemo(
-    () => filterAssetRegisterRows(snapshot.corporateAssets, terms),
+    () => filterAssetRegisterRows(snapshot.corporateAssets.filter((r) => !r.reconciledDeedId), terms),
     [snapshot.corporateAssets, terms]
   );
   const personalRows = useMemo(
-    () => filterAssetRegisterRows(snapshot.personalInventoryAssets, terms),
+    () => filterAssetRegisterRows(snapshot.personalInventoryAssets.filter((r) => !r.reconciledDeedId), terms),
     [snapshot.personalInventoryAssets, terms]
   );
   const corporatePhysicalRows = useMemo(
-    () => filterAssetRegisterRows(snapshot.corporateInventoryAssets, terms),
+    () => filterAssetRegisterRows(snapshot.corporateInventoryAssets.filter((r) => !r.reconciledDeedId), terms),
     [snapshot.corporateInventoryAssets, terms]
   );
 
   return (
     <div className="space-y-8">
-      {/* Compact hairline scope tally — NOT three boxed KPI cards */}
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--border-subtle)] pb-4">
         <p className="max-w-2xl text-xs leading-relaxed text-[var(--text-secondary)]">
           {art.scopeNote}
         </p>
-        <div className="flex flex-wrap items-center gap-5 font-mono text-[11px] tabular-nums text-[var(--text-secondary)]">
+        <div className="flex flex-wrap items-center gap-4 font-mono text-[11px] tabular-nums text-[var(--text-secondary)]">
           <span>
-            Personal <strong className="ml-1 text-[#E8C875]">{personalRows.length}</strong>
+            Personal Deeds <strong className="ml-1 text-[#E8C875]">{personalDeeds.length}</strong>
           </span>
           <span className="h-3 w-px bg-[var(--border-subtle)]" aria-hidden="true" />
           <span>
-            Corporate Capital <strong className="ml-1 text-[#E8C875]">{corporateRows.length}</strong>
+            Corporate Deeds <strong className="ml-1 text-[#E8C875]">{corporateDeeds.length}</strong>
           </span>
           <span className="h-3 w-px bg-[var(--border-subtle)]" aria-hidden="true" />
-          <span>
-            Corporate Physical <strong className="ml-1 text-[#E8C875]">{corporatePhysicalRows.length}</strong>
-          </span>
+          <button
+            type="button"
+            onClick={() => onSelectPage('marketplace')}
+            className="border border-[#D4AF37]/50 bg-[#D4AF37]/12 px-3 py-1 text-[10px] uppercase tracking-wider text-[#F5E6C4] hover:bg-[#D4AF37]/22"
+          >
+            Acquire in Marketplace
+          </button>
         </div>
       </div>
 
@@ -1049,23 +1745,15 @@ function AssetClassWingPage({
           className="text-base font-semibold tracking-wide text-[#F5E6C4]"
           style={{ fontFamily: 'var(--font-display)' }}
         >
-          Corporate Capital Assets
+          Verified Personal Custody Deeds
         </h2>
-        <CorporateLedgerList rows={corporateRows} state={state} />
-      </section>
-
-      <section className="space-y-2">
-        <h2
-          className="text-base font-semibold tracking-wide text-[#F5E6C4]"
-          style={{ fontFamily: 'var(--font-display)' }}
-        >
-          Personal Holdings
-        </h2>
-        <PhysicalLedgerList
-          rows={personalRows}
+        <DeedRegistryTable
+          deeds={personalDeeds}
           state={state}
-          emptyTitle={`No personal ${art.headline.toLowerCase()} assets recorded`}
-          emptyDetail="Matched exclusively against recorded item identifiers inside your personal and household custody."
+          actions={actions}
+          onSelectPage={onSelectPage}
+          emptyTitle={`No verified personal ${art.headline.toLowerCase()} deeds`}
+          emptyDetail="Acquire or reconcile personal holdings matching this class inside the Marketplace Salon."
         />
       </section>
 
@@ -1074,15 +1762,48 @@ function AssetClassWingPage({
           className="text-base font-semibold tracking-wide text-[#F5E6C4]"
           style={{ fontFamily: 'var(--font-display)' }}
         >
-          Corporate Facility Holdings
+          Verified Corporate Entity Deeds
         </h2>
-        <PhysicalLedgerList
-          rows={corporatePhysicalRows}
+        <DeedRegistryTable
+          deeds={corporateDeeds}
           state={state}
-          emptyTitle={`No corporate facility ${art.headline.toLowerCase()} records`}
-          emptyDetail="Physical facility assets only; consumable inventory lots are intentionally excluded."
+          actions={actions}
+          onSelectPage={onSelectPage}
+          emptyTitle={`No verified corporate ${art.headline.toLowerCase()} deeds`}
+          emptyDetail="Corporate capital acquisitions and reconciled class holdings appear here under legal entity custody."
         />
       </section>
+
+      {(corporateRows.length > 0 || personalRows.length > 0 || corporatePhysicalRows.length > 0) && (
+        <section className="space-y-5 border-t border-[var(--border-subtle)] pt-6">
+          <div className="text-[10px] font-medium uppercase tracking-[0.2em] text-[#D4AF37]">
+            Unreconciled Legacy Register Matches (Zero Double Counting)
+          </div>
+          {corporateRows.length > 0 && (
+            <CorporateLedgerList rows={corporateRows} state={state} actions={actions} />
+          )}
+          {personalRows.length > 0 && (
+            <PhysicalLedgerList
+              rows={personalRows}
+              state={state}
+              actions={actions}
+              allowReconcile
+              emptyTitle=""
+              emptyDetail=""
+            />
+          )}
+          {corporatePhysicalRows.length > 0 && (
+            <PhysicalLedgerList
+              rows={corporatePhysicalRows}
+              state={state}
+              actions={actions}
+              allowReconcile
+              emptyTitle=""
+              emptyDetail=""
+            />
+          )}
+        </section>
+      )}
     </div>
   );
 }
@@ -1095,101 +1816,149 @@ function TransactionsChronologyPage({
   state: GameState;
 }) {
   return (
-    <div className="grid grid-cols-1 gap-10 lg:grid-cols-2">
+    <div className="space-y-10">
       <section className="space-y-3">
         <div className="border-b border-[#D4AF37]/30 pb-2">
           <div className="text-[10px] font-medium uppercase tracking-[0.22em] text-[#D4AF37]">
-            Financial Journal Links
+            Asset Empire Chronology
           </div>
           <h2
             className="mt-1 text-lg font-semibold text-[#F5E6C4]"
             style={{ fontFamily: 'var(--font-display)' }}
           >
-            Capital Accounting Proofs
+            Verified Acquisitions, Contracts, Maintenance & Disposals ({snapshot.aeTransactions.length})
           </h2>
         </div>
 
-        {snapshot.corporateAssetJournalEntries.length === 0 ? (
+        {snapshot.aeTransactions.length === 0 ? (
           <QuietRegisterNote
-            title="No linked capital journal entries yet"
-            detail="When a corporate asset references a posted balanced transaction, its Debit and Credit proof renders chronologically here."
+            title="No Asset Empire settlements recorded yet"
+            detail="Every asset acquisition, overhaul maintenance, contractual payout, secondary custody transfer, and disposal posts a verifiable settlement trace here."
           />
         ) : (
-          <ol className="relative space-y-5 border-l border-[#D4AF37]/30 pl-5">
-            {snapshot.corporateAssetJournalEntries.map((entry) => {
-              const totalDebit = entry.lines.reduce((acc, line) => add(acc, line.debit), ZERO);
-              const totalCredit = entry.lines.reduce((acc, line) => add(acc, line.credit), ZERO);
-              const currency = entry.lines[0]?.currency ?? 'USD';
-              return (
-                <li key={entry.transactionId} className="relative">
-                  <span
-                    aria-hidden="true"
-                    className="absolute -left-[25px] top-1.5 h-2 w-2 rotate-45 border border-[#D4AF37] bg-[#060709]"
-                  />
-                  <div className="flex flex-wrap items-baseline justify-between gap-2">
-                    <span className="text-xs font-medium text-[var(--text-primary)]">{entry.description}</span>
-                    <span className="font-mono text-[10px] text-[var(--text-muted)]">
-                      {new Date(entry.postedAt).toLocaleString()}
-                    </span>
-                  </div>
-                  <div className="mt-1 font-mono text-[11px] tabular-nums text-[#E8C875]">
-                    Dr {formatCorporateAmount(totalDebit, currency, state)} · Cr {formatCorporateAmount(totalCredit, currency, state)}
-                  </div>
-                  <div className="mt-0.5 font-mono text-[10px] text-[var(--text-muted)]">
-                    {entry.transactionId} · {entry.sourceType ?? 'Unclassified'}
-                  </div>
-                </li>
-              );
-            })}
-          </ol>
-        )}
-      </section>
-
-      <section className="space-y-3">
-        <div className="border-b border-[#D4AF37]/30 pb-2">
-          <div className="text-[10px] font-medium uppercase tracking-[0.22em] text-[#D4AF37]">
-            Physical Asset Movements
-          </div>
-          <h2
-            className="mt-1 text-lg font-semibold text-[#F5E6C4]"
-            style={{ fontFamily: 'var(--font-display)' }}
-          >
-            Capitalization & Depreciation
-          </h2>
-        </div>
-
-        {snapshot.inventoryFixedAssetEvents.length === 0 ? (
-          <QuietRegisterNote
-            title="No physical fixed-asset events recorded"
-            detail="Capitalization and depreciation movements remain anchored inside the physical inventory ledger rather than cash accounts."
-          />
-        ) : (
-          <ol className="relative space-y-5 border-l border-[#D4AF37]/30 pl-5">
-            {snapshot.inventoryFixedAssetEvents.map((entry) => (
-              <li key={entry.entryId} className="relative">
+          <ol className="relative space-y-4 border-l border-[#D4AF37]/35 pl-5">
+            {snapshot.aeTransactions.map((tx) => (
+              <li key={tx.transactionId} className="relative">
                 <span
                   aria-hidden="true"
                   className="absolute -left-[25px] top-1.5 h-2 w-2 rotate-45 border border-[#D4AF37] bg-[#060709]"
                 />
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <span className="text-xs font-medium text-[var(--text-primary)]">
-                    {formatStatusLabel(entry.movementType)}
+                  <span className="text-xs font-medium text-[#F5E6C4]">
+                    {formatStatusLabel(tx.kind)} · {tx.assetId}
                   </span>
                   <span className="font-mono text-[10px] text-[var(--text-muted)]">
-                    {new Date(entry.timestamp).toLocaleString()}
+                    {new Date(tx.effectiveAt).toLocaleString()}
                   </span>
                 </div>
-                <div className="mt-1 font-mono text-[11px] tabular-nums text-[#E8C875]">
-                  {entry.quantity.toLocaleString()} {entry.unit} · Basis {formatInventoryAmount(entry.valuationUsd, state)}
+                <div className="mt-0.5 font-mono text-[11px] tabular-nums text-[#E8C875]">
+                  {formatInventoryAmount(Number(tx.amount) || 0, state)} · Ledger: {tx.sourceLedger}
                 </div>
                 <div className="mt-0.5 font-mono text-[10px] text-[var(--text-muted)]">
-                  {entry.itemId} · {entry.toOwnerId ?? entry.fromOwnerId ?? 'Custody unavailable'}
+                  {tx.transactionId} · Ref {tx.sourceEntryId}
                 </div>
               </li>
             ))}
           </ol>
         )}
       </section>
+
+      <div className="grid grid-cols-1 gap-10 lg:grid-cols-2">
+        <section className="space-y-3">
+          <div className="border-b border-[#D4AF37]/30 pb-2">
+            <div className="text-[10px] font-medium uppercase tracking-[0.22em] text-[#D4AF37]">
+              Financial Journal Links
+            </div>
+            <h2
+              className="mt-1 text-lg font-semibold text-[#F5E6C4]"
+              style={{ fontFamily: 'var(--font-display)' }}
+            >
+              Capital Accounting Proofs
+            </h2>
+          </div>
+
+          {snapshot.corporateAssetJournalEntries.length === 0 ? (
+            <QuietRegisterNote
+              title="No linked capital journal entries yet"
+              detail="When a corporate asset references a posted balanced transaction, its Debit and Credit proof renders chronologically here."
+            />
+          ) : (
+            <ol className="relative space-y-5 border-l border-[#D4AF37]/30 pl-5">
+              {snapshot.corporateAssetJournalEntries.map((entry) => {
+                const totalDebit = entry.lines.reduce((acc, line) => add(acc, line.debit), ZERO);
+                const totalCredit = entry.lines.reduce((acc, line) => add(acc, line.credit), ZERO);
+                const currency = entry.lines[0]?.currency ?? 'USD';
+                return (
+                  <li key={entry.transactionId} className="relative">
+                    <span
+                      aria-hidden="true"
+                      className="absolute -left-[25px] top-1.5 h-2 w-2 rotate-45 border border-[#D4AF37] bg-[#060709]"
+                    />
+                    <div className="flex flex-wrap items-baseline justify-between gap-2">
+                      <span className="text-xs font-medium text-[var(--text-primary)]">{entry.description}</span>
+                      <span className="font-mono text-[10px] text-[var(--text-muted)]">
+                        {new Date(entry.postedAt).toLocaleString()}
+                      </span>
+                    </div>
+                    <div className="mt-1 font-mono text-[11px] tabular-nums text-[#E8C875]">
+                      Dr {formatCorporateAmount(totalDebit, currency, state)} · Cr {formatCorporateAmount(totalCredit, currency, state)}
+                    </div>
+                    <div className="mt-0.5 font-mono text-[10px] text-[var(--text-muted)]">
+                      {entry.transactionId} · {entry.sourceType ?? 'Unclassified'}
+                    </div>
+                  </li>
+                );
+              })}
+            </ol>
+          )}
+        </section>
+
+        <section className="space-y-3">
+          <div className="border-b border-[#D4AF37]/30 pb-2">
+            <div className="text-[10px] font-medium uppercase tracking-[0.22em] text-[#D4AF37]">
+              Physical Asset Movements
+            </div>
+            <h2
+              className="mt-1 text-lg font-semibold text-[#F5E6C4]"
+              style={{ fontFamily: 'var(--font-display)' }}
+            >
+              Capitalization & Depreciation
+            </h2>
+          </div>
+
+          {snapshot.inventoryFixedAssetEvents.length === 0 ? (
+            <QuietRegisterNote
+              title="No physical fixed-asset events recorded"
+              detail="Capitalization and depreciation movements remain anchored inside the physical inventory ledger rather than cash accounts."
+            />
+          ) : (
+            <ol className="relative space-y-5 border-l border-[#D4AF37]/30 pl-5">
+              {snapshot.inventoryFixedAssetEvents.map((entry) => (
+                <li key={entry.entryId} className="relative">
+                  <span
+                    aria-hidden="true"
+                    className="absolute -left-[25px] top-1.5 h-2 w-2 rotate-45 border border-[#D4AF37] bg-[#060709]"
+                  />
+                  <div className="flex flex-wrap items-baseline justify-between gap-2">
+                    <span className="text-xs font-medium text-[var(--text-primary)]">
+                      {formatStatusLabel(entry.movementType)}
+                    </span>
+                    <span className="font-mono text-[10px] text-[var(--text-muted)]">
+                      {new Date(entry.timestamp).toLocaleString()}
+                    </span>
+                  </div>
+                  <div className="mt-1 font-mono text-[11px] tabular-nums text-[#E8C875]">
+                    {entry.quantity.toLocaleString()} {entry.unit} · Basis {formatInventoryAmount(entry.valuationUsd, state)}
+                  </div>
+                  <div className="mt-0.5 font-mono text-[10px] text-[var(--text-muted)]">
+                    {entry.itemId} · {entry.toOwnerId ?? entry.fromOwnerId ?? 'Custody unavailable'}
+                  </div>
+                </li>
+              ))}
+            </ol>
+          )}
+        </section>
+      </div>
     </div>
   );
 }
@@ -1197,13 +1966,14 @@ function TransactionsChronologyPage({
 function ValuationMonographPage({
   snapshot,
   state,
+  actions,
 }: {
   snapshot: ReturnType<typeof getAssetEmpireSourceSnapshot>;
   state: GameState;
+  actions?: AssetEmpireActionDispatcher;
 }) {
   return (
     <div className="space-y-9">
-      {/* Signature 4-Basis Architectural Legend */}
       <section className="grid grid-cols-1 gap-5 border-b border-[var(--border-subtle)] pb-7 sm:grid-cols-2 lg:grid-cols-4">
         {VALUATION_BASIS_NOTES.map((basis) => (
           <div key={basis.code} className="border-t border-[#D4AF37]/40 pt-3">
@@ -1219,6 +1989,81 @@ function ValuationMonographPage({
             <p className="mt-1.5 text-[11px] leading-relaxed text-[var(--text-muted)]">{basis.meaning}</p>
           </div>
         ))}
+      </section>
+
+      {/* Verified Asset Empire Deeds Appraisal Sheets */}
+      <section className="space-y-3">
+        <h2
+          className="text-lg font-semibold text-[#F5E6C4]"
+          style={{ fontFamily: 'var(--font-display)' }}
+        >
+          Verified Deed Appraisal Dossiers ({snapshot.reconciledDeeds.length})
+        </h2>
+        {snapshot.reconciledDeeds.length === 0 ? (
+          <QuietRegisterNote
+            title="No verified deeds awaiting valuation"
+            detail="Acquire primary or secondary assets in the Marketplace or reconcile legacy holdings to generate 4-basis appraisal records."
+          />
+        ) : (
+          <div className="divide-y divide-[var(--border-subtle)] border-t border-b border-[var(--border-subtle)]">
+            {snapshot.reconciledDeeds.map((deed) => (
+              <article key={deed.globalAssetId} className="py-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <div className="text-sm font-medium text-[#F5E6C4]">{deed.title}</div>
+                    <div className="font-mono text-[10px] text-[var(--text-muted)]">
+                      {deed.globalAssetId} · {deed.ownerScope === 'PERSONAL' ? 'Personal Custody' : deed.ownerLabel} · Condition {deed.conditionPct}%
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <span className="font-mono text-[10px] uppercase tracking-wider text-[#E8C875]/80">
+                      {formatStatusLabel(deed.valuationConfidence)}
+                    </span>
+                    {actions && (
+                      <button
+                        type="button"
+                        aria-label={`Run Appraisal on ${deed.title}`}
+                        onClick={() => actions.onAppraise(deed.globalAssetId)}
+                        className="inline-flex items-center gap-1.5 border border-[#D4AF37]/60 bg-[#D4AF37]/12 px-3 py-1 text-[10px] font-medium uppercase tracking-wider text-[#F5E6C4] hover:bg-[#D4AF37]/22"
+                      >
+                        <Sparkles className="h-3 w-3 text-[#E8C875]" aria-hidden="true" />
+                        Run Appraisal
+                      </button>
+                    )}
+                  </div>
+                </div>
+                <dl className="mt-3 grid grid-cols-2 gap-x-6 gap-y-2.5 text-[11px] sm:grid-cols-4">
+                  <div>
+                    <dt className="text-[var(--text-muted)]">I. Historical Cost</dt>
+                    <dd className="mt-0.5 font-mono tabular-nums text-[var(--text-secondary)]">
+                      {formatInventoryAmount(deed.acquisitionCostUsd, state)}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-[var(--text-muted)]">II. Replacement Cost</dt>
+                    <dd className="mt-0.5 font-mono tabular-nums text-[var(--text-secondary)]">
+                      {formatInventoryAmount(deed.replacementCostUsd, state)}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-[var(--text-muted)]">III. Carrying Book Value</dt>
+                    <dd className="mt-0.5 font-mono tabular-nums text-[#F5E6C4]">
+                      {formatInventoryAmount(deed.bookValueUsd, state)}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-[var(--text-muted)]">IV. Appraised Market</dt>
+                    <dd className="mt-0.5 font-mono font-semibold tabular-nums text-[#E8C875]">
+                      {deed.appraisedMarketValueUsd === null
+                        ? 'Unassessed'
+                        : formatInventoryAmount(deed.appraisedMarketValueUsd, state)}
+                    </dd>
+                  </div>
+                </dl>
+              </article>
+            ))}
+          </div>
+        )}
       </section>
 
       <div className="grid grid-cols-1 gap-9 lg:grid-cols-2">
@@ -1287,11 +2132,11 @@ function ValuationMonographPage({
               className="text-lg font-semibold text-[#F5E6C4]"
               style={{ fontFamily: 'var(--font-display)' }}
             >
-              Personal Custody Sheets
+              Personal Physical Sheets
             </h2>
             {snapshot.personalInventoryAssets.length === 0 ? (
               <QuietRegisterNote
-                title="No personal holdings to appraise"
+                title="No personal physical holdings"
                 detail="Recorded acquisition and carrying values only. Appraised market prices are never synthesized."
               />
             ) : (
@@ -1303,8 +2148,8 @@ function ValuationMonographPage({
                     <dl className="mt-2.5 grid grid-cols-2 gap-4 text-[11px] sm:grid-cols-4">
                       <div><dt className="text-[var(--text-muted)]">Historical</dt><dd className="mt-0.5 font-mono tabular-nums text-[var(--text-secondary)]">{formatInventoryAmount(asset.acquisitionCostUsd, state)}</dd></div>
                       <div><dt className="text-[var(--text-muted)]">Book Value</dt><dd className="mt-0.5 font-mono tabular-nums text-[#F5E6C4]">{formatInventoryAmount(asset.netBookValueUsd, state)}</dd></div>
-                      <div><dt className="text-[var(--text-muted)]">Replacement</dt><dd className="mt-0.5 text-[var(--text-muted)]">Not recorded</dd></div>
-                      <div><dt className="text-[var(--text-muted)]">Appraised</dt><dd className="mt-0.5 text-[var(--text-muted)]">Not recorded</dd></div>
+                      <div><dt className="text-[var(--text-muted)]">Replacement</dt><dd className="mt-0.5 text-[var(--text-muted)]">Reconcile Deed</dd></div>
+                      <div><dt className="text-[var(--text-muted)]">Appraised</dt><dd className="mt-0.5 text-[var(--text-muted)]">Reconcile Deed</dd></div>
                     </dl>
                   </article>
                 ))}
@@ -1333,8 +2178,8 @@ function ValuationMonographPage({
                     <dl className="mt-2.5 grid grid-cols-2 gap-4 text-[11px] sm:grid-cols-4">
                       <div><dt className="text-[var(--text-muted)]">Historical</dt><dd className="mt-0.5 font-mono tabular-nums text-[var(--text-secondary)]">{formatInventoryAmount(asset.acquisitionCostUsd, state)}</dd></div>
                       <div><dt className="text-[var(--text-muted)]">Book Value</dt><dd className="mt-0.5 font-mono tabular-nums text-[#F5E6C4]">{formatInventoryAmount(asset.netBookValueUsd, state)}</dd></div>
-                      <div><dt className="text-[var(--text-muted)]">Replacement</dt><dd className="mt-0.5 text-[var(--text-muted)]">Not recorded</dd></div>
-                      <div><dt className="text-[var(--text-muted)]">Appraised</dt><dd className="mt-0.5 text-[var(--text-muted)]">Not recorded</dd></div>
+                      <div><dt className="text-[var(--text-muted)]">Replacement</dt><dd className="mt-0.5 text-[var(--text-muted)]">Reconcile Deed</dd></div>
+                      <div><dt className="text-[var(--text-muted)]">Appraised</dt><dd className="mt-0.5 text-[var(--text-muted)]">Reconcile Deed</dd></div>
                     </dl>
                   </article>
                 ))}
@@ -1345,7 +2190,7 @@ function ValuationMonographPage({
       </div>
 
       <p className="border-t border-[var(--border-subtle)] pt-4 text-[11px] leading-relaxed text-[var(--text-muted)]">
-        Sections are intentionally untotalled. Asset valuation is never a cash balance, and replacement figures initialized from acquisition cost are not presented as independent appraisals.
+        Sections are intentionally untotalled across currencies and custody scopes. Asset valuation is never a cash balance.
       </p>
     </div>
   );
@@ -1353,64 +2198,303 @@ function ValuationMonographPage({
 
 function AssetStewardshipPage({
   snapshot,
+  state,
+  actions,
+  onSelectPage,
 }: {
   snapshot: ReturnType<typeof getAssetEmpireSourceSnapshot>;
+  state: GameState;
+  actions?: AssetEmpireActionDispatcher;
+  onSelectPage: (page: AssetEmpirePageId) => void;
 }) {
+  const deeds = snapshot.reconciledDeeds;
+  const activeContracts = snapshot.contracts.filter((c) => c.status === 'ACTIVE');
+  const [selectedAssetId, setSelectedAssetId] = useState<string>(() => deeds[0]?.globalAssetId ?? '');
+  const [contractKind, setContractKind] = useState<AssetContractKind>('OPERATING');
+  const [customRateUsd, setCustomRateUsd] = useState<string>('');
+  const [askingUsd, setAskingUsd] = useState<string>('');
+
+  const targetId =
+    selectedAssetId && deeds.some((d) => d.globalAssetId === selectedAssetId)
+      ? selectedAssetId
+      : deeds[0]?.globalAssetId ?? '';
+  const targetDeed = deeds.find((d) => d.globalAssetId === targetId) ?? null;
+
+  const suggestedRate = targetDeed?.defaultMonthlyContractUsd ?? 0;
+  const suggestedAsk = targetDeed
+    ? Math.round((targetDeed.appraisedMarketValueUsd ?? targetDeed.bookValueUsd) * 1.05)
+    : 0;
+
   return (
     <div className="space-y-9">
+      {/* 1. Verified Deed Stewardship, Condition & Liquidation */}
       <section className="space-y-3">
         <div className="text-[10px] font-medium uppercase tracking-[0.22em] text-[#D4AF37]">
-          Condition & Readiness
+          Condition, Maintenance & Secondary Exit
         </div>
         <h2
           className="text-lg font-semibold text-[#F5E6C4]"
           style={{ fontFamily: 'var(--font-display)' }}
         >
-          Corporate Capital Lifecycle
+          Verified Asset Lifecycle Control ({deeds.length})
         </h2>
-        {snapshot.corporateAssets.length === 0 ? (
+
+        {deeds.length === 0 ? (
+          <div className="flex flex-wrap items-center justify-between gap-4 border-t border-b border-[var(--border-subtle)] py-6">
+            <div>
+              <p className="text-sm font-medium text-[#E8C875]" style={{ fontFamily: 'var(--font-display)' }}>
+                No verified asset deeds under stewardship
+              </p>
+              <p className="mt-1 text-xs text-[var(--text-muted)]">
+                Acquire an asset in the Marketplace Salon or reconcile an existing legacy holding to activate maintenance, lease contracts, secondary listings, and disposals.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => onSelectPage('marketplace')}
+              className="border border-[#D4AF37]/65 bg-[#D4AF37]/14 px-4 py-2 text-[11px] font-medium uppercase tracking-wider text-[#F5E6C4] hover:bg-[#D4AF37]/24"
+            >
+              Open Marketplace Salon
+            </button>
+          </div>
+        ) : (
+          <div className="divide-y divide-[var(--border-subtle)] border-t border-b border-[var(--border-subtle)]">
+            {deeds.map((deed) => {
+              const activeListing = snapshot.activeListings.find((l) => l.assetId === deed.globalAssetId);
+              return (
+                <div
+                  key={deed.globalAssetId}
+                  className="grid grid-cols-1 gap-4 py-4 lg:grid-cols-[1.3fr_0.9fr_auto] lg:items-center"
+                >
+                  <div>
+                    <div className="text-sm font-medium text-[#F5E6C4]">{deed.title}</div>
+                    <div className="mt-0.5 font-mono text-[10px] text-[var(--text-muted)]">
+                      {deed.globalAssetId} · {deed.ownerScope === 'PERSONAL' ? 'Personal Custody' : deed.ownerLabel} ·{' '}
+                      {formatStatusLabel(deed.lifecycleStatus)}
+                    </div>
+                  </div>
+                  <div className="space-y-1.5">
+                    <div className="flex justify-between text-[10px] text-[var(--text-muted)]">
+                      <span>Operational Condition</span>
+                      <span className="font-mono tabular-nums text-[#E8C875]">{deed.conditionPct}%</span>
+                    </div>
+                    <div className="h-[2px] w-full bg-[var(--border-subtle)]">
+                      <div
+                        className="h-full bg-[#D4AF37]"
+                        style={{ width: `${Math.max(0, Math.min(100, deed.conditionPct))}%` }}
+                      />
+                    </div>
+                    <div className="flex justify-between text-[10px] text-[var(--text-muted)]">
+                      <span>Appraised Market</span>
+                      <span className="font-mono tabular-nums text-[#F5E6C4]">
+                        {formatInventoryAmount(deed.appraisedMarketValueUsd ?? deed.bookValueUsd, state)}
+                      </span>
+                    </div>
+                  </div>
+                  {actions && (
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        aria-label={`Maintain ${deed.title}`}
+                        onClick={() => actions.onMaintain(deed.globalAssetId)}
+                        className="inline-flex items-center gap-1 border border-[#D4AF37]/55 bg-[#D4AF37]/12 px-3 py-1.5 text-[10px] font-medium uppercase tracking-wider text-[#E8C875] hover:bg-[#D4AF37]/22"
+                      >
+                        <Wrench className="h-3 w-3" aria-hidden="true" />
+                        Restore 100%
+                      </button>
+                      {activeListing ? (
+                        <button
+                          type="button"
+                          aria-label={`Withdraw listing for ${deed.title}`}
+                          onClick={() => actions.onCancelListing(activeListing.listingId)}
+                          className="border border-[var(--border-subtle)] bg-[#0C0D10] px-3 py-1.5 text-[10px] uppercase tracking-wider text-[var(--text-secondary)] hover:border-[#D4AF37]/50"
+                        >
+                          Withdraw Listing
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          aria-label={`Dispose ${deed.title}`}
+                          onClick={() => actions.onDispose(deed.globalAssetId)}
+                          className="border border-rose-500/40 bg-rose-950/20 px-3 py-1.5 text-[10px] uppercase tracking-wider text-rose-200 hover:border-rose-400"
+                        >
+                          Liquidate
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </section>
+
+      {/* 2. Income Contracts & Secondary Market Listing Execution */}
+      {actions && targetDeed && (
+        <section className="grid grid-cols-1 gap-6 border-t border-[var(--border-subtle)] pt-8 lg:grid-cols-2">
+          <div className="space-y-4 rounded-[6px] border border-[var(--border-subtle)] bg-[#0A0B0E] p-5">
+            <div>
+              <div className="text-[10px] font-medium uppercase tracking-[0.2em] text-[#D4AF37]">
+                Contractual Cashflow Activation
+              </div>
+              <h3 className="mt-1 text-base font-semibold text-[#F5E6C4]" style={{ fontFamily: 'var(--font-display)' }}>
+                Execute Income Agreement
+              </h3>
+              <p className="mt-1 text-[11px] text-[var(--text-muted)]">
+                Daily pro-rata settlements credit directly into the owner custody ledger when condition exceeds 20%.
+              </p>
+            </div>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <label className="block space-y-1 sm:col-span-2">
+                <span className="text-[10px] uppercase tracking-wider text-[#D4AF37]">Asset Deed</span>
+                <select
+                  value={targetId}
+                  onChange={(e) => setSelectedAssetId(e.target.value)}
+                  className="w-full border border-[var(--border-subtle)] bg-[#0C0D10] px-2.5 py-2 text-xs text-[#F5E6C4]"
+                >
+                  {deeds.map((d) => (
+                    <option key={d.globalAssetId} value={d.globalAssetId}>
+                      {d.title} ({d.ownerScope === 'PERSONAL' ? 'Personal' : 'Corp'})
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="block space-y-1">
+                <span className="text-[10px] uppercase tracking-wider text-[#D4AF37]">Contract Kind</span>
+                <select
+                  value={contractKind}
+                  onChange={(e) => setContractKind(e.target.value as AssetContractKind)}
+                  className="w-full border border-[var(--border-subtle)] bg-[#0C0D10] px-2.5 py-2 text-xs text-[#F5E6C4]"
+                >
+                  <option value="OPERATING">Operating Charter</option>
+                  <option value="LEASE">Commercial Lease</option>
+                  <option value="RENTAL">Residential / Fleet Rental</option>
+                  <option value="ROYALTY">IP / Licensing Royalty</option>
+                </select>
+              </label>
+              <label className="block space-y-1">
+                <span className="text-[10px] uppercase tracking-wider text-[#D4AF37]">
+                  Monthly Rate (Suggested {formatInventoryAmount(suggestedRate, state)})
+                </span>
+                <input
+                  type="number"
+                  min={15}
+                  placeholder={String(suggestedRate)}
+                  value={customRateUsd}
+                  onChange={(e) => setCustomRateUsd(e.target.value)}
+                  className="w-full border border-[var(--border-subtle)] bg-[#0C0D10] px-2.5 py-2 font-mono text-xs text-[#F5E6C4]"
+                />
+              </label>
+            </div>
+            <button
+              type="button"
+              onClick={() =>
+                actions.onRegisterContract({
+                  assetId: targetDeed.globalAssetId,
+                  kind: contractKind,
+                  monthlyRateUsd: customRateUsd ? Number(customRateUsd) : targetDeed.defaultMonthlyContractUsd,
+                })
+              }
+              className="w-full border border-[#D4AF37]/70 bg-[#D4AF37]/16 px-4 py-2 text-[11px] font-medium uppercase tracking-wider text-[#F5E6C4] hover:bg-[#D4AF37]/26"
+            >
+              Register Active Contract
+            </button>
+          </div>
+
+          <div className="space-y-4 rounded-[6px] border border-[var(--border-subtle)] bg-[#0A0B0E] p-5">
+            <div>
+              <div className="text-[10px] font-medium uppercase tracking-[0.2em] text-[#D4AF37]">
+                Secondary Salon Offering
+              </div>
+              <h3 className="mt-1 text-base font-semibold text-[#F5E6C4]" style={{ fontFamily: 'var(--font-display)' }}>
+                List Deed for Transfer
+              </h3>
+              <p className="mt-1 text-[11px] text-[var(--text-muted)]">
+                Asking prices must remain within 50%–200% of verified appraised valuation. Active contracts must be terminated first.
+              </p>
+            </div>
+            <div className="grid grid-cols-1 gap-3">
+              <label className="block space-y-1">
+                <span className="text-[10px] uppercase tracking-wider text-[#D4AF37]">
+                  Asking Price USD (Appraised {formatInventoryAmount(targetDeed.appraisedMarketValueUsd ?? targetDeed.bookValueUsd, state)})
+                </span>
+                <input
+                  type="number"
+                  min={1}
+                  placeholder={String(suggestedAsk)}
+                  value={askingUsd}
+                  onChange={(e) => setAskingUsd(e.target.value)}
+                  className="w-full border border-[var(--border-subtle)] bg-[#0C0D10] px-2.5 py-2 font-mono text-xs text-[#F5E6C4]"
+                />
+              </label>
+            </div>
+            <button
+              type="button"
+              onClick={() =>
+                actions.onCreateListing({
+                  assetId: targetDeed.globalAssetId,
+                  askingPriceUsd: askingUsd ? Number(askingUsd) : suggestedAsk,
+                })
+              }
+              className="w-full border border-[#D4AF37]/70 bg-[#D4AF37]/16 px-4 py-2 text-[11px] font-medium uppercase tracking-wider text-[#F5E6C4] hover:bg-[#D4AF37]/26"
+            >
+              List Deed on Marketplace
+            </button>
+          </div>
+        </section>
+      )}
+
+      {/* 3. Active Contractual Agreements Ledger */}
+      <section className="space-y-3 border-t border-[var(--border-subtle)] pt-8">
+        <div className="text-[10px] font-medium uppercase tracking-[0.22em] text-[#D4AF37]">
+          Contractual Cashflow Desk
+        </div>
+        <h2
+          className="text-lg font-semibold text-[#F5E6C4]"
+          style={{ fontFamily: 'var(--font-display)' }}
+        >
+          Leases, Royalties & Operating Agreements ({activeContracts.length} Active)
+        </h2>
+
+        {snapshot.contracts.length === 0 ? (
           <QuietRegisterNote
-            title="No corporate lifecycle records"
-            detail="Active assets display condition and availability bars read directly from the capital register."
+            title="No asset-linked contracts recorded"
+            detail="Execute an agreement above on any idle verified deed to begin earning pro-rata ledger-settled lease or royalty income."
           />
         ) : (
           <div className="divide-y divide-[var(--border-subtle)] border-t border-b border-[var(--border-subtle)]">
-            {snapshot.corporateAssets.map(({ asset, ownerLabel }) => (
-              <div key={asset.id} className="grid grid-cols-1 gap-4 py-4 md:grid-cols-[1.2fr_1fr_auto] md:items-center">
+            {snapshot.contracts.map((contract) => (
+              <div
+                key={contract.contractId}
+                className="flex flex-col justify-between gap-3 py-3.5 sm:flex-row sm:items-center"
+              >
                 <div>
-                  <div className="text-sm font-medium text-[#F5E6C4]">{asset.assetClass}</div>
+                  <div className="text-xs font-medium text-[#F5E6C4]">
+                    {formatStatusLabel(contract.kind)} · {contract.counterpartyName}
+                  </div>
                   <div className="mt-0.5 font-mono text-[10px] text-[var(--text-muted)]">
-                    {asset.id} · {ownerLabel}
+                    {contract.contractId} · Asset {contract.globalAssetId} · Scope {contract.ownerScope} · Settled to date{' '}
+                    {formatInventoryAmount(contract.totalSettledUsd, state)}
                   </div>
                 </div>
-                <div className="space-y-2">
-                  <div>
-                    <div className="flex justify-between text-[10px] text-[var(--text-muted)]">
-                      <span>Condition</span>
-                      <span className="font-mono tabular-nums text-[#E8C875]">{asset.conditionPct}%</span>
-                    </div>
-                    <div className="mt-1 h-[2px] w-full bg-[var(--border-subtle)]">
-                      <div
-                        className="h-full bg-[#D4AF37]"
-                        style={{ width: `${Math.max(0, Math.min(100, asset.conditionPct))}%` }}
-                      />
-                    </div>
-                  </div>
-                  <div>
-                    <div className="flex justify-between text-[10px] text-[var(--text-muted)]">
-                      <span>Availability</span>
-                      <span className="font-mono tabular-nums text-[#E8C875]">{asset.availabilityPct}%</span>
-                    </div>
-                    <div className="mt-1 h-[2px] w-full bg-[var(--border-subtle)]">
-                      <div
-                        className="h-full bg-[#E8C875]/75"
-                        style={{ width: `${Math.max(0, Math.min(100, asset.availabilityPct))}%` }}
-                      />
-                    </div>
-                  </div>
-                </div>
-                <div className="font-mono text-[10px] uppercase tracking-wider text-[var(--text-secondary)]">
-                  {formatStatusLabel(asset.status)}
+                <div className="flex items-center gap-3">
+                  <span className="font-mono text-xs tabular-nums text-[#E8C875]">
+                    {formatInventoryAmount(contract.amountPerPeriodUsd, state)}/mo
+                  </span>
+                  <span className="font-mono text-[10px] uppercase tracking-wider text-[var(--text-secondary)]">
+                    {contract.status}
+                  </span>
+                  {actions && contract.status === 'ACTIVE' && (
+                    <button
+                      type="button"
+                      aria-label={`Terminate contract ${contract.contractId}`}
+                      onClick={() => actions.onTerminateContract(contract.contractId)}
+                      className="border border-[var(--border-subtle)] bg-[#0C0D10] px-2.5 py-1 text-[10px] uppercase tracking-wider text-[var(--text-secondary)] hover:border-[#D4AF37]/60 hover:text-[#F5E6C4]"
+                    >
+                      Terminate
+                    </button>
+                  )}
                 </div>
               </div>
             ))}
@@ -1418,28 +2502,26 @@ function AssetStewardshipPage({
         )}
       </section>
 
-      <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
+      {/* Legacy Register Condition Snapshots */}
+      <div className="grid grid-cols-1 gap-8 border-t border-[var(--border-subtle)] pt-6 lg:grid-cols-2">
         <section className="space-y-2">
-          <h3
-            className="text-base font-semibold text-[#F5E6C4]"
-            style={{ fontFamily: 'var(--font-display)' }}
-          >
-            Personal Physical Condition
+          <h3 className="text-base font-semibold text-[#F5E6C4]" style={{ fontFamily: 'var(--font-display)' }}>
+            Corporate Capital Condition
           </h3>
-          {snapshot.personalInventoryAssets.length === 0 ? (
+          {snapshot.corporateAssets.length === 0 ? (
             <QuietRegisterNote
-              title="No personal physical holdings"
-              detail="Condition scores for household or personal holdings appear here separately."
+              title="No corporate capital lifecycle records"
+              detail="Corporate capital asset wear appears here when registered."
             />
           ) : (
             <div className="divide-y divide-[var(--border-subtle)] border-t border-b border-[var(--border-subtle)]">
-              {snapshot.personalInventoryAssets.map(({ asset, ownerLabel }) => (
-                <div key={asset.assetId} className="flex items-center justify-between gap-4 py-3 text-xs">
+              {snapshot.corporateAssets.map(({ asset, ownerLabel }) => (
+                <div key={asset.id} className="flex items-center justify-between gap-4 py-3 text-xs">
                   <div>
-                    <div className="font-medium text-[var(--text-primary)]">{asset.itemId}</div>
+                    <div className="font-medium text-[var(--text-primary)]">{asset.assetClass}</div>
                     <div className="font-mono text-[10px] text-[var(--text-muted)]">{ownerLabel}</div>
                   </div>
-                  <span className="font-mono tabular-nums text-[#E8C875]">{asset.conditionScore}/100</span>
+                  <span className="font-mono tabular-nums text-[#E8C875]">{asset.conditionPct}%</span>
                 </div>
               ))}
             </div>
@@ -1447,20 +2529,17 @@ function AssetStewardshipPage({
         </section>
 
         <section className="space-y-2">
-          <h3
-            className="text-base font-semibold text-[#F5E6C4]"
-            style={{ fontFamily: 'var(--font-display)' }}
-          >
-            Corporate Physical Condition
+          <h3 className="text-base font-semibold text-[#F5E6C4]" style={{ fontFamily: 'var(--font-display)' }}>
+            Physical Fixed-Asset Condition
           </h3>
-          {snapshot.corporateInventoryAssets.length === 0 ? (
+          {snapshot.personalInventoryAssets.length === 0 && snapshot.corporateInventoryAssets.length === 0 ? (
             <QuietRegisterNote
-              title="No corporate facility holdings"
-              detail="Facility equipment operational state stays distinct from capital lifecycle records."
+              title="No physical facility or personal holdings"
+              detail="Operational wear scores for physical inventory assets appear here."
             />
           ) : (
             <div className="divide-y divide-[var(--border-subtle)] border-t border-b border-[var(--border-subtle)]">
-              {snapshot.corporateInventoryAssets.map(({ asset, ownerLabel }) => (
+              {[...snapshot.personalInventoryAssets, ...snapshot.corporateInventoryAssets].map(({ asset, ownerLabel }) => (
                 <div key={asset.assetId} className="flex items-center justify-between gap-4 py-3 text-xs">
                   <div>
                     <div className="font-medium text-[var(--text-primary)]">{asset.itemId}</div>
@@ -1473,41 +2552,6 @@ function AssetStewardshipPage({
           )}
         </section>
       </div>
-
-      {/* Contractual Income & Cashflow */}
-      <section className="space-y-3 border-t border-[var(--border-subtle)] pt-8">
-        <div className="text-[10px] font-medium uppercase tracking-[0.22em] text-[#D4AF37]">
-          Contractual Cashflow Desk
-        </div>
-        <h2
-          className="text-lg font-semibold text-[#F5E6C4]"
-          style={{ fontFamily: 'var(--font-display)' }}
-        >
-          Leases, Royalties & Operating Agreements
-        </h2>
-        <QuietRegisterNote
-          title="No asset-linked contracts recorded"
-          detail="Rent, lease, royalty, maintenance, and insurance contracts appear here only when tied to a specific asset and ledger settlement. General corporate revenue is excluded."
-        />
-        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
-          <SealedAction
-            label="Record Maintenance"
-            reason="Maintenance posts only through an authorized asset lifecycle workflow."
-          />
-          <SealedAction
-            label="Dispose Asset"
-            reason="Disposal executes inside its originating engine with balanced cash settlement."
-          />
-          <SealedAction
-            label="Register Contract"
-            reason="Contracts require a linked asset identifier and approved settlement routing."
-          />
-          <SealedAction
-            label="Post Asset Income"
-            reason="Asset income cannot bypass the accounting ledger or credit cash directly."
-          />
-        </div>
-      </section>
     </div>
   );
 }
@@ -1516,6 +2560,7 @@ export function AssetEmpireView({
   state,
   activePage,
   onSelectPage,
+  actions,
   onOpenCanonicalLeaderboard,
 }: AssetEmpireViewProps) {
   const snapshot = useMemo(() => getAssetEmpireSourceSnapshot(state), [state]);
@@ -1534,7 +2579,6 @@ export function AssetEmpireView({
 
   const handleOpenProvenance = () => {
     setProvenanceOpen(true);
-    // Allow React to paint the expanded dossier before smooth scroll if present
     window.setTimeout(() => {
       document.getElementById('asset-empire-provenance')?.scrollIntoView({
         behavior: 'smooth',
@@ -1554,22 +2598,44 @@ export function AssetEmpireView({
           />
         );
       case 'marketplace':
-        return <MarketplaceSalonPage />;
+        return <MarketplaceSalonPage snapshot={snapshot} state={state} actions={actions} />;
       case 'my-assets':
-        return <MyAssetsArchivePage snapshot={snapshot} state={state} />;
+        return (
+          <MyAssetsArchivePage
+            snapshot={snapshot}
+            state={state}
+            actions={actions}
+            onSelectPage={onSelectPage}
+          />
+        );
       case 'real-estate':
       case 'automotive-mobility':
       case 'industrial-assets':
       case 'maritime-aviation':
       case 'infrastructure-energy':
       case 'collectibles-intangible':
-        return <AssetClassWingPage page={activePage} snapshot={snapshot} state={state} />;
+        return (
+          <AssetClassWingPage
+            page={activePage}
+            snapshot={snapshot}
+            state={state}
+            actions={actions}
+            onSelectPage={onSelectPage}
+          />
+        );
       case 'transactions':
         return <TransactionsChronologyPage snapshot={snapshot} state={state} />;
       case 'valuation-analytics':
-        return <ValuationMonographPage snapshot={snapshot} state={state} />;
+        return <ValuationMonographPage snapshot={snapshot} state={state} actions={actions} />;
       case 'asset-management':
-        return <AssetStewardshipPage snapshot={snapshot} />;
+        return (
+          <AssetStewardshipPage
+            snapshot={snapshot}
+            state={state}
+            actions={actions}
+            onSelectPage={onSelectPage}
+          />
+        );
       default:
         return (
           <QuietRegisterNote

@@ -645,6 +645,60 @@ test('settles inventory procurement and fixed asset capitalization in whole USD 
   assert.equal(corpCap.ok, true);
   assert.equal(cmp(corpCap.state.cash, fromNumber(12_000)), 0);
   assert.equal(Object.keys(corpCap.state.universalInventory!.fixedAssets).length, 1);
+  assert.equal(corpCap.state.corporateRegistry.capitalAssets.length, 1);
+  assert.equal(
+    corpCap.state.corporateRegistry.journalEntries.some(
+      (j) => j.transactionId === corpCap.state.corporateRegistry.capitalAssets[0].sourceTransactionId
+    ),
+    true
+  );
   assert.equal(verifyPhysicalConservation(corpCap.state.universalInventory!).ok, true);
+
+  // Personal fixed-asset capitalization posts ASSET.PERSONAL_FIXED_ASSETS rather than consumption expense
+  const personalCap = capitalizeFixedAssetWithSettlement(corpCap.state, {
+    idempotencyKey: 'cap-pers-van-ok',
+    correlationId: 'corr-cap-pers-1',
+    actorId: 'player:primary',
+    itemId: 'delivery_van',
+    locationId: CANONICAL_LOCATIONS.PLAYER_LOCKER,
+    fundingSource: 'PERSONAL',
+    timestamp: BASE_TIME + 4_500,
+  });
+  // Insufficient personal funds ($760 < $38,000) fails cleanly; credit personal bank & succeed
+  assert.equal(personalCap.ok, false);
+  const topup = postPersonalCredit(corpCap.state.personalFinance, {
+    idempotencyKey: 'salary-van-topup',
+    sourceType: 'txt-payroll',
+    sourceReference: 'txt-bonus',
+    amount: fromNumber(50_000),
+    postedAt: BASE_TIME + 4_600,
+    description: 'Bonus credit',
+    personalAccountCode: opened.account!.ledgerAccountCode,
+  });
+  assert.equal(topup.ok, true);
+  const personalCapOk = capitalizeFixedAssetWithSettlement(
+    { ...corpCap.state, personalFinance: topup.state },
+    {
+      idempotencyKey: 'cap-pers-van-ok-2',
+      correlationId: 'corr-cap-pers-2',
+      actorId: 'player:primary',
+      itemId: 'delivery_van',
+      locationId: CANONICAL_LOCATIONS.PLAYER_LOCKER,
+      fundingSource: 'PERSONAL',
+      timestamp: BASE_TIME + 4_700,
+    }
+  );
+  assert.equal(personalCapOk.ok, true);
+  const persTx = personalCapOk.state.personalFinance.transactions.find(
+    (t) => t.sourceType === 'personal-asset-purchase'
+  );
+  const persJournal = personalCapOk.state.personalFinance.journals.find((j) => j.id === persTx?.journalId);
+  assert.ok(persJournal?.lines.some((e) => e.accountCode === 'ASSET.PERSONAL_FIXED_ASSETS'));
+
+  // Depreciation emits FIXED_ASSET_DEPRECIATE ledger rows while keeping physical conservation true
+  const depreciated = depreciateFixedAssets(personalCapOk.state.universalInventory!, BASE_TIME + 5 * DAY_MS);
+  assert.ok(depreciated.state.ledger.some((e) => e.movementType === 'FIXED_ASSET_DEPRECIATE'));
+  assert.equal(verifyPhysicalConservation(depreciated.state).ok, true);
 });
+
 

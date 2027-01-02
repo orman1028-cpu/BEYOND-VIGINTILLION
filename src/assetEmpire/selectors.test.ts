@@ -7,6 +7,7 @@ import { createInitialUniversalInventoryState } from '../engine/inventory/invent
 import type { FixedAssetRecord } from '../engine/inventory/types';
 import { ASSET_EMPIRE_PAGES, ASSET_EMPIRE_SUBSYSTEMS } from './types';
 import {
+  ASSET_EMPIRE_CATEGORY_TERMS,
   classifyInventoryOwnerScope,
   filterAssetRegisterRows,
   getAssetEmpireKpiReadiness,
@@ -172,5 +173,57 @@ test('asset category filters use recorded class or item identifiers only', () =>
   assert.equal(filterAssetRegisterRows(snapshot.corporateAssets, ['property']).length, 1);
   assert.equal(filterAssetRegisterRows(snapshot.corporateAssets, ['aircraft']).length, 0);
   assert.equal(filterAssetRegisterRows(snapshot.corporateAssets, []).length, 0);
+
+  const vanSnap = getAssetEmpireSourceSnapshot({
+    ...initial,
+    universalInventory: {
+      ...createInitialUniversalInventoryState(1_800_000_000_000),
+      fixedAssets: {
+        van1: {
+          assetId: 'van1',
+          itemId: 'delivery_van',
+          ownerId: 'corp',
+          ownerType: 'CORPORATE_ENTITY',
+          locationId: 'wh',
+          serialNumber: 'S1',
+          acquisitionCostUsd: 38_000,
+          accumulatedDepreciationUsd: 0,
+          netBookValueUsd: 38_000,
+          conditionScore: 100,
+          operationalStatus: 'ACTIVE',
+          acquiredAt: 1_800_000_000_000,
+          usefulLifeDays: 1825,
+          lastDepreciatedDay: 1,
+          correlationId: 'c1',
+        },
+        crane1: {
+          assetId: 'crane1',
+          itemId: 'tower_crane',
+          ownerId: 'corp',
+          ownerType: 'CORPORATE_ENTITY',
+          locationId: 'wh',
+          serialNumber: 'S2',
+          acquisitionCostUsd: 120_000,
+          accumulatedDepreciationUsd: 0,
+          netBookValueUsd: 120_000,
+          conditionScore: 100,
+          operationalStatus: 'ACTIVE',
+          acquiredAt: 1_800_000_000_000,
+          usefulLifeDays: 3650,
+          lastDepreciatedDay: 1,
+          correlationId: 'c2',
+        },
+      },
+    },
+  });
+  assert.equal(
+    filterAssetRegisterRows(vanSnap.corporateInventoryAssets, ASSET_EMPIRE_CATEGORY_TERMS['automotive-mobility']!).length,
+    1
+  );
+  assert.equal(
+    filterAssetRegisterRows(vanSnap.corporateInventoryAssets, ASSET_EMPIRE_CATEGORY_TERMS['industrial-assets']!).length,
+    1
+  );
 });
+
 

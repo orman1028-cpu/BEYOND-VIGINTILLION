@@ -46,6 +46,10 @@ export type PersonalFinanceSourceType =
   | 'merchant-payment'
   | 'merchant-refund'
   | 'shop-purchase'
+  | 'personal-asset-purchase'
+  | 'personal-asset-proceeds'
+  | 'personal-asset-income'
+  | 'personal-asset-maintenance'
   | 'reversal';
 
 export interface PersonalFinanceJournalLine {
@@ -175,11 +179,22 @@ export type PersonalCreditPostingInput = Omit<PersonalPostingInput, 'sourceType'
     | 'freelance-payout'
     | 'creator-payout'
     | 'founder-gift-redemption'
+    | 'personal-asset-proceeds'
+    | 'personal-asset-income'
     | 'merchant-refund';
 };
 
 export type PersonalDebitPostingInput = Omit<PersonalPostingInput, 'sourceType'> & {
-  sourceType: 'founder-capital' | 'card-purchase' | 'atm-fee' | 'interbank-fee' | 'wallet-fee' | 'wallet-transfer' | 'shop-purchase';
+  sourceType:
+    | 'founder-capital'
+    | 'card-purchase'
+    | 'atm-fee'
+    | 'interbank-fee'
+    | 'wallet-fee'
+    | 'wallet-transfer'
+    | 'shop-purchase'
+    | 'personal-asset-purchase'
+    | 'personal-asset-maintenance';
 };
 
 export interface PersonalPostingResult {
@@ -740,7 +755,11 @@ export function postPersonalCredit(
                 ? 'INCOME.CREATOR_ECONOMY'
                 : input.sourceType === 'founder-gift-redemption'
                   ? 'INCOME.FOUNDER_GIFT'
-                  : 'INCOME.OTHER_PERSONAL';
+                  : input.sourceType === 'personal-asset-proceeds'
+                    ? 'INCOME.PERSONAL_ASSET_DISPOSAL'
+                    : input.sourceType === 'personal-asset-income'
+                      ? 'INCOME.PERSONAL_ASSET_RENTAL'
+                      : 'INCOME.OTHER_PERSONAL';
   return postJournal(
     state,
     input,
@@ -763,12 +782,28 @@ export function postPersonalDebit(
       message: 'Open an active personal bank account before spending or posting personal financial transactions.',
     };
   }
+  const defaultDebitCounter =
+    input.sourceType === 'card-purchase'
+      ? 'CLEARING.CARD_MERCHANT'
+      : input.sourceType === 'atm-fee'
+        ? 'EXPENSE.PERSONAL_ATM_FEES'
+        : input.sourceType === 'interbank-fee'
+          ? 'EXPENSE.PERSONAL_INTERBANK_FEES'
+          : input.sourceType === 'wallet-fee'
+            ? 'EXPENSE.PERSONAL_WALLET_FEES'
+            : input.sourceType === 'wallet-transfer'
+              ? 'CLEARING.WALLET_TRANSFER'
+              : input.sourceType === 'personal-asset-purchase'
+                ? 'ASSET.PERSONAL_FIXED_ASSETS'
+                : input.sourceType === 'personal-asset-maintenance'
+                  ? 'EXPENSE.PERSONAL_ASSET_MAINTENANCE'
+                  : 'CLEARING.PERSONAL_OUTFLOW';
   return postJournal(
     state,
     input,
     'debit',
     PERSONAL_FUNDS_ACCOUNT,
-    input.counterAccountCode ?? (input.sourceType === 'card-purchase' ? 'CLEARING.CARD_MERCHANT' : input.sourceType === 'atm-fee' ? 'EXPENSE.PERSONAL_ATM_FEES' : input.sourceType === 'interbank-fee' ? 'EXPENSE.PERSONAL_INTERBANK_FEES' : input.sourceType === 'wallet-fee' ? 'EXPENSE.PERSONAL_WALLET_FEES' : input.sourceType === 'wallet-transfer' ? 'CLEARING.WALLET_TRANSFER' : 'CLEARING.PERSONAL_OUTFLOW')
+    input.counterAccountCode ?? defaultDebitCounter
   );
 }
 
@@ -1417,7 +1452,7 @@ export function deserializePersonalFinanceState(raw: unknown): PersonalFinanceSt
         typeof item.direction !== 'string' || typeof item.journalId !== 'string' ||
         typeof item.description !== 'string' || !Number.isFinite(Number(item.postedAt)) ||
         item.currency !== PERSONAL_FINANCE_CURRENCY || !validAmount(amount) ||
-        !['legacy-opening-balance', 'txt-payroll', 'freelance-payout', 'creator-payout', 'founder-gift-redemption', 'founder-capital', 'bank-account-migration', 'bank-transfer', 'atm-withdrawal', 'atm-deposit', 'card-purchase', 'atm-fee', 'interbank-transfer', 'interbank-fee', 'wallet-topup', 'wallet-cashout', 'wallet-transfer', 'wallet-fee', 'merchant-payment', 'merchant-refund', 'shop-purchase', 'reversal'].includes(item.sourceType) ||
+        !['legacy-opening-balance', 'txt-payroll', 'owner-salary', 'owner-dividend', 'owner-draw', 'restaurant-distribution', 'freelance-payout', 'creator-payout', 'founder-gift-redemption', 'founder-capital', 'bank-account-migration', 'bank-transfer', 'atm-withdrawal', 'atm-deposit', 'card-purchase', 'atm-fee', 'interbank-transfer', 'interbank-fee', 'wallet-topup', 'wallet-cashout', 'wallet-transfer', 'wallet-fee', 'merchant-payment', 'merchant-refund', 'shop-purchase', 'personal-asset-purchase', 'personal-asset-proceeds', 'personal-asset-income', 'personal-asset-maintenance', 'reversal'].includes(item.sourceType) ||
         !['credit', 'debit', 'transfer', 'reversal'].includes(item.direction) ||
         (item.accountCode !== undefined && (typeof item.accountCode !== 'string' || !isPersonalAccountCode(item.accountCode))) ||
         (item.destinationAccountCode !== undefined &&

@@ -45,6 +45,7 @@ import {
 } from '../lib/unifiedLeaderboard';
 import type { LeaderboardSyncStatus } from '../lib/leaderboardContract';
 import type { LeaderboardRouteSection } from '../navigation/routes';
+import { buildVerifiedAssetEmpireLeaderboardFeed } from '../assetEmpire/leaderboard';
 import { AssetEmpireLeaderboardPage } from './assetEmpire/LeaderboardPage';
 
 interface LeaderboardViewProps {
@@ -189,6 +190,11 @@ export function LeaderboardView({
   useEffect(() => {
     controller.setActiveCategory(category);
   }, [controller, category]);
+
+  const assetEmpireFeed = useMemo(
+    () => buildVerifiedAssetEmpireLeaderboardFeed(state, league),
+    [state, league]
+  );
 
   const localEntries = useMemo(
     () => buildLeaderboardEntries(state, economy, league, category),
@@ -399,6 +405,7 @@ export function LeaderboardView({
           <AssetEmpireLeaderboardPage
             state={state}
             league={league}
+            feed={assetEmpireFeed}
             onOpenCanonicalLeaderboard={() => handleSelectBoard('company')}
             switchButtonLabel="View Company Ranking"
           />

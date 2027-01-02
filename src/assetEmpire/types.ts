@@ -21,6 +21,14 @@ export const ASSET_EMPIRE_PAGES = [
 
 export type AssetEmpirePageId = (typeof ASSET_EMPIRE_PAGES)[number]['id'];
 
+export type AssetClassWingId =
+  | 'real-estate'
+  | 'automotive-mobility'
+  | 'industrial-assets'
+  | 'maritime-aviation'
+  | 'infrastructure-energy'
+  | 'collectibles-intangible';
+
 export function isAssetEmpirePageId(value: string): value is AssetEmpirePageId {
   return ASSET_EMPIRE_PAGES.some((page) => page.id === value);
 }
@@ -267,8 +275,10 @@ export interface AssetEmpireKpiReadiness {
 }
 
 export interface AssetEmpireReconciliationReport {
-  reconciled: false;
-  reasonCode: 'CROSS_REGISTER_IDENTITY_UNAVAILABLE';
+  reconciled: boolean;
+  reasonCode: 'CROSS_REGISTER_IDENTITY_AVAILABLE' | 'CROSS_REGISTER_IDENTITY_UNAVAILABLE';
+  reconciledDeedCount?: number;
+  unlinkedLegacyCount?: number;
   corporateRegisterCount: number;
   corporateLinkedJournalCount: number;
   corporateUnlinkedCount: number;
@@ -279,10 +289,86 @@ export interface AssetEmpireReconciliationReport {
   notes: readonly string[];
 }
 
+export interface AssetEmpireDeed {
+  globalAssetId: string;
+  catalogId: string | null;
+  title: string;
+  wing: AssetClassWingId;
+  ownerScope: 'PERSONAL' | 'CORPORATE_ENTITY';
+  ownerId: string;
+  ownerLabel: string;
+  currency: 'USD';
+  sourceSystem: AssetEmpireSourceSystem;
+  linkedCapitalAssetId?: string;
+  linkedFixedAssetId?: string;
+  sourceTransactionId: string;
+  acquisitionCostUsd: number;
+  accumulatedDepreciationUsd: number;
+  bookValueUsd: number;
+  replacementCostUsd: number;
+  appraisedMarketValueUsd: number | null;
+  valuationConfidence: AssetValuationConfidence;
+  lastAppraisedAt: number | null;
+  usefulLifeDays: number | null;
+  lastDepreciatedDay: number;
+  conditionPct: number;
+  lifecycleStatus: 'IN_SERVICE' | 'MAINTENANCE' | 'LISTED' | 'DISPOSED';
+  acquiredAt: number;
+  maintenanceCostUsd: number;
+  defaultMonthlyContractUsd: number;
+  defaultContractKind: AssetContractKind;
+  counterpartyName: string;
+  ownershipTitle: AssetOwnershipTitle;
+  encumbranceUsd: number;
+}
+
+export interface AssetEmpireContractRecord {
+  contractId: string;
+  globalAssetId: string;
+  ownerScope: 'PERSONAL' | 'CORPORATE_ENTITY';
+  ownerId: string;
+  kind: AssetContractKind;
+  counterpartyId: string;
+  counterpartyName: string;
+  currency: 'USD';
+  amountPerPeriodUsd: number;
+  period: 'MONTH';
+  startsAt: number;
+  lastSettledDay: number;
+  totalSettledUsd: number;
+  status: 'ACTIVE' | 'TERMINATED';
+  sourceReference: string;
+}
+
+export interface AssetEmpirePortfolioSnapshotRecord {
+  snapshotId: string;
+  capturedDay: number;
+  capturedAt: number;
+  personalTotalValueUsd: number;
+  personalNetEquityUsd: number;
+  personalContractIncomeUsd: number;
+  corporateTotalValueUsd: number;
+  corporateNetEquityUsd: number;
+  corporateContractIncomeUsd: number;
+  byCategoryPersonalUsd: Record<AssetClassWingId, number>;
+  byCategoryCorporateUsd: Record<AssetClassWingId, number>;
+}
+
+export interface AssetEmpireDomainState {
+  version: number;
+  nextSequence: number;
+  deeds: Record<string, AssetEmpireDeed>;
+  contracts: Record<string, AssetEmpireContractRecord>;
+  listings: Record<string, AssetMarketplaceListing>;
+  transactions: AssetEmpireTransaction[];
+  snapshots: AssetEmpirePortfolioSnapshotRecord[];
+  lastProcessedDay: number;
+  processedIdempotencyKeys: Record<string, string>;
+}
+
 /**
- * Backend adapter contract only. No adapter is wired by this frontend delivery.
- * The implementation must use the existing player identity, accounting journals,
- * asset registers and storage contracts; it must not create parallel ledgers.
+ * Backend adapter contract only. Implementations must use existing player identity,
+ * accounting journals, asset registers and storage contracts; never parallel ledgers.
  */
 export interface AssetEmpireAdapter {
   loadSnapshot(context: { playerId: string; asOf?: string }): Promise<AssetEmpireSnapshot>;
@@ -309,7 +395,7 @@ export interface AssetEmpireSubsystemStatus {
     | 'portfolio-wealth-intelligence'
     | 'asset-empire-leaderboard';
   label: string;
-  status: 'READ_ONLY_PARTIAL' | 'CONTRACT_ONLY' | 'NOT_CONNECTED';
+  status: 'LIVE' | 'READ_ONLY_PARTIAL' | 'CONTRACT_ONLY' | 'NOT_CONNECTED';
   description: string;
 }
 

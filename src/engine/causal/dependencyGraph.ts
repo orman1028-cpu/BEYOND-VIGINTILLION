@@ -209,6 +209,13 @@ export const CAUSAL_DEPENDENCY_NODES: readonly CausalNode[] = [
     description: 'Policy-governed operational, safety, strategic, emergency, seasonal, household, energy, and financial reserves.',
     resources: ['MATERIALS', 'STORAGE', 'ENERGY', 'CAPITAL'],
   },
+  {
+    id: 'asset_empire.holdings_and_titles',
+    domain: 'capital_markets',
+    label: 'Asset Empire Holdings, Titles & Stewardship',
+    description: 'Deduplicated personal and corporate asset deeds, legal titles, deterministic appraisals, contracts, and secondary transfers.',
+    resources: ['MONEY', 'CONTRACTS', 'EQUIPMENT'],
+  },
 ];
 
 export const CAUSAL_DEPENDENCY_EDGES: readonly CausalEdge[] = [
@@ -495,6 +502,18 @@ export const CAUSAL_DEPENDENCY_EDGES: readonly CausalEdge[] = [
     to: 'reserve.brms_governance',
     kind: 'financial',
     rationale: 'Financial reserve allocations earmark existing whole-USD balances without minting money.',
+  },
+  {
+    from: 'personal.cash_and_career',
+    to: 'asset_empire.holdings_and_titles',
+    kind: 'financial',
+    rationale: 'Personal-custody asset deeds settle strictly via verified personal ledger balances.',
+  },
+  {
+    from: 'inventory.universal_ledger',
+    to: 'asset_empire.holdings_and_titles',
+    kind: 'operational',
+    rationale: 'Reconciles legacy physical fixed assets into deduplicated Asset Empire deeds without double counting.',
   },
 ];
 

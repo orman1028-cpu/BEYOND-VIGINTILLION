@@ -2270,6 +2270,26 @@ export function depreciateFixedAssets(
       asset.netBookValueUsd = Math.max(0, asset.acquisitionCostUsd - asset.accumulatedDepreciationUsd);
       asset.lastDepreciatedDay = currentDay;
       totalDepUsd += dep;
+      recordLedger(next, {
+        timestamp: Math.floor(nowMs),
+        movementType: 'FIXED_ASSET_DEPRECIATE',
+        itemId: asset.itemId,
+        assetClass: 'FIXED_ASSET',
+        lotId: asset.assetId,
+        fromLocationId: asset.locationId,
+        toLocationId: asset.locationId,
+        fromOwnerId: asset.ownerId,
+        toOwnerId: asset.ownerId,
+        quantity: 0,
+        unit: 'unit',
+        fromLocationAfterQty: 1,
+        toLocationAfterQty: 1,
+        valuationUsd: dep,
+        correlationId: asset.correlationId,
+        idempotencyKey: `dep:${asset.assetId}:d${currentDay}`,
+        causalOrigin: 'fixed_asset_depreciation',
+        actorId: 'system:depreciation',
+      });
     }
   }
 

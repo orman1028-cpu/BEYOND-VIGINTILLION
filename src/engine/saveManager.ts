@@ -91,6 +91,10 @@ import {
   serializeParallelOperationsState,
 } from './parallelOperations';
 import {
+  deserializeAssetEmpireState,
+  serializeAssetEmpireState,
+} from '../assetEmpire/engine';
+import {
   enqueueIndexedDbFullClear,
   enqueueIndexedDbHistoryClear,
   enqueueIndexedDbSave,
@@ -411,6 +415,7 @@ export function serializeState(state: GameState): SerializedGameState {
     ...(state.causalEngine ? { causalEngine: serializeCausalWorldSimulationState(state.causalEngine) } : {}),
     ...(state.universalInventory ? { universalInventory: serializeUniversalInventoryState(state.universalInventory) } : {}),
     ...(state.reserveSystem ? { reserveSystem: serializeReserveManagementState(state.reserveSystem) } : {}),
+    ...(state.assetEmpire ? { assetEmpire: serializeAssetEmpireState(state.assetEmpire) } : {}),
     lastSavedTimestamp: state.lastSavedTimestamp,
     highestTimestampSeen: Math.max(state.highestTimestampSeen, state.lastSavedTimestamp),
     createdAt: state.createdAt,
@@ -960,6 +965,9 @@ export function deserializeAndMigrateState(raw: unknown): GameState | null {
       : {}),
     ...(data.reserveSystem !== undefined
       ? { reserveSystem: deserializeReserveManagementState(data.reserveSystem, lastSaved) }
+      : {}),
+    ...(data.assetEmpire !== undefined
+      ? { assetEmpire: deserializeAssetEmpireState(data.assetEmpire, lastSaved) }
       : {}),
     lastSavedTimestamp: lastSaved,
     highestTimestampSeen: highestSeen,

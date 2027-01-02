@@ -148,10 +148,48 @@ import {
   type ReserveOriginSource,
   type ReservePolicy,
 } from '../reserve';
+import {
+  acquireAssetEmpireOffering,
+  appraiseAssetEmpireDeed,
+  cancelAssetMarketplaceListing,
+  createAssetMarketplaceListing,
+  disposeAssetEmpireDeed,
+  maintainAssetEmpireDeed,
+  reconcileLegacyAssetToDeed,
+  registerAssetEmpireContract,
+  registerAssetTitleInterest,
+  terminateAssetEmpireContract,
+} from '../../assetEmpire/engine';
+import type { AssetContractKind, AssetOwnershipInterestKind } from '../../assetEmpire/types';
+import { reconcilePersonalFinance } from '../finance/core';
+import { getJournalIntegrity } from '../regulatory/accounting';
 import { CAUSAL_CORE_VERSION, causalRegistry, type CausalRegistry } from './causalRegistry';
 import './builtinModules';
 import { CAUSAL_DEPENDENCY_EDGES, CAUSAL_DEPENDENCY_NODES } from './dependencyGraph';
 import type { CausalActionDefinition, CausalDomain, CausalModuleManifest } from './types';
+
+function validateAssetEmpirePostconditions(after: import('../types').GameState): { ok: boolean; reason?: string } {
+  const persCheck = reconcilePersonalFinance(after.personalFinance);
+  if (!persCheck.ok) {
+    const issue =
+      persCheck.invalidTransactions[0] ??
+      persCheck.unbalancedJournals[0] ??
+      persCheck.missingJournalTransactions[0] ??
+      persCheck.orphanJournals[0] ??
+      persCheck.duplicateIdempotencyKeys[0] ??
+      (persCheck.negativePersonalBalance
+        ? 'Negative personal balance detected.'
+        : persCheck.balanceProjectionMismatch
+          ? 'Personal balance projection mismatch.'
+          : 'Personal ledger reconciliation failed.');
+    return { ok: false, reason: issue };
+  }
+  const corpCheck = getJournalIntegrity(after.corporateRegistry);
+  if (corpCheck.invalidEntries.length > 0) {
+    return { ok: false, reason: `Imbalanced corporate journal entry: ${corpCheck.invalidEntries[0]}` };
+  }
+  return { ok: true };
+}
 
 type Payload = Record<string, unknown>;
 
@@ -1802,6 +1840,249 @@ export const EXTENDED_CAUSAL_MANIFESTS: readonly CausalModuleManifest<GameState>
           return check.ok ? { ok: true } : { ok: false, reason: check.reasons[0] };
         },
         uiReadiness: { title: 'Operate Energy Storage Reserve', category: 'essential_services' },
+      },
+    ],
+  },
+  {
+    moduleId: 'bv.asset_empire',
+    version: '1.0.0',
+    compatibleCoreRange: `^${CAUSAL_CORE_VERSION}`,
+    domain: 'capital_markets',
+    label: 'Asset Empire Holdings, Titles & Stewardship',
+    description:
+      'Governs personal and corporate asset acquisitions, cross-register title reconciliation, appraisals, maintenance, leases, secondary listings, and disposals.',
+    requiresModules: ['bv.universal_inventory', 'bv.world_foundation'],
+    nodes: CAUSAL_DEPENDENCY_NODES.filter((n) => n.id === 'asset_empire.holdings_and_titles'),
+    edges: CAUSAL_DEPENDENCY_EDGES.filter((e) => e.to === 'asset_empire.holdings_and_titles'),
+    actions: [
+      {
+        actionId: 'asset_empire_acquire',
+        domain: 'capital_markets',
+        label: 'Acquire Asset Deed',
+        description: 'Acquire primary or secondary asset ownership under strictly isolated Personal Custody or Corporate Entity funding.',
+        dependencyNodeId: 'asset_empire.holdings_and_titles',
+        requiresCompliance: false,
+        mutatesFinances: true,
+        mutatesInventory: false,
+        evaluatePreconditions: () => ({ checks: [] }),
+        execute: ({ state, payload, idempotencyKey, timestamp }) => {
+          const res = acquireAssetEmpireOffering(state, {
+            idempotencyKey,
+            catalogId: payload.catalogId ? String(payload.catalogId) : undefined,
+            listingId: payload.listingId ? String(payload.listingId) : undefined,
+            fundingScope: payload.fundingScope === 'PERSONAL' ? 'PERSONAL' : 'CORPORATE_ENTITY',
+            interestKind:
+              payload.interestKind === 'FRACTIONAL_OWNERSHIP' ? 'FRACTIONAL_OWNERSHIP' : 'FULL_OWNERSHIP',
+            ownershipPercent: payload.ownershipPercent !== undefined ? Number(payload.ownershipPercent) : undefined,
+            timestamp,
+          });
+          return { ok: res.ok, nextState: res.ok ? res.state : state, result: res.data, code: res.code, message: res.message };
+        },
+        validatePostconditions: (_before, after) => validateAssetEmpirePostconditions(after),
+        uiReadiness: { title: 'Acquire Asset Deed', category: 'capital_markets' },
+      },
+      {
+        actionId: 'asset_empire_reconcile_legacy',
+        domain: 'capital_markets',
+        label: 'Reconcile Legacy Fixed Asset',
+        description: 'Link an existing Corporate Capital or Physical Fixed Asset record into a verified Asset Empire deed without double counting.',
+        dependencyNodeId: 'asset_empire.holdings_and_titles',
+        requiresCompliance: false,
+        mutatesFinances: false,
+        mutatesInventory: false,
+        evaluatePreconditions: () => ({ checks: [] }),
+        execute: ({ state, payload, idempotencyKey, timestamp }) => {
+          const res = reconcileLegacyAssetToDeed(state, {
+            idempotencyKey,
+            source:
+              payload.source === 'CORPORATE_CAPITAL_REGISTER'
+                ? 'CORPORATE_CAPITAL_REGISTER'
+                : 'UNIVERSAL_INVENTORY_FIXED_ASSETS',
+            sourceAssetId: String(payload.sourceAssetId ?? ''),
+            timestamp,
+          });
+          return { ok: res.ok, nextState: res.ok ? res.state : state, result: res.data, code: res.code, message: res.message };
+        },
+        validatePostconditions: (_before, after) => validateAssetEmpirePostconditions(after),
+        uiReadiness: { title: 'Reconcile Legacy Fixed Asset', category: 'capital_markets' },
+      },
+      {
+        actionId: 'asset_empire_appraise',
+        domain: 'capital_markets',
+        label: 'Appraise Asset Deed',
+        description: 'Run deterministic condition-and-macro appraisal across replacement cost and appraised market value.',
+        dependencyNodeId: 'asset_empire.holdings_and_titles',
+        requiresCompliance: false,
+        mutatesFinances: false,
+        mutatesInventory: false,
+        evaluatePreconditions: () => ({ checks: [] }),
+        execute: ({ state, payload, idempotencyKey, timestamp }) => {
+          const res = appraiseAssetEmpireDeed(state, {
+            idempotencyKey,
+            assetId: String(payload.assetId ?? ''),
+            timestamp,
+          });
+          return { ok: res.ok, nextState: res.ok ? res.state : state, result: res.data, code: res.code, message: res.message };
+        },
+        validatePostconditions: (_before, after) => validateAssetEmpirePostconditions(after),
+        uiReadiness: { title: 'Appraise Asset Deed', category: 'capital_markets' },
+      },
+      {
+        actionId: 'asset_empire_maintain',
+        domain: 'capital_markets',
+        label: 'Maintain Asset Deed',
+        description: 'Restore asset condition to 100% by settling verified whole-USD maintenance expenditure.',
+        dependencyNodeId: 'asset_empire.holdings_and_titles',
+        requiresCompliance: false,
+        mutatesFinances: true,
+        mutatesInventory: false,
+        evaluatePreconditions: () => ({ checks: [] }),
+        execute: ({ state, payload, idempotencyKey, timestamp }) => {
+          const res = maintainAssetEmpireDeed(state, {
+            idempotencyKey,
+            assetId: String(payload.assetId ?? ''),
+            timestamp,
+          });
+          return { ok: res.ok, nextState: res.ok ? res.state : state, result: res.data, code: res.code, message: res.message };
+        },
+        validatePostconditions: (_before, after) => validateAssetEmpirePostconditions(after),
+        uiReadiness: { title: 'Maintain Asset Deed', category: 'capital_markets' },
+      },
+      {
+        actionId: 'asset_empire_register_contract',
+        domain: 'capital_markets',
+        label: 'Execute Income Contract',
+        description: 'Attach a lease, rental, operating, or royalty agreement settling pro-rata into the owner custody ledger.',
+        dependencyNodeId: 'asset_empire.holdings_and_titles',
+        requiresCompliance: false,
+        mutatesFinances: false,
+        mutatesInventory: false,
+        evaluatePreconditions: () => ({ checks: [] }),
+        execute: ({ state, payload, idempotencyKey, timestamp }) => {
+          const res = registerAssetEmpireContract(state, {
+            idempotencyKey,
+            assetId: String(payload.assetId ?? ''),
+            kind: payload.kind ? (String(payload.kind) as AssetContractKind) : undefined,
+            monthlyRateUsd: payload.monthlyRateUsd !== undefined ? Number(payload.monthlyRateUsd) : undefined,
+            timestamp,
+          });
+          return { ok: res.ok, nextState: res.ok ? res.state : state, result: res.data, code: res.code, message: res.message };
+        },
+        validatePostconditions: (_before, after) => validateAssetEmpirePostconditions(after),
+        uiReadiness: { title: 'Execute Income Contract', category: 'capital_markets' },
+      },
+      {
+        actionId: 'asset_empire_terminate_contract',
+        domain: 'capital_markets',
+        label: 'Terminate Income Contract',
+        description: 'Terminate an active lease, rental, operating, or royalty contract on an asset deed.',
+        dependencyNodeId: 'asset_empire.holdings_and_titles',
+        requiresCompliance: false,
+        mutatesFinances: false,
+        mutatesInventory: false,
+        evaluatePreconditions: () => ({ checks: [] }),
+        execute: ({ state, payload, idempotencyKey, timestamp }) => {
+          const res = terminateAssetEmpireContract(state, {
+            idempotencyKey,
+            contractId: String(payload.contractId ?? ''),
+            timestamp,
+          });
+          return { ok: res.ok, nextState: res.ok ? res.state : state, result: res.data, code: res.code, message: res.message };
+        },
+        validatePostconditions: (_before, after) => validateAssetEmpirePostconditions(after),
+        uiReadiness: { title: 'Terminate Income Contract', category: 'capital_markets' },
+      },
+      {
+        actionId: 'asset_empire_create_listing',
+        domain: 'capital_markets',
+        label: 'List Asset on Marketplace',
+        description: 'Offer an unencumbered idle asset deed for secondary custody transfer on the Private Salon.',
+        dependencyNodeId: 'asset_empire.holdings_and_titles',
+        requiresCompliance: false,
+        mutatesFinances: false,
+        mutatesInventory: false,
+        evaluatePreconditions: () => ({ checks: [] }),
+        execute: ({ state, payload, idempotencyKey, timestamp }) => {
+          const res = createAssetMarketplaceListing(state, {
+            idempotencyKey,
+            assetId: String(payload.assetId ?? ''),
+            askingPriceUsd: Number(payload.askingPriceUsd ?? 0),
+            timestamp,
+          });
+          return { ok: res.ok, nextState: res.ok ? res.state : state, result: res.data, code: res.code, message: res.message };
+        },
+        validatePostconditions: (_before, after) => validateAssetEmpirePostconditions(after),
+        uiReadiness: { title: 'List Asset on Marketplace', category: 'capital_markets' },
+      },
+      {
+        actionId: 'asset_empire_cancel_listing',
+        domain: 'capital_markets',
+        label: 'Withdraw Asset Listing',
+        description: 'Withdraw an active secondary marketplace listing and restore deed service status.',
+        dependencyNodeId: 'asset_empire.holdings_and_titles',
+        requiresCompliance: false,
+        mutatesFinances: false,
+        mutatesInventory: false,
+        evaluatePreconditions: () => ({ checks: [] }),
+        execute: ({ state, payload, idempotencyKey, timestamp }) => {
+          const res = cancelAssetMarketplaceListing(state, {
+            idempotencyKey,
+            listingId: String(payload.listingId ?? ''),
+            timestamp,
+          });
+          return { ok: res.ok, nextState: res.ok ? res.state : state, result: res.data, code: res.code, message: res.message };
+        },
+        validatePostconditions: (_before, after) => validateAssetEmpirePostconditions(after),
+        uiReadiness: { title: 'Withdraw Asset Listing', category: 'capital_markets' },
+      },
+      {
+        actionId: 'asset_empire_register_title',
+        domain: 'capital_markets',
+        label: 'Record Title Interest or Encumbrance',
+        description: 'Update recorded title interest classification (full, fractional, beneficial, lease) or encumbrance amount.',
+        dependencyNodeId: 'asset_empire.holdings_and_titles',
+        requiresCompliance: false,
+        mutatesFinances: false,
+        mutatesInventory: false,
+        evaluatePreconditions: () => ({ checks: [] }),
+        execute: ({ state, payload, idempotencyKey, timestamp }) => {
+          const res = registerAssetTitleInterest(state, {
+            idempotencyKey,
+            assetId: String(payload.assetId ?? ''),
+            interestKind: (String(payload.interestKind ?? 'FULL_OWNERSHIP') as AssetOwnershipInterestKind),
+            interestPercent:
+              payload.interestPercent === null || payload.interestPercent === undefined
+                ? null
+                : Number(payload.interestPercent),
+            encumbranceUsd: payload.encumbranceUsd !== undefined ? Number(payload.encumbranceUsd) : undefined,
+            counterpartyId: payload.counterpartyId ? String(payload.counterpartyId) : undefined,
+            timestamp,
+          });
+          return { ok: res.ok, nextState: res.ok ? res.state : state, result: res.data, code: res.code, message: res.message };
+        },
+        validatePostconditions: (_before, after) => validateAssetEmpirePostconditions(after),
+        uiReadiness: { title: 'Record Title Interest or Encumbrance', category: 'capital_markets' },
+      },
+      {
+        actionId: 'asset_empire_dispose',
+        domain: 'capital_markets',
+        label: 'Liquidate / Dispose Asset',
+        description: 'Derecognize an asset deed and post balanced liquidation proceeds minus secured encumbrances.',
+        dependencyNodeId: 'asset_empire.holdings_and_titles',
+        requiresCompliance: false,
+        mutatesFinances: true,
+        mutatesInventory: false,
+        evaluatePreconditions: () => ({ checks: [] }),
+        execute: ({ state, payload, idempotencyKey, timestamp }) => {
+          const res = disposeAssetEmpireDeed(state, {
+            idempotencyKey,
+            assetId: String(payload.assetId ?? ''),
+            timestamp,
+          });
+          return { ok: res.ok, nextState: res.ok ? res.state : state, result: res.data, code: res.code, message: res.message };
+        },
+        validatePostconditions: (_before, after) => validateAssetEmpirePostconditions(after),
+        uiReadiness: { title: 'Liquidate / Dispose Asset', category: 'capital_markets' },
       },
     ],
   },

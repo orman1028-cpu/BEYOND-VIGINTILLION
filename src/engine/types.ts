@@ -14,6 +14,7 @@ import type { WorkforcePolicyState } from './workforcePolicy/policyTypes';
 import type { CorporateCalendarState } from './calendar/types';
 import type { UniversalInventoryState } from './inventory/types';
 import type { ReserveManagementState } from './reserve/types';
+import type { AssetEmpireDomainState } from '../assetEmpire/types';
 
 export type SectorId =
   | 'food'
@@ -2948,6 +2949,8 @@ export interface GameState {
   universalInventory?: UniversalInventoryState;
   /** Beyond Reserve Management System (BRMS): physical, financial & energy reserves, policies, releases, AI & snapshots. */
   reserveSystem?: ReserveManagementState;
+  /** Reconciled Asset Empire deeds, ownership titles, contracts, secondary listings & appraisals. */
+  assetEmpire?: AssetEmpireDomainState;
   lastSavedTimestamp: number;
   highestTimestampSeen: number;
   createdAt: number;
@@ -3050,6 +3053,8 @@ export interface SerializedGameState {
   universalInventory?: UniversalInventoryState;
   /** Optional persisted Beyond Reserve Management System state. */
   reserveSystem?: ReserveManagementState;
+  /** Optional persisted Asset Empire deeds, titles, contracts, listings & snapshots. */
+  assetEmpire?: AssetEmpireDomainState;
   lastSavedTimestamp: number;
   highestTimestampSeen: number;
   createdAt: number;

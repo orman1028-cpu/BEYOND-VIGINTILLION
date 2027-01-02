@@ -10,6 +10,7 @@ import {
   ASSET_EMPIRE_LEADERBOARD_CATEGORIES,
   ASSET_EMPIRE_LEADERBOARD_PERIODS,
   ASSET_EMPIRE_SCORING_INDICATORS,
+  buildVerifiedAssetEmpireLeaderboardFeed,
   computeEconomicOwnershipFraction,
   deduplicateVerifiedAssetContributions,
   projectAssetEmpireLeaderboardView,
@@ -257,3 +258,81 @@ test('personal and corporate rankings stay isolated, employee excluded from corp
   assert.equal(weeklyView.status, 'AWAITING_VERIFIED_FEED');
   assert.equal(weeklyView.standings.length, 0);
 });
+
+test('buildVerifiedAssetEmpireLeaderboardFeed preserves fractional deed equity without double-halving and isolates scopes', () => {
+  const base = createInitialState(1_800_000_000_000);
+  const stateWithDeeds = {
+    ...base,
+    businesses: {
+      ...base.businesses,
+      'street-cafe': { ...base.businesses['street-cafe'], owned: 1 },
+    },
+    assetEmpire: {
+      version: 1,
+      nextSequence: 3,
+      deeds: {
+        'deed-pers-frac': {
+          globalAssetId: 'deed-pers-frac',
+          catalogId: 'auto-executive-sedan',
+          title: 'Executive Obsidian Sedan (50%)',
+          wing: 'automotive-mobility' as const,
+          ownerScope: 'PERSONAL' as const,
+          ownerId: 'player:personal',
+          ownerLabel: 'Alex',
+          currency: 'USD' as const,
+          sourceSystem: 'ASSET_EMPIRE_BACKEND' as const,
+          sourceTransactionId: 'tx-1',
+          acquisitionCostUsd: 9_000,
+          accumulatedDepreciationUsd: 0,
+          bookValueUsd: 9_000,
+          replacementCostUsd: 9_000,
+          appraisedMarketValueUsd: 9_000,
+          valuationConfidence: 'INDEPENDENTLY_APPRAISED' as const,
+          lastAppraisedAt: 1_800_000_000_000,
+          usefulLifeDays: 2_190,
+          lastDepreciatedDay: 1,
+          conditionPct: 100,
+          lifecycleStatus: 'IN_SERVICE' as const,
+          acquiredAt: 1_800_000_000_000,
+          maintenanceCostUsd: 250,
+          defaultMonthlyContractUsd: 225,
+          defaultContractKind: 'RENTAL' as const,
+          counterpartyName: 'Fleet Pool',
+          encumbranceUsd: 1_000,
+          ownershipTitle: {
+            titleId: 't1',
+            assetId: 'deed-pers-frac',
+            registeredOwnerId: 'player:personal',
+            registeredOwnerType: 'PERSON' as const,
+            interestKind: 'FRACTIONAL_OWNERSHIP' as const,
+            interestPercent: 50,
+            effectiveFrom: '2027-01-01T00:00:00.000Z',
+            effectiveTo: null,
+            evidenceReference: 'tx-1',
+            verificationStatus: 'VERIFIED' as const,
+          },
+        },
+      },
+      contracts: {},
+      listings: {},
+      transactions: [],
+      snapshots: [],
+      lastProcessedDay: 1,
+      processedIdempotencyKeys: {},
+    },
+  };
+
+  const feed = buildVerifiedAssetEmpireLeaderboardFeed(stateWithDeeds);
+  assert.ok(feed);
+  const personalProj = projectAssetEmpireLeaderboardView({
+    state: stateWithDeeds,
+    feed,
+    category: 'global-asset-owners',
+    period: 'all-time',
+    entityScope: 'PERSONAL',
+  });
+  assert.equal(personalProj.status, 'LIVE_VERIFIED');
+  assert.equal(personalProj.myPosition?.totalAssetValueUsd, 9_000);
+  assert.equal(personalProj.myPosition?.netAssetEquityUsd, 8_000);
+});
+

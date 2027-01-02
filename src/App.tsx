@@ -285,6 +285,7 @@ import type {
 } from './engine/workforcePayroll';
 import type { WorkforceEnterpriseHandlers } from './components/WorkforceEnterprisePanels';
 import type { InventoryActionDispatcher } from './components/InventoryView';
+import type { AssetEmpireActionDispatcher } from './components/AssetEmpireView';
 import type { ActionResult, CreateWorkforceLeaveRequestInput, IssueInternationalInvoiceActionInput, SettleInternationalInvoiceActionInput } from './engine/gameEngine';
 import type { BigNum } from './engine/bigNum';
 import type { JurisdictionId } from './engine/regulatory/types';
@@ -2530,6 +2531,65 @@ export default function App({ initialLoadOverride }: AppProps) {
           'Capitalize fixed asset',
           (prev) => executeCausalActionAsResult(prev, 'inventory_capitalize_fixed_asset', input),
           'upgrade'
+        ),
+    }),
+    [requestTransaction]
+  );
+
+  const assetEmpireActions = useMemo<AssetEmpireActionDispatcher>(
+    () => ({
+      onAcquire: (input) =>
+        requestTransaction(
+          input.listingId ? 'Acquire secondary asset deed' : 'Acquire institutional asset deed',
+          (prev) => executeCausalActionAsResult(prev, 'asset_empire_acquire', input),
+          'purchase'
+        ),
+      onReconcileLegacy: (input) =>
+        requestTransaction(
+          'Reconcile legacy asset into verified deed',
+          (prev) => executeCausalActionAsResult(prev, 'asset_empire_reconcile_legacy', input)
+        ),
+      onAppraise: (assetId) =>
+        requestTransaction(
+          'Run formal asset appraisal',
+          (prev) => executeCausalActionAsResult(prev, 'asset_empire_appraise', { assetId })
+        ),
+      onMaintain: (assetId) =>
+        requestTransaction(
+          'Settle asset maintenance restoration',
+          (prev) => executeCausalActionAsResult(prev, 'asset_empire_maintain', { assetId }),
+          'upgrade'
+        ),
+      onRegisterContract: (input) =>
+        requestTransaction(
+          'Execute asset income contract',
+          (prev) => executeCausalActionAsResult(prev, 'asset_empire_register_contract', input)
+        ),
+      onTerminateContract: (contractId) =>
+        requestTransaction(
+          'Terminate asset income contract',
+          (prev) => executeCausalActionAsResult(prev, 'asset_empire_terminate_contract', { contractId })
+        ),
+      onCreateListing: (input) =>
+        requestTransaction(
+          'List asset deed on secondary salon',
+          (prev) => executeCausalActionAsResult(prev, 'asset_empire_create_listing', input)
+        ),
+      onCancelListing: (listingId) =>
+        requestTransaction(
+          'Withdraw secondary marketplace listing',
+          (prev) => executeCausalActionAsResult(prev, 'asset_empire_cancel_listing', { listingId })
+        ),
+      onRegisterTitle: (input) =>
+        requestTransaction(
+          'Record asset title interest or encumbrance',
+          (prev) => executeCausalActionAsResult(prev, 'asset_empire_register_title', input)
+        ),
+      onDispose: (assetId) =>
+        requestTransaction(
+          'Liquidate and dispose asset deed',
+          (prev) => executeCausalActionAsResult(prev, 'asset_empire_dispose', { assetId }),
+          'purchase'
         ),
     }),
     [requestTransaction]
@@ -6133,6 +6193,7 @@ export default function App({ initialLoadOverride }: AppProps) {
             state={state}
             activePage={assetEmpirePage}
             onSelectPage={setAssetEmpirePage}
+            actions={assetEmpireActions}
             onOpenCanonicalLeaderboard={() => {
               handleNavigateTab('leaderboard');
               setLeaderboardSection('asset-empire');

@@ -13,6 +13,7 @@ import {
   resetParallelOperationsForAscension,
 } from './parallelOperations';
 import { createInitialBankingState } from './finance/banking';
+import { advanceAssetEmpireTick, createInitialAssetEmpireState } from '../assetEmpire/engine';
 import { createInitialInterbankState } from './finance/interbank';
 import { createInitialWalletPaymentsState } from './finance/walletPayments';
 import {
@@ -389,6 +390,7 @@ export function createInitialState(now: number = Date.now()): GameState {
     notificationHistory: [],
     universalInventory: createInitialUniversalInventoryState(now),
     reserveSystem: createInitialReserveManagementState(now),
+    assetEmpire: createInitialAssetEmpireState(now),
     causalEngine: createInitialCausalWorldSimulationState(),
     lastSavedTimestamp: now,
     highestTimestampSeen: now,
@@ -1169,7 +1171,12 @@ export function advanceTick(state: GameState, rawDtSeconds: number): GameState {
       financialTimestamp
     ),
   };
-  const synced = syncMilestonesAndAchievements(withBrmsTick).state;
+  const withAssetEmpire = advanceAssetEmpireTick(
+    withBrmsTick,
+    baseState.worldTime.elapsedSeconds,
+    withBrmsTick.worldTime.elapsedSeconds
+  );
+  const synced = syncMilestonesAndAchievements(withAssetEmpire).state;
   return advanceCausalWorldSimulation(state, synced, causalRegistry);
 }
 
@@ -2782,7 +2789,12 @@ export function claimOfflineProgress(
     lastSavedTimestamp: now,
     highestTimestampSeen: Math.max(state.highestTimestampSeen, now),
   };
-  return syncMilestonesAndAchievements(next).state;
+  const withAssetEmpire = advanceAssetEmpireTick(
+    next,
+    state.worldTime.elapsedSeconds,
+    next.worldTime.elapsedSeconds
+  );
+  return syncMilestonesAndAchievements(withAssetEmpire).state;
 }
 
 export function applySimulatedDurationReport(
@@ -2846,7 +2858,12 @@ export function applySimulatedDurationReport(
     personalFinance: expiry.personalFinance,
     digitalBanking: cardExpiry.state,
   };
-  return syncMilestonesAndAchievements(next).state;
+  const withAssetEmpire = advanceAssetEmpireTick(
+    next,
+    state.worldTime.elapsedSeconds,
+    next.worldTime.elapsedSeconds
+  );
+  return syncMilestonesAndAchievements(withAssetEmpire).state;
 }
 
 export function runChronoAction(

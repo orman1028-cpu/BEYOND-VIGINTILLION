@@ -13,7 +13,7 @@ import { fromNumber, gte, subFloorZero } from '../bigNum';
 import { checkParentEntityCompliance } from '../causal/compliance';
 import { getPersonalAccountAvailableBalance, postPersonalDebit } from '../finance/core';
 import { resolvePrimaryReceivingAccountCode } from '../finance/banking';
-import { postSimpleJournal } from '../regulatory/accounting';
+import { postCapitalInvestmentJournal, postSimpleJournal } from '../regulatory/accounting';
 import type { GameState } from '../types';
 import { convertUnitQuantity, getUniversalItemDef } from './catalogue';
 import {
@@ -22,6 +22,23 @@ import {
   registerFixedAsset,
 } from './inventoryEngine';
 import type { FixedAssetRecord, InventoryLot, UnitOfMeasure } from './types';
+
+function resolveCorporateAssetClassForItem(itemId: string): string {
+  switch (itemId) {
+    case 'delivery_van':
+      return 'automotive_mobility:delivery_van';
+    case 'commercial_kitchen_oven':
+      return 'industrial_assets:commercial_kitchen_oven';
+    case 'industrial_lathe':
+      return 'industrial_assets:industrial_lathe';
+    case 'tower_crane':
+      return 'industrial_assets:tower_crane';
+    case 'refrigerated_cold_unit':
+      return 'industrial_assets:refrigerated_cold_unit';
+    default:
+      return `industrial_assets:${itemId}`;
+  }
+}
 
 export type InventoryFundingSource = 'CORPORATE' | 'PERSONAL';
 
@@ -334,13 +351,13 @@ export function capitalizeFixedAssetWithSettlement(
     }
     const debit = postPersonalDebit(state.personalFinance, {
       idempotencyKey: `inv-cap:${params.idempotencyKey}`,
-      sourceType: 'shop-purchase',
+      sourceType: 'personal-asset-purchase',
       sourceReference: params.idempotencyKey,
       amount: amountBN,
       postedAt,
       description: `Fixed asset capitalization: ${def.name}`,
       personalAccountCode: personalAccountCode!,
-      counterAccountCode: 'EXPENSE.PERSONAL_SHOP_PURCHASES',
+      counterAccountCode: 'ASSET.PERSONAL_FIXED_ASSETS',
     });
     if (!debit.ok) {
       return {
@@ -391,16 +408,19 @@ export function capitalizeFixedAssetWithSettlement(
       state,
     };
   }
-  const journal = postSimpleJournal(state.corporateRegistry, {
-    transactionId: `inv-cap:${params.idempotencyKey}:${state.corporateRegistry.nextJournalSequence}`,
+  const txAssetRef = cap.data?.assetId ?? params.itemId;
+  const journal = postCapitalInvestmentJournal(state.corporateRegistry, {
+    transactionId: `inv-cap:${txAssetRef}:${state.corporateRegistry.nextJournalSequence}`,
     entityId: entity.id,
     description: `Fixed asset capitalization — ${def.name}`,
     postedAt,
-    sourceType: 'capital_investment',
-    debitAccount: 'ASSET.EQUIPMENT',
-    creditAccount: 'ASSET.CASH',
-    amount: amountBN,
     currency: entity.functionalCurrency,
+    amount: amountBN,
+    investmentType: 'REPLACEMENT',
+    costCategory: 'EQUIPMENT',
+    assetClass: resolveCorporateAssetClassForItem(def.itemId),
+    acquiredAtPeriod: new Date(postedAt).toISOString().slice(0, 10),
+    assetAccountCode: 'ASSET.EQUIPMENT',
   });
   if (!journal.ok) {
     return {
