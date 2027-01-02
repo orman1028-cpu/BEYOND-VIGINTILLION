@@ -4,7 +4,7 @@ import { fromNumber, gte, ZERO } from './bigNum';
 import { getPersonalFundsBalance, getPersonalAccountBalance, PERSONAL_FUNDS_ACCOUNT, postPersonalCredit } from './finance/core';
 import { openBankAccount, getBankAccountBalance, reconcileBanking } from './finance/banking';
 import {
-  acceptTxtEmployment,
+  acceptTxtEmployment as acceptTxtEmploymentWithoutBank,
   cancelTxtOvertime,
   claimTxtDailyMission,
   clockInTxtShift,
@@ -22,6 +22,23 @@ import {
 import { createInitialState, resignAndBuyFirstRestaurant } from './gameEngine';
 import { advanceWorldTime } from './worldTime';
 import { serializeState, deserializeAndMigrateState } from './saveManager';
+
+function acceptTxtEmployment(state: ReturnType<typeof createInitialState>) {
+  const accepted = acceptTxtEmploymentWithoutBank(state);
+  if (!accepted.ok) return accepted;
+  const opened = openBankAccount(accepted.state.personalFinance, accepted.state.banking!, {
+    idempotencyKey: 'career-test-first-bank-account',
+    institutionId: 'bca',
+    productId: 'bca.basic-savings',
+    postedAt: accepted.state.createdAt + 1_000,
+    consentAccepted: true,
+  });
+  assert.equal(opened.ok, true, opened.message);
+  return {
+    ...accepted,
+    state: { ...accepted.state, personalFinance: opened.personalFinance, banking: opened.banking },
+  };
+}
 
 function withElapsed(state: ReturnType<typeof createInitialState>, seconds: number) {
   return { ...state, worldTime: advanceWorldTime(state.worldTime, seconds) };
@@ -195,17 +212,27 @@ test('a shift crossing midnight cannot be followed by another shift on its settl
 test('TXT savings are transferred as contributed capital in the atomic first Restaurant acquisition', () => {
   const initial = createInitialState(Date.UTC(2026, 0, 1, 8, 0, 0));
   const price = getTxtRestaurantReferencePrice();
-  const funding = postPersonalCredit(initial.personalFinance, {
+  const opened = openBankAccount(initial.personalFinance, initial.banking!, {
+    idempotencyKey: 'career-test-first-bank-capital',
+    institutionId: 'bca',
+    productId: 'bca.basic-savings',
+    postedAt: initial.createdAt + 500,
+    consentAccepted: true,
+  });
+  assert.equal(opened.ok, true, opened.message);
+  const funding = postPersonalCredit(opened.personalFinance, {
     idempotencyKey: 'test:txt-founder-capital-funding',
     sourceType: 'txt-payroll',
     sourceReference: 'test:txt-founder-capital-funding',
+    personalAccountCode: opened.account!.ledgerAccountCode,
     amount: price,
-    postedAt: initial.createdAt,
+    postedAt: initial.createdAt + 1_000,
     description: 'Test fixture funding for founder capital',
   });
   assert.equal(funding.ok, true, funding.message);
   const active = {
     ...initial,
+    banking: opened.banking,
     personalFinance: funding.state,
     career: {
       ...initial.career!,
@@ -406,6 +433,7 @@ test('OFFER_PENDING recommends accept-offer and ledger-synced savings drive tran
     idempotencyKey: 'test:out-of-band-personal-credit',
     sourceType: 'txt-payroll',
     sourceReference: 'test:out-of-band-personal-credit',
+    personalAccountCode: accepted.banking!.accounts.find((item) => item.id === accepted.banking!.primaryReceivingAccountId)!.ledgerAccountCode,
     amount: price,
     postedAt: accepted.createdAt,
     description: 'Out-of-band personal credit',
