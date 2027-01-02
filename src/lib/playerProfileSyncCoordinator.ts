@@ -33,6 +33,11 @@ function normalizeOwnerId(ownerUserId: string | null | undefined): string {
   return ownerUserId?.trim().toLowerCase() ?? '';
 }
 
+function isLocalProfileDirtyForOwner(profile: PlayerProfile, ownerUserId: string): boolean {
+  const profileOwnerId = normalizeOwnerId(profile.profileSyncOwnerUserId);
+  return profile.profileUpdatedOffline === true && (!profileOwnerId || profileOwnerId === ownerUserId);
+}
+
 function getErrorMessage(error: unknown): string {
   return (error instanceof Error ? error.message : 'Profile synchronization failed.').slice(0, 240);
 }
@@ -305,8 +310,7 @@ async function runProfileHydration(
   }
   const initialProfile = dependencies.getCurrentProfile();
   const localProfileOwnerId = normalizeOwnerId(initialProfile.profileSyncOwnerUserId);
-  const localDirtyBelongsToAnotherOwner = Boolean(localProfileOwnerId) && localProfileOwnerId !== ownerId;
-  if (initialProfile.profileUpdatedOffline && !localDirtyBelongsToAnotherOwner) return 'local-dirty';
+  if (isLocalProfileDirtyForOwner(initialProfile, ownerId)) return 'local-dirty';
   const queued = await dependencies.store.listProfileOutbox(ownerId);
   if (queued.some((entry) => entry.status !== 'SYNCED' && entry.status !== 'RESOLVED')) {
     return 'local-dirty';
@@ -318,9 +322,19 @@ async function runProfileHydration(
     // A previously hydrated account must not leave its private identity visible
     // when a different account has no remote profile yet. Keep engine-owned fields.
     if (localProfileOwnerId && localProfileOwnerId !== ownerId) {
+      const latestBeforeEmpty = dependencies.getCurrentProfile();
+      if (
+        normalizeOwnerId(dependencies.getActiveOwnerUserId()) !== ownerId
+      ) return 'owner-changed';
+      if (
+        isLocalProfileDirtyForOwner(latestBeforeEmpty, ownerId) ||
+        latestBeforeEmpty.profileVersion !== initialProfile.profileVersion ||
+        latestBeforeEmpty.updatedAt !== initialProfile.updatedAt ||
+        normalizeOwnerId(latestBeforeEmpty.profileSyncOwnerUserId) !== localProfileOwnerId
+      ) return 'local-dirty';
       const resetAt = Date.now();
       await dependencies.onHydrated({
-        ...initialProfile,
+        ...latestBeforeEmpty,
         displayName: 'Founder',
         biography: 'Building a career through disciplined work, continuous learning, and responsible financial decisions.',
         emblem: 'briefcase',
@@ -352,9 +366,10 @@ async function runProfileHydration(
 
   const currentProfile = dependencies.getCurrentProfile();
   if (
-    currentProfile.profileUpdatedOffline ||
+    isLocalProfileDirtyForOwner(currentProfile, ownerId) ||
     currentProfile.profileVersion !== initialProfile.profileVersion ||
-    currentProfile.updatedAt !== initialProfile.updatedAt
+    currentProfile.updatedAt !== initialProfile.updatedAt ||
+    normalizeOwnerId(currentProfile.profileSyncOwnerUserId) !== localProfileOwnerId
   ) {
     return 'local-dirty';
   }
@@ -410,9 +425,10 @@ async function runProfileHydration(
   if (normalizeOwnerId(dependencies.getActiveOwnerUserId()) !== ownerId) return 'owner-changed';
   const latestProfile = dependencies.getCurrentProfile();
   if (
-    latestProfile.profileUpdatedOffline ||
+    isLocalProfileDirtyForOwner(latestProfile, ownerId) ||
     latestProfile.profileVersion !== initialProfile.profileVersion ||
-    latestProfile.updatedAt !== initialProfile.updatedAt
+    latestProfile.updatedAt !== initialProfile.updatedAt ||
+    normalizeOwnerId(latestProfile.profileSyncOwnerUserId) !== localProfileOwnerId
   ) {
     return 'local-dirty';
   }

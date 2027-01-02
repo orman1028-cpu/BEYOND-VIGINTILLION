@@ -1189,6 +1189,43 @@ test('Cross-device avatar hydration persists owner-scoped media before applying 
   assert.equal((await store.getProfileMedia(mediaId))?.uploadStatus, 'uploaded');
 });
 
+
+test('Empty-profile hydration does not overwrite edits made while another account is loading', async () => {
+  const store = createMemoryLeaderboardBackend();
+  let currentProfile: ReturnType<typeof createInitialPlayerProfile> & { profileSyncOwnerUserId?: string | null } = {
+    ...createInitialPlayerProfile(100),
+    displayName: 'Account A',
+    profileSyncOwnerUserId: PROFILE_OWNER_A,
+  };
+  let resolveRemote: (() => void) | null = null;
+  const hydration = hydrateRemotePlayerProfile({
+    store,
+    getActiveOwnerUserId: () => PROFILE_OWNER_B,
+    getCurrentProfile: () => currentProfile,
+    hasCompanyOwnership: () => false,
+    fetchRemoteProfile: () => new Promise((resolve) => {
+      resolveRemote = () => resolve({ status: 'empty', remoteRevision: 0, profileSnapshot: null });
+    }),
+    downloadAvatar: async () => { throw new Error('not expected'); },
+    onHydrated: (nextProfile) => { currentProfile = nextProfile; },
+  }, PROFILE_OWNER_B);
+
+  await new Promise((resolve) => setImmediate(resolve));
+  currentProfile = {
+    ...currentProfile,
+    displayName: 'Account B local edit',
+    profileSyncOwnerUserId: PROFILE_OWNER_B,
+    profileVersion: (currentProfile.profileVersion ?? 1) + 1,
+    updatedAt: 200,
+    profileUpdatedOffline: true,
+  };
+  if (!resolveRemote) throw new Error('Remote resolver was not initialized.');
+  resolveRemote();
+
+  assert.equal(await hydration, 'local-dirty');
+  assert.equal(currentProfile.displayName, 'Account B local edit');
+});
+
 test('Hydration that races with a local edit leaves that edit untouched', async () => {
   const store = createMemoryLeaderboardBackend();
   let currentProfile = createInitialPlayerProfile(100);
