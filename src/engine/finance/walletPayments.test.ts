@@ -46,16 +46,7 @@ function product(institutionId: string) {
 
 function fundedWalletFixture(amount = 2_000) {
   const initial = createInitialState(NOW);
-  const income = postPersonalCredit(initial.personalFinance, {
-    idempotencyKey: 'phase5-fixture-income',
-    sourceType: 'txt-payroll',
-    sourceReference: 'phase5-fixture-income',
-    amount: fromNumber(amount),
-    postedAt: NOW,
-    description: 'Phase 5 wallet test income',
-  });
-  assert.equal(income.ok, true, income.message);
-  const opened = openBankAccount(income.state, initial.banking ?? createInitialBankingState(), {
+  const opened = openBankAccount(initial.personalFinance, initial.banking ?? createInitialBankingState(), {
     idempotencyKey: 'phase5-fixture-bank',
     institutionId: 'bca',
     productId: product('bca').id,
@@ -64,10 +55,20 @@ function fundedWalletFixture(amount = 2_000) {
   });
   assert.equal(opened.ok, true, opened.message);
   assert.ok(opened.account);
+  const income = postPersonalCredit(opened.personalFinance, {
+    idempotencyKey: 'phase5-fixture-income',
+    sourceType: 'txt-payroll',
+    sourceReference: 'phase5-fixture-income',
+    personalAccountCode: opened.account!.ledgerAccountCode,
+    amount: fromNumber(amount),
+    postedAt: NOW + 2,
+    description: 'Phase 5 wallet test income',
+  });
+  assert.equal(income.ok, true, income.message);
   const walletPayments = createInitialWalletPaymentsState(NOW);
   const fixture = {
     ...initial,
-    personalFinance: opened.personalFinance,
+    personalFinance: income.state,
     banking: opened.banking,
     walletPayments,
     bankAccount: opened.account!,
