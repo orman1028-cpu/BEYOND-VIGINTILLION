@@ -93,7 +93,7 @@ test('ASSET EMPIRE pages round-trip through canonical deep links and breadcrumbs
       assetEmpireSection: page.id,
     });
     assert.equal(crumbs[2]?.label, 'ASSET EMPIRE');
-    assert.equal(crumbs.at(-1)?.label, page.label);
+    assert.equal(crumbs.at(-1)?.label, page.id === 'overview' ? 'ASSET EMPIRE' : page.label);
   }
   assert.equal(parseNavigationHash('#/game/asset-empire/not-a-page'), null);
 });

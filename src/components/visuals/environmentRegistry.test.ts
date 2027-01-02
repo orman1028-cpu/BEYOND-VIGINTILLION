@@ -51,7 +51,7 @@ test('visualAssets.ts uses literal Vite BASE_URL and every file exists on disk',
   }
 });
 
-test('environmentRegistry maps all 30 NavTab modules to valid assets with readable scrims', () => {
+test('environmentRegistry maps all 31 NavTab modules to valid assets with readable scrims', () => {
   const source = readText('src/components/visuals/environmentRegistry.ts');
   const visualAssetsSource = readText('src/components/visuals/visualAssets.ts');
   const assetKeys = new Set(

@@ -72,7 +72,7 @@ function StatusPill({ children, tone = 'neutral' }: { children: string; tone?: '
   const toneClass = tone === 'warning'
     ? 'border-[#A88932]/40 bg-[#A88932]/10 text-[#E8C875]'
     : tone === 'success'
-      ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300'
+      ? 'border-[#A88932]/40 bg-[#A88932]/10 text-[#E8C875]'
       : 'border-[var(--border-subtle)] bg-[var(--bg-inset)] text-[var(--text-secondary)]';
   return <span className={'inline-flex items-center rounded-sm border px-2 py-1 text-[10px] font-medium ' + toneClass}>{children}</span>;
 }
