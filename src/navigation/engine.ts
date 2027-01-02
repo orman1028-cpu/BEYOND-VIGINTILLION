@@ -1,5 +1,6 @@
 import type { CareerState, EconomicSummary, GameState, NavTab, ResearchBranchId, SectorId } from '../engine/types';
 import type { ProfileRouteSection } from './routes';
+import { getAssetEmpirePageLabel, type AssetEmpirePageId } from '../assetEmpire/types';
 import { getNavigationGroup, getNavigationItem, getPlayerNavigationItems } from './registry';
 
 export interface NavigationContext {
@@ -25,6 +26,7 @@ export interface BreadcrumbRoute {
   profileSection?: ProfileRouteSection;
   hasCompany?: boolean;
   career?: Pick<CareerState, 'status' | 'level'> | null;
+  assetEmpireSection?: AssetEmpirePageId;
 }
 
 export function getQuickAccessItems(context: NavigationContext, count = 4) {
@@ -84,6 +86,10 @@ export function getBreadcrumbItems(route: BreadcrumbRoute): BreadcrumbItem[] {
     if (child) {
       crumbs.push({ id: 'research-' + child.id, label: child.label, tab: 'research', researchBranchId: route.researchBranchId, kind: 'child' });
     }
+  }
+
+  if (route.tab === 'asset-empire' && route.assetEmpireSection && route.assetEmpireSection !== 'overview') {
+    crumbs.push({ id: 'asset-empire-' + route.assetEmpireSection, label: getAssetEmpirePageLabel(route.assetEmpireSection), tab: 'asset-empire', kind: 'child' });
   }
 
   if (route.tab === 'profile' && route.profileSection && route.profileSection !== 'overview') {

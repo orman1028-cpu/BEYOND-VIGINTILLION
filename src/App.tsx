@@ -220,6 +220,7 @@ import {
 import { WidgetErrorBoundary } from './components/AppErrorBoundary';
 import { HudCommandDock, TacticalCommandHub } from './components/HudCommandDock';
 import { getPlayerNavigationItems } from './navigation/registry';
+import type { AssetEmpirePageId } from './assetEmpire/types';
 import { getBreadcrumbItems } from './navigation/engine';
 import {
   createNavigationHash,
@@ -365,6 +366,7 @@ const IndustriesView = lazy(async () => ({ default: (await import('./components/
 const OfflineReportModal = lazy(async () => ({ default: (await import('./components/OfflineReportModal')).OfflineReportModal }));
 const OperationsView = lazy(async () => ({ default: (await import('./components/OperationsView')).OperationsView }));
 const InventoryView = lazy(async () => ({ default: (await import('./components/InventoryView')).InventoryView }));
+const AssetEmpireView = lazy(async () => ({ default: (await import('./components/AssetEmpireView')).AssetEmpireView }));
 const WorkforceManagementView = lazy(async () => ({ default: (await import('./components/WorkforceManagementView')).WorkforceManagementView }));
 const FreelanceMarketplaceView = lazy(async () => ({ default: (await import('./components/FreelanceMarketplaceView')).FreelanceMarketplaceView }));
 const CreatorEconomyView = lazy(async () => ({ default: (await import('./components/CreatorEconomyView')).CreatorEconomyView }));
@@ -548,6 +550,9 @@ export default function App({ initialLoadOverride }: AppProps) {
   );
   const [profileSection, setProfileSection] = useState<ProfileRouteSection>(
     accessibleInitialRoute?.profileSection ?? 'overview'
+  );
+  const [assetEmpirePage, setAssetEmpirePage] = useState<AssetEmpirePageId>(
+    accessibleInitialRoute?.assetEmpireSection ?? 'overview'
   );
   const [careerTabRequest, setCareerTabRequest] = useState<{
     tab: 'floor' | 'contract' | 'leave-overtime' | 'business-income' | 'exit';
@@ -869,6 +874,7 @@ export default function App({ initialLoadOverride }: AppProps) {
     if (tab === 'organization') setOrganizationSection('overview');
     if (tab === 'profile') setProfileSection('overview');
     if (tab === 'workforce') setWorkforceSection('overview');
+    if (tab === 'asset-empire') setAssetEmpirePage('overview');
   }, [hasCompanyOwnership]);
 
   useEffect(() => {
@@ -1156,6 +1162,7 @@ export default function App({ initialLoadOverride }: AppProps) {
       profileSection: activeTab === 'profile' ? profileSection : undefined,
       infrastructureSection: activeTab === 'infrastructure' && infrastructureSection ? infrastructureSection : undefined,
       workforceSection: activeTab === 'workforce' ? workforceSection : undefined,
+      assetEmpireSection: activeTab === 'asset-empire' ? assetEmpirePage : undefined,
       giftId: activeTab === 'gifts' && focusedGiftId ? focusedGiftId : undefined,
       messageId: activeTab === 'inbox' && focusedMessageId ? focusedMessageId : undefined,
       npcId: activeTab === 'npc-contacts' && focusedNpcId ? focusedNpcId : undefined,
@@ -1176,6 +1183,7 @@ export default function App({ initialLoadOverride }: AppProps) {
     profileSection,
     infrastructureSection,
     workforceSection,
+    assetEmpirePage,
     empireSectorRouteActive,
     researchBranchRouteActive,
     empireFocusBusinessRequest?.businessId,
@@ -1236,6 +1244,7 @@ export default function App({ initialLoadOverride }: AppProps) {
       if (accessibleRoute.tab === 'profile') setProfileSection(accessibleRoute.profileSection ?? 'overview');
       if (accessibleRoute.tab === 'infrastructure') setInfrastructureSection(accessibleRoute.infrastructureSection ?? null);
       if (accessibleRoute.tab === 'workforce') setWorkforceSection(accessibleRoute.workforceSection ?? 'overview');
+      if (accessibleRoute.tab === 'asset-empire') setAssetEmpirePage(accessibleRoute.assetEmpireSection ?? 'overview');
       setOperationsFocusSectionRequest(null);
     };
     window.addEventListener('popstate', restoreRouteFromLocation);
@@ -5395,6 +5404,7 @@ export default function App({ initialLoadOverride }: AppProps) {
     sectorId: activeTab === 'empire' && empireSectorRouteActive ? empireSector : undefined,
     researchBranchId: activeTab === 'research' && researchBranchRouteActive ? activeResearchBranch : undefined,
     profileSection: activeTab === 'profile' ? profileSection : undefined,
+    assetEmpireSection: activeTab === 'asset-empire' ? assetEmpirePage : undefined,
     hasCompany: hasCompanyOwnership,
     career: state.career,
   });
@@ -5984,6 +5994,13 @@ export default function App({ initialLoadOverride }: AppProps) {
             economy={economy}
             actions={inventoryActions}
             onNavigate={handleNavigateTab}
+          />
+        )}
+        {activeTab === 'asset-empire' && (
+          <AssetEmpireView
+            state={state}
+            activePage={assetEmpirePage}
+            onSelectPage={setAssetEmpirePage}
           />
         )}
         {activeTab === 'workforce' && hasCompanyOwnership && (
