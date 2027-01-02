@@ -153,7 +153,7 @@ export function createNavigationHash(route: NavigationRoute): string {
     segments.push(route.npcId);
   }
 
-  if (route.tab === 'asset-empire' && isAssetEmpirePageId(route.assetEmpireSection ?? 'overview') && route.assetEmpireSection !== 'overview') {
+  if (route.tab === 'asset-empire' && route.assetEmpireSection && isAssetEmpirePageId(route.assetEmpireSection) && route.assetEmpireSection !== 'overview') {
     segments.push(route.assetEmpireSection);
   }
 
@@ -239,7 +239,7 @@ export function parseNavigationHash(hash: string): NavigationRoute | null {
 
   if (item.id === 'asset-empire' && segments.length === 3) {
     const pageId = segments[2];
-    if (!isAssetEmpirePageId(pageId)) return null;
+    if (!pageId || !isAssetEmpirePageId(pageId)) return null;
     return pageId === 'overview'
       ? { tab: 'asset-empire' }
       : { tab: 'asset-empire', assetEmpireSection: pageId };
