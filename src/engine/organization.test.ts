@@ -14,6 +14,9 @@ import {
   generateCandidatesForRole,
   getExecutiveKpi,
   getAvailablePlayerTitles,
+  getPlayerCareerProfilePresentation,
+  getPlayerSystemVerifiedTitle,
+  hasPlayerCompanyOwnership,
   getOrganizationRole,
   getRoleEligibility,
   getOrganizationRoles,
@@ -46,7 +49,7 @@ test('new saves initialize a stable player identity and an empty governed organi
   const organization = createInitialOrganizationState();
 
   assert.equal(profile.displayName, 'Founder');
-  assert.equal(profile.title, 'Founder & Chairperson');
+  assert.equal(profile.title, 'Employment Offer Pending');
   assert.equal(profile.createdAt, 1234);
   assert.equal(organization.appointments.length, 0);
   assert.deepEqual(organization.successionPlans, {});
@@ -64,7 +67,7 @@ test('legacy or malformed player identity is normalized without trusting invalid
   }, 5000);
 
   assert.equal(profile.displayName, 'Sovereign Founder');
-  assert.equal(profile.title, 'Founder & Chairperson');
+  assert.equal(profile.title, 'Employment Offer Pending');
   assert.equal(profile.emblem, 'crown');
   assert.equal(profile.createdAt, 5000);
 });
@@ -463,11 +466,17 @@ test('candidate catalog retains a complete shortlist for every board, executive 
   assert.equal(new Set(normalized.candidatePool.map((candidate) => candidate.id)).size, roles.length * 3);
 });
 
-test('executive titles unlock from permanent progression and cannot be forged by profile edits', () => {
+test('executive titles unlock only after verified business ownership and cannot be forged by profile edits', () => {
   const initial = createInitialState(2000);
-  assert.deepEqual(getAvailablePlayerTitles(initial), ['Founder & Chairperson']);
+  assert.deepEqual(getAvailablePlayerTitles(initial), []);
+  assert.equal(initial.playerProfile?.title, 'Employment Offer Pending');
+  const owner = {
+    ...initial,
+    businesses: { ...initial.businesses, restaurant: { owned: 1, level: 1, branches: 1 } },
+  };
+  assert.deepEqual(getAvailablePlayerTitles(owner), ['Founder & Chairperson']);
 
-  const ascended = { ...initial, prestigeCount: 1 };
+  const ascended = { ...owner, prestigeCount: 1 };
   assert.ok(getAvailablePlayerTitles(ascended).includes('Sovereign Founder'));
   const profile = updatePlayerProfile(
     { ...ascended, playerProfile: createInitialPlayerProfile(2000) },
@@ -478,6 +487,46 @@ test('executive titles unlock from permanent progression and cannot be forged by
 
   const forged = updatePlayerProfile(profile, { title: 'Galactic Emperor' as never }, 4000);
   assert.equal(forged.playerProfile?.title, 'Founder & Chairperson');
+});
+
+test('non-owners cannot persist company identity or forged executive titles', () => {
+  const initial = createInitialState(1_500);
+  const attempted = updatePlayerProfile(initial, {
+    companyPublicName: 'Premature Holdings',
+    title: 'Founder & Chairperson',
+  }, 2_000);
+  assert.equal(attempted.playerProfile?.companyPublicName, '');
+  assert.equal(attempted.playerProfile?.title, 'Employment Offer Pending');
+});
+
+test('career identity presentation follows offer, active employee, resignation, and ownership phases', () => {
+  const initial = createInitialState(2_000);
+  assert.equal(getPlayerCareerProfilePresentation(initial).value, 'Employment Offer Pending');
+  assert.equal(hasPlayerCompanyOwnership(initial), false);
+  assert.equal(getPlayerSystemVerifiedTitle(initial), 'Employment Offer Pending');
+
+  const active = {
+    ...initial,
+    career: { ...initial.career!, status: 'ACTIVE' as const, level: 1 },
+  };
+  assert.equal(getPlayerCareerProfilePresentation(active).value, 'Junior Employee');
+  assert.equal(getPlayerSystemVerifiedTitle(active), 'Junior Employee');
+
+  const dualRole = {
+    ...active,
+    businesses: { ...active.businesses, restaurant: { owned: 1, level: 1, branches: 1 } },
+  };
+  assert.equal(hasPlayerCompanyOwnership(dualRole), true);
+  assert.equal(getPlayerCareerProfilePresentation(dualRole).value, 'Junior Employee');
+  assert.match(getPlayerCareerProfilePresentation(dualRole).detail, /Independent business owner/);
+  assert.equal(getPlayerSystemVerifiedTitle(dualRole), 'Founder & Chairperson');
+
+  const resignedOwner = {
+    ...dualRole,
+    career: { ...dualRole.career!, status: 'RESIGNED' as const },
+  };
+  assert.equal(getPlayerCareerProfilePresentation(resignedOwner).value, 'Former TWENTY 8 Employee');
+  assert.equal(getPlayerSystemVerifiedTitle(resignedOwner), 'Founder & Chairperson');
 });
 
 test('ascension archives executives, clears active appointments and preserves governance policy', () => {
@@ -702,13 +751,14 @@ test('player biography can be intentionally cleared and remains empty after save
   assert.equal(normalized.biography, '');
 
   const legacyProfile = normalizePlayerProfile({ displayName: 'Legacy Founder' }, initial.createdAt);
-  assert.equal(legacyProfile.biography, 'Founder and strategic owner of the Beyond Vigintillion enterprise.');
+  assert.equal(legacyProfile.biography, 'Building a career through disciplined work, continuous learning, and responsible financial decisions.');
 });
 
 test('achievement title tiers require both breadth and portfolio depth', () => {
   const base = createInitialState(5_000);
   const strategist = {
     ...base,
+    businesses: { ...base.businesses, restaurant: { owned: 1, level: 1, branches: 1 } },
     achievements: [
       'ach_first_click',
       'ach_first_business',
