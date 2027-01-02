@@ -206,6 +206,7 @@ export function PlayerIdentityEditor({
     }
 
     const synchronizeAndHydrate = async () => {
+      let didReceiveServerAck = false;
       try {
         const store = await getLeaderboardStoreBackend();
         if (store.mode !== 'indexeddb') {
@@ -475,7 +476,6 @@ export function PlayerIdentityEditor({
             uploadStatus: currentAvatarRef.uploadStatus ?? 'pending_upload',
           };
 
-    let didReceiveServerAck = false;
     try {
       const store = await getLeaderboardStoreBackend();
       if (pendingUpload) {
