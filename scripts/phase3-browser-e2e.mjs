@@ -146,27 +146,28 @@ async function assertNoHorizontalOverflow(page, label) {
 
 function buildSeedSave() {
   const initial = createInitialState(NOW);
-  const credit = postPersonalCredit(initial.personalFinance, {
-    idempotencyKey: 'phase3-browser-fixture-payroll',
-    sourceType: 'txt-payroll',
-    sourceReference: 'phase3-browser-fixture',
-    amount: fromNumber(2_500),
-    postedAt: NOW - 4_000,
-    description: 'Phase 3 browser acceptance fixture income',
-  });
-  assert.equal(credit.ok, true, credit.message);
-
-  const opened = openBankAccount(credit.state, initial.banking ?? createInitialBankingState(), {
+  const opened = openBankAccount(initial.personalFinance, initial.banking ?? createInitialBankingState(), {
     idempotencyKey: 'phase4-browser-fixture-account-bca',
     institutionId: 'bca',
     productId: 'bca.basic-savings',
-    postedAt: NOW - 3_000,
+    postedAt: NOW - 4_000,
     consentAccepted: true,
   });
   assert.equal(opened.ok, true, opened.message);
   assert.ok(opened.account);
 
-  const destination = openBankAccount(opened.personalFinance, opened.banking, {
+  const credit = postPersonalCredit(opened.personalFinance, {
+    idempotencyKey: 'phase3-browser-fixture-payroll',
+    sourceType: 'txt-payroll',
+    sourceReference: 'phase3-browser-fixture',
+    amount: fromNumber(2_500),
+    postedAt: NOW - 3_000,
+    description: 'Phase 3 browser acceptance fixture income',
+    personalAccountCode: opened.account.ledgerAccountCode,
+  });
+  assert.equal(credit.ok, true, credit.message);
+
+  const destination = openBankAccount(credit.state, opened.banking, {
     idempotencyKey: 'phase4-browser-fixture-account-bri',
     institutionId: 'bri',
     productId: 'bri.basic-savings',
