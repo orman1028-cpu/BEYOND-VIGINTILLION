@@ -99,7 +99,11 @@ export function BankingView({
   const [scene, setScene] = useState<BpeSceneId>('hub');
   const [focusedBpeId, setFocusedBpeId] = useState<BpeInstitutionId>('bv-national');
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
-  const [lobbyTabRequest, setLobbyTabRequest] = useState<{ tab: 'open' | 'passbooks' | 'statement'; nonce: number } | undefined>(undefined);
+  const [lobbyTabRequest, setLobbyTabRequest] = useState<{ tab: 'open' | 'passbooks' | 'statement'; nonce: number } | undefined>(() =>
+    (state.banking?.accounts ?? []).some((account) => account.status === 'ACTIVE')
+      ? undefined
+      : { tab: 'open', nonce: 1 }
+  );
   const mobileDrawerRef = useRef<HTMLDivElement>(null);
   const mobileDrawerCloseRef = useRef<HTMLButtonElement>(null);
 
@@ -211,6 +215,28 @@ export function BankingView({
             />
           </div>
         </ModuleBanner>
+
+        {banking.accounts.every((account) => account.status !== 'ACTIVE') && (
+          <section
+            aria-labelledby="bv-first-bank-account-title"
+            className="border border-[var(--border-gold)] bg-[linear-gradient(135deg,rgba(212,175,55,0.11),rgba(12,13,16,0.96)_58%)] px-4 py-3.5 sm:px-5"
+          >
+            <div className="flex items-start gap-3">
+              <div className="mt-0.5 rounded-full border border-[var(--border-gold)] bg-black/30 p-2 text-[var(--accent-gold)]">
+                <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+              </div>
+              <div className="min-w-0">
+                <h2 id="bv-first-bank-account-title" className="text-sm font-semibold text-[var(--accent-champagne)]">
+                  Open your first personal bank account
+                </h2>
+                <p className="mt-1 text-xs leading-relaxed text-[var(--text-secondary)]">
+                  Gift claims, personal payouts, purchases and payment services stay locked until an active account exists.
+                  Your Creator Economy platforms will initialize and publish automatically after this account is opened.
+                </p>
+              </div>
+            </div>
+          </section>
+        )}
 
         {/* Single-source Financial Core liquid wealth strip */}
         <div className="grid grid-cols-2 gap-px border border-[var(--border-subtle)] bg-white/[0.08] sm:grid-cols-5">
