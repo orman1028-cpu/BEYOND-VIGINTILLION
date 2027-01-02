@@ -115,3 +115,13 @@ Add tests for:
 ## 8. Completion evidence required
 
 Report exact files changed, exact test names/results, typecheck, build output, and a test matrix for online/offline/auth-conflict cases. Live browser verification against this configured Supabase project and a second authenticated browser/device must be recorded before claiming production end-to-end acceptance.
+
+## 9. Verification status for this branch
+
+- `npx --no-install tsc --noEmit`: passed.
+- `npm test`: passed, 845 tests.
+- `npx --no-install vite build` and `npm run verify:pwa`: passed.
+- GitHub Actions `Typecheck, Unit Tests & Build` and the GitHub Pages build/PWA job: passed on the submitted commit.
+- Local browser profile check: an anonymous profile save remained `PENDING_LOCAL` after reload; the IndexedDB database was version 4; avatar bytes remained in `profile_media`, while `profile_outbox` held only the avatar media ID and no image bytes.
+- GitHub Actions `Browser Acceptance — Banking, Responsive, Offline & Backup` still fails in the banking seed fixture because it has no active personal bank account. The same assertion failed on the pre-change PR head, before this profile integration.
+- Live authenticated Supabase writes, server ACK/retry/conflict, and cross-device hydration were not exercised: this workspace had no configured project URL/key or Supabase CLI token. These remain release gates; do not treat this handoff or the local browser check as live backend acceptance.
