@@ -143,6 +143,15 @@ forks and copies may continue to exist under the applicable platform terms.
 Making the repository private is a separate access-control decision and may
 not remove copies or forks already made.
 
+GitHub's current Terms of Service also grant GitHub and its affiliates the
+permissions described in the platform license for user content, including
+processing and uses necessary to provide, develop, and improve GitHub services
+and AI features. The current terms expressly include certain AI/ML training
+and improvement uses. Those platform permissions are separate from this
+License and are not limited or withdrawn by this proprietary notice. Review
+GitHub's Terms of Service before publishing material that must remain
+confidential or must not be processed under those terms.
+
 9. RESERVATION OF RIGHTS AND ENFORCEABILITY
 
 Any permission not expressly stated in this License is reserved. If a
