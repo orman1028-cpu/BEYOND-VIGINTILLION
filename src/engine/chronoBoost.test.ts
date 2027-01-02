@@ -10,15 +10,16 @@ import {
   getChronoTierPrice,
   previewChronoBoost,
   quoteChronoAction,
+  getChronoPaymentAccounts,
   reconcileChronoOverclockExpiry,
   syncChronoDailyState,
 } from './chronoBoost';
 import {
-  PERSONAL_FUNDS_ACCOUNT,
   getPersonalFundsBalance,
   postPersonalCredit,
   reconcilePersonalFinance,
 } from './finance/core';
+import { openBankAccount } from './finance/banking';
 import {
   advanceTick,
   buyBusiness,
@@ -27,6 +28,7 @@ import {
 } from './gameEngine';
 import { getJournalIntegrity } from './regulatory/accounting';
 import { deserializeAndMigrateState, serializeState } from './saveManager';
+import type { GameState } from './types';
 import {
   activateShopInventoryItem,
   archiveCompletedShopServices,
@@ -34,31 +36,49 @@ import {
   reconcileShopState,
 } from './shop';
 
+const TEST_BANK_ACCOUNT_CODE = 'PLAYER.DEPOSIT.000001';
+
+test('Chrono payments and quotes are blocked before personal bank onboarding', () => {
+  const state = createInitialState(Date.UTC(2026, 0, 1, 8));
+  assert.deepEqual(getChronoPaymentAccounts(state), []);
+  const quote = quoteChronoAction(state, 'overclock-2x-10m');
+  assert.equal(quote.ok, false);
+  if (!quote.ok) assert.match(quote.message, /bank account/i);
+});
+
 function createFundedChronoState(personalUsd = 20_000, corporateCashUsd = 5_000, withRestaurant = false) {
   const createdAt = 1_800_000_000_000;
-  let state = createInitialState(createdAt);
-  const credit = postPersonalCredit(state.personalFinance, {
-    idempotencyKey: `chrono-test:credit:${personalUsd}`,
+  const initial = createInitialState(createdAt);
+  const opened = openBankAccount(initial.personalFinance, initial.banking!, {
+    idempotencyKey: 'chrono-test:first-bank',
+    institutionId: 'bca',
+    productId: 'bca.basic-savings',
+    postedAt: createdAt + 1,
+    consentAccepted: true,
+  });
+  assert.equal(opened.ok, true, opened.message);
+  const credit = postPersonalCredit(opened.personalFinance, {
+    idempotencyKey: 'chrono-test:credit:' + personalUsd,
     sourceType: 'txt-payroll',
     sourceReference: 'chrono-test:payroll',
+    personalAccountCode: opened.account!.ledgerAccountCode,
     amount: fromNumber(personalUsd),
-    postedAt: createdAt,
+    postedAt: createdAt + 2,
     description: 'Chrono test personal funding',
   });
-  assert.equal(credit.ok, true);
-  state = {
-    ...state,
+  assert.equal(credit.ok, true, credit.message);
+  let state: GameState = {
+    ...initial,
+    banking: opened.banking,
     cash: fromNumber(corporateCashUsd),
     personalFinance: credit.state,
-    career: state.career
-      ? { ...state.career, personalSavings: getPersonalFundsBalance(credit.state) }
-      : state.career,
+    career: initial.career
+      ? { ...initial.career, personalSavings: getPersonalFundsBalance(credit.state) }
+      : initial.career,
   };
   if (withRestaurant) {
     const biz = buyBusiness(state, 'street_food');
-    if (biz.ok) {
-      state = biz.state;
-    }
+    if (biz.ok) state = biz.state;
   }
   return state;
 }
@@ -68,13 +88,13 @@ test('Chrono Overclock 2x activates via Daily Free Charge, expires cleanly, and 
   const initial = createFundedChronoState(500);
   const beforePersonal = getPersonalFundsBalance(initial.personalFinance);
 
-  const freeQuote = quoteChronoAction(initial, 'overclock-2x-10m', PERSONAL_FUNDS_ACCOUNT, day1Ms);
+  const freeQuote = quoteChronoAction(initial, 'overclock-2x-10m', TEST_BANK_ACCOUNT_CODE, day1Ms);
   assert.equal(freeQuote.ok, true);
   if (!freeQuote.ok) return;
   assert.equal(freeQuote.quote.usesDailyFreeCharge, true);
   assert.equal(eq(freeQuote.quote.amount, ZERO), true);
 
-  const activated = runChronoAction(initial, 'overclock-2x-10m', PERSONAL_FUNDS_ACCOUNT, day1Ms);
+  const activated = runChronoAction(initial, 'overclock-2x-10m', TEST_BANK_ACCOUNT_CODE, day1Ms);
   assert.equal(activated.ok, true);
   assert.equal(eq(getPersonalFundsBalance(activated.state.personalFinance), beforePersonal), true);
   assert.equal(activated.state.chrono?.dailyFreeChargesRemaining, 0);
@@ -84,11 +104,11 @@ test('Chrono Overclock 2x activates via Daily Free Charge, expires cleanly, and 
   assert.equal(activeNow?.speedMultiplier, 2);
 
   // Redundant same-tier overclock while 2x is running is blocked
-  const duplicate = runChronoAction(activated.state, 'overclock-2x-10m', PERSONAL_FUNDS_ACCOUNT, day1Ms + 60_000);
+  const duplicate = runChronoAction(activated.state, 'overclock-2x-10m', TEST_BANK_ACCOUNT_CODE, day1Ms + 60_000);
   assert.equal(duplicate.ok, false);
 
   // Upgrading 2x -> 3x is allowed using personal funds
-  const upgrade = runChronoAction(activated.state, 'overclock-3x-15m', PERSONAL_FUNDS_ACCOUNT, day1Ms + 60_000);
+  const upgrade = runChronoAction(activated.state, 'overclock-3x-15m', TEST_BANK_ACCOUNT_CODE, day1Ms + 60_000);
   assert.equal(upgrade.ok, true);
   assert.equal(getActiveChronoOverclock(upgrade.state, day1Ms + 61_000)?.speedMultiplier, 3);
   assert.equal(gt(beforePersonal, getPersonalFundsBalance(upgrade.state.personalFinance)), true);
@@ -116,7 +136,7 @@ test('Tiered Chrono Warps (60s, 15m, 1h) advance worldTime, update balances, pre
 
   // 1) 60s Micro Warp consumes Daily Free Charge and advances exact 60s via 30 ticks
   const worldBefore60 = state.worldTime.elapsedSeconds;
-  const warp60 = runChronoAction(state, 'warp-60s', PERSONAL_FUNDS_ACCOUNT, nowMs);
+  const warp60 = runChronoAction(state, 'warp-60s', TEST_BANK_ACCOUNT_CODE, nowMs);
   assert.equal(warp60.ok, true);
   assert.ok(warp60.settlement);
   assert.equal(warp60.state.worldTime.elapsedSeconds - worldBefore60, 60);
@@ -127,7 +147,7 @@ test('Tiered Chrono Warps (60s, 15m, 1h) advance worldTime, update balances, pre
 
   // 2) 15m Quarter Warp runs macro deterministic simulation and posts period-close accounting
   const worldBefore15m = state.worldTime.elapsedSeconds;
-  const warp15m = runChronoAction(state, 'warp-15m', PERSONAL_FUNDS_ACCOUNT, nowMs + 1_000);
+  const warp15m = runChronoAction(state, 'warp-15m', TEST_BANK_ACCOUNT_CODE, nowMs + 1_000);
   assert.equal(warp15m.ok, true);
   assert.ok(warp15m.settlement);
   assert.equal(warp15m.state.worldTime.elapsedSeconds - worldBefore15m, 900);
@@ -137,12 +157,12 @@ test('Tiered Chrono Warps (60s, 15m, 1h) advance worldTime, update balances, pre
   assert.deepEqual(getJournalIntegrity(warp15m.state.corporateRegistry).invalidEntries, []);
 
   // 3) Heavy warp triggers 60s cooldown for another heavy warp
-  const blockedDuringCooldown = runChronoAction(warp15m.state, 'warp-1h', PERSONAL_FUNDS_ACCOUNT, nowMs + 10_000);
+  const blockedDuringCooldown = runChronoAction(warp15m.state, 'warp-1h', TEST_BANK_ACCOUNT_CODE, nowMs + 10_000);
   assert.equal(blockedDuringCooldown.ok, false);
 
   // After cooldown expires, 1h warp executes cleanly
   const afterCooldownMs = nowMs + 1_000 + CHRONO_HEAVY_WARP_COOLDOWN_MS + 500;
-  const warp1h = runChronoAction(warp15m.state, 'warp-1h', PERSONAL_FUNDS_ACCOUNT, afterCooldownMs);
+  const warp1h = runChronoAction(warp15m.state, 'warp-1h', TEST_BANK_ACCOUNT_CODE, afterCooldownMs);
   assert.equal(warp1h.ok, true);
   assert.equal(warp1h.settlement?.simulationSecondsAdvanced, 3_600);
   assert.equal(warp1h.state.chrono?.recentSettlements.length, 3);
@@ -155,7 +175,7 @@ test('Daily warp quota and logarithmic BigNum era scaling enforce finite pricing
   let state = createFundedChronoState(1_000_000, 10_000);
 
   // Use daily free charge on overclock first so warp pricing reflects real charges
-  state = runChronoAction(state, 'overclock-2x-10m', PERSONAL_FUNDS_ACCOUNT, nowMs).state;
+  state = runChronoAction(state, 'overclock-2x-10m', TEST_BANK_ACCOUNT_CODE, nowMs).state;
 
   const earlyQuote = getChronoTierPrice(state, 'warp-1h', nowMs);
   // Test massive 1e35 scale wealth without overflow / NaN
@@ -171,11 +191,11 @@ test('Daily warp quota and logarithmic BigNum era scaling enforce finite pricing
 
   // Execute 12 micro warps (allowed up to MAX_DAILY_CHRONO_WARPS), then 13th must be rejected
   for (let i = 0; i < MAX_DAILY_CHRONO_WARPS; i += 1) {
-    const res = runChronoAction(state, 'warp-60s', PERSONAL_FUNDS_ACCOUNT, nowMs + i * 1000);
+    const res = runChronoAction(state, 'warp-60s', TEST_BANK_ACCOUNT_CODE, nowMs + i * 1000);
     assert.equal(res.ok, true);
     state = res.state;
   }
-  const thirteenth = runChronoAction(state, 'warp-60s', PERSONAL_FUNDS_ACCOUNT, nowMs + 20_000);
+  const thirteenth = runChronoAction(state, 'warp-60s', TEST_BANK_ACCOUNT_CODE, nowMs + 20_000);
   assert.equal(thirteenth.ok, false);
   assert.equal(thirteenth.state, state);
 });
@@ -191,7 +211,7 @@ test('Shop Chrono Boost voucher settlement & archiveCompletedShopServices preser
   const nowMs = Date.UTC(2026, 4, 10, 16, 0, 0);
   let state = createFundedChronoState(5_000, 1_000, true);
 
-  const purchased = purchaseShopOffer(state, 'offer-chrono-boost', PERSONAL_FUNDS_ACCOUNT);
+  const purchased = purchaseShopOffer(state, 'offer-chrono-boost', TEST_BANK_ACCOUNT_CODE);
   assert.equal(purchased.ok, true);
   const itemId = purchased.state.shop?.inventory[0]?.id;
   assert.ok(itemId);
@@ -209,7 +229,7 @@ test('Shop Chrono Boost voucher settlement & archiveCompletedShopServices preser
   assert.equal(reconcileShopState(archived.state.shop!, archived.state.personalFinance).ok, true);
 
   // Also test Overclock persistence across serialize/deserialize round-trip
-  const oc = runChronoAction(archived.state, 'overclock-2x-10m', PERSONAL_FUNDS_ACCOUNT, nowMs);
+  const oc = runChronoAction(archived.state, 'overclock-2x-10m', TEST_BANK_ACCOUNT_CODE, nowMs);
   assert.equal(oc.ok, true);
   const serialized = serializeState(oc.state);
   const restored = deserializeAndMigrateState(serialized);
