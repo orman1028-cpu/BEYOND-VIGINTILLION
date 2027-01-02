@@ -50,6 +50,18 @@ export type Database = {
         };
         Returns: Json;
       };
+      bv_get_player_profile: {
+        Args: Record<never, never>;
+        Returns: Json;
+      };
+      bv_upsert_player_profile: {
+        Args: {
+          p_revision_id: string;
+          p_expected_revision: number;
+          p_snapshot: Json;
+        };
+        Returns: Json;
+      };
     };
     Enums: {
       [_ in never]: never;
