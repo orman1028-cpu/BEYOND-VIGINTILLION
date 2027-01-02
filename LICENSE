@@ -1,0 +1,173 @@
+BEYOND VIGINTILLION
+PROPRIETARY SOFTWARE AND ORIGINAL MATERIALS LICENSE
+Version 1.0
+Effective date: 2 January 2027
+
+Copyright (c) 2027 Lalu Orman Suharman.
+All rights reserved, subject to the ownership limitations and exclusions below.
+
+1. DEFINITIONS AND SCOPE
+
+"Rights Holder" means Lalu Orman Suharman, solely in respect of rights that the
+Rights Holder owns or is legally authorized to license.
+
+"Covered Materials" means only the original source code, authored documentation,
+original text, original artwork, original interface assets, and other original
+expression in this repository that:
+(a) was created by or validly assigned/licensed to the Rights Holder;
+(b) is identified with or forms part of the BEYOND VIGINTILLION project; and
+(c) is not excluded by Sections 5 or 6 below.
+
+This License does not assert ownership over the entire repository merely because
+a file is present in it. It applies only to Covered Materials and only to the
+extent the Rights Holder holds enforceable rights in those materials.
+
+Copyright protection does not extend, by this License, to ideas, concepts,
+methods, systems, procedures, processes, mathematical principles, facts, data,
+rules of play, or other subject matter that is not protected by applicable law.
+No broader monopoly over those elements is claimed.
+
+2. ALL RIGHTS RESERVED — NO GENERAL LICENSE
+
+All rights in the Covered Materials are reserved by the Rights Holder. Except
+for the limited permissions that may arise under the hosting platform's terms
+(see Section 8), no license or other permission is granted by implication,
+estoppel, exhaustion, or otherwise.
+
+Without the Rights Holder's prior express written permission, and to the maximum
+extent permitted by applicable law, you may not:
+(a) reproduce, copy, publish, or redistribute Covered Materials outside the
+    limited functionality and permissions of the hosting platform;
+(b) modify, adapt, translate, merge, or create derivative works from Covered
+    Materials;
+(c) sell, sublicense, rent, lease, commercially exploit, or make Covered
+    Materials available as a service or product;
+(d) incorporate Covered Materials into another application, repository,
+    product, game, dataset, or service;
+(e) remove, alter, or conceal copyright, ownership, or proprietary notices; or
+(f) represent that you own, maintain, sponsor, or are officially affiliated with
+    BEYOND VIGINTILLION or the Rights Holder.
+
+A separate written license signed or otherwise expressly approved in writing by
+the Rights Holder is required for any permission beyond the limited platform
+permissions described in Section 8.
+
+3. PROJECT IDENTITY AND MARKS
+
+No trademark, service-mark, trade-name, logo, domain-name, or other brand right
+is granted under this License. The BEYOND VIGINTILLION name, project identity,
+and any original marks are reserved to the extent owned or controlled by the
+Rights Holder and protected under applicable law.
+
+You may not use project marks in a way that suggests sponsorship, endorsement,
+approval, or an official relationship without prior written permission.
+
+4. THIRD-PARTY TRADEMARKS AND BRAND ASSETS
+
+All third-party names, trademarks, service marks, trade names, logos, brand
+identities, product names, and other brand assets remain the property of their
+respective owners. This includes, without limitation, references to BCA, BRI,
+Bank Mandiri, BNI, BTN, BSI, CIMB Niaga, Danamon, PermataBank, OCBC, UOB,
+Bank Jago, blu by BCA Digital, SeaBank, Jenius, neobank, Visa, Mastercard,
+QRIS, BI-FAST, GPN, ATM Bersama, and PRIMA.
+
+The mention or appearance of a third-party name in project documentation,
+source code, research references, or a fictional simulation does not transfer
+ownership, grant permission to use that party's logo or trade dress, or imply
+sponsorship, endorsement, partnership, authorization, API access, or affiliation.
+
+No rights in any third-party trademark or brand asset are granted by this
+License. Any use requiring permission must be separately authorized by the
+relevant rights holder. The project's fictional banking institutions, simulated
+accounts, cards, payment rails, balances, and transactions are not real
+financial services and do not represent a relationship with a named provider.
+
+5. THIRD-PARTY SOFTWARE, FONTS, DATA, AND MATERIALS
+
+This License does not replace, override, or relicense third-party software,
+open-source dependencies, frameworks, libraries, fonts, icons, images, datasets,
+models, templates, sample code, or other materials included in or referenced by
+the repository.
+
+Those materials remain governed by their own copyright notices, licenses,
+permissions, and terms. All required notices and attribution conditions must be
+preserved. Where a third-party license grants rights that differ from this
+License, that third-party license controls solely for the relevant third-party
+material.
+
+Nothing in this License authorizes the Rights Holder or any user to grant rights
+that belong to another person or organization.
+
+6. AI-ASSISTED AND CONTRIBUTED MATERIALS
+
+Some project materials may have been created or refined with AI-assisted tools.
+Such materials are Covered Materials only to the extent that protectable rights
+exist and are owned or lawfully controlled by the Rights Holder under
+applicable law and the relevant service terms.
+
+This License does not claim exclusive rights over material that is not
+protectable, third-party output, third-party input, or material whose rights
+belong to another person or organization. The use of an AI tool, by itself,
+does not establish authorship, ownership, assignment, or permission.
+
+Contributions from another person are not included as Covered Materials unless
+the Rights Holder has obtained the rights or permissions necessary to license
+those contributions under this License. No contributor may license third-party
+materials on behalf of their owner.
+
+7. NO WARRANTY; LIMITATION
+
+Covered Materials are provided "AS IS" and "AS AVAILABLE", without warranties
+or conditions of any kind, to the maximum extent permitted by applicable law.
+The Rights Holder disclaims implied warranties including merchantability,
+fitness for a particular purpose, title, and non-infringement.
+
+To the maximum extent permitted by applicable law, the Rights Holder will not
+be liable for indirect, incidental, special, consequential, exemplary, or
+punitive damages arising from use of, inability to use, or reliance on Covered
+Materials. Nothing in this License excludes liability or rights that cannot
+lawfully be excluded or limited.
+
+8. PUBLIC REPOSITORY AND HOSTING-PLATFORM TERMS
+
+This repository may be publicly accessible on GitHub. Public-repository access
+is also governed by GitHub's Terms of Service and platform functionality.
+Those terms currently permit users to view and fork public repositories through
+GitHub. This License does not purport to revoke, restrict, or override rights
+that GitHub grants to users through its service, nor does it grant additional
+rights beyond those platform permissions.
+
+A public repository and this proprietary notice cannot, by themselves, prevent
+GitHub users from viewing or forking the repository through GitHub. Platform
+forks and copies may continue to exist under the applicable platform terms.
+Making the repository private is a separate access-control decision and may
+not remove copies or forks already made.
+
+GitHub's current Terms of Service also grant GitHub and its affiliates the
+permissions described in the platform license for user content, including
+processing and uses necessary to provide, develop, and improve GitHub services
+and AI features. The current terms expressly include certain AI/ML training
+and improvement uses. Those platform permissions are separate from this
+License and are not limited or withdrawn by this proprietary notice. Review
+GitHub's Terms of Service before publishing material that must remain
+confidential or must not be processed under those terms.
+
+9. RESERVATION OF RIGHTS AND ENFORCEABILITY
+
+Any permission not expressly stated in this License is reserved. If a
+provision is held unenforceable, it will be limited or severed only to the
+minimum extent necessary; the remaining provisions will continue to apply.
+
+This License is subject to applicable law, including mandatory rights and
+limitations that cannot be waived by contract. Nothing in this License is
+intended to remove any non-waivable statutory exception, limitation, or right.
+
+10. CONTACT AND PERMISSION REQUESTS
+
+For written permission, commercial licensing, or other licensing inquiries,
+contact the Rights Holder through the GitHub account associated with this
+repository:
+
+https://github.com/orman1028-cpu
+
+END OF LICENSE
