@@ -53,6 +53,7 @@ import {
   hydrateRemotePlayerProfile,
   markProfileRevisionAcknowledged,
   mergeRemoteProfilePayload,
+  isolatePlayerProfileForOwner,
   syncPlayerProfileOutbox,
 } from './playerProfileSyncCoordinator';
 import { createInitialPlayerProfile, normalizePlayerProfile, updatePlayerProfile } from '../engine/organization';
