@@ -137,6 +137,17 @@ test('employee navigation uses Personal Profile before employment and hides exec
   assert.equal(employeeItems.some((item) => item.id === 'workforce'), false);
 });
 
+test('candidate and alumni profiles use career-phase labels without executive identity', () => {
+  const candidate = getPlayerNavigationItems(false, { status: 'OFFER_PENDING', level: 1 })
+    .find((item) => item.id === 'profile');
+  const alumni = getPlayerNavigationItems(false, { status: 'RESIGNED', level: 4 })
+    .find((item) => item.id === 'profile');
+  assert.equal(candidate?.label, 'Candidate Profile');
+  assert.equal(candidate?.shortLabel, 'Candidate');
+  assert.equal(alumni?.label, 'Former Employee Profile');
+  assert.equal(alumni?.shortLabel, 'Alumni');
+});
+
 test('active employee profile navigation follows the current promotion level', () => {
   const juniorProfile = getPlayerNavigationItems(false, { status: 'ACTIVE', level: 1 })
     .find((item) => item.id === 'profile');
