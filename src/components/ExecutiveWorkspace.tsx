@@ -96,6 +96,7 @@ interface WorkspaceProps {
   activeSection?: OrganizationTab;
   onSectionChange?: (section: OrganizationTab) => void;
   activeProfileSection?: ProfileRouteSection;
+  activeOwnerUserId?: string | null;
   onProfileSectionChange?: (section: ProfileRouteSection) => void;
   onAcceptTxtOffer?: () => void;
   onJoinLegacyTxt?: () => void;
@@ -401,6 +402,7 @@ export function PersonalProfileView({
   onJoinLegacyTxt,
   onClockInTxt,
   onResignAndBuyRestaurant,
+  activeOwnerUserId,
 }: WorkspaceProps) {
   const profile = normalizePlayerProfile(state.playerProfile, state.createdAt);
   const analytics = useMemo(() => getTxtCareerAnalytics(state), [state]);
@@ -569,6 +571,7 @@ export function PersonalProfileView({
           <div className="flex min-w-0 items-start gap-3 sm:items-center sm:gap-3.5">
             <PlayerAvatar
               avatarRef={profile.avatarRef}
+              ownerUserId={activeOwnerUserId}
               alt={`${uiDisplayName} portrait`}
               sizeClass="h-12 w-12 sm:h-16 sm:w-16"
             />
@@ -1047,6 +1050,7 @@ export function PersonalProfileView({
               emblems={EMBLEMS}
               onSaveState={onSaveState}
               onDirtyChange={setHasUnsavedIdentityChanges}
+              activeOwnerUserId={activeOwnerUserId}
             />
           </section>
 
@@ -1107,6 +1111,7 @@ export function ExecutiveProfileView({
   onResignTxtEmployment,
   onOpenResignFlow,
   onNavigateOrganizationSection,
+  activeOwnerUserId,
 }: WorkspaceProps) {
   const profile = normalizePlayerProfile(state.playerProfile, state.createdAt);
   const originCareer = useMemo(() => normalizeCareerState(state.career, state.createdAt, 'LEGACY_EXEMPT'), [state.career, state.createdAt]);
@@ -1194,6 +1199,7 @@ export function ExecutiveProfileView({
           <div className="flex min-w-0 items-center gap-4">
             <PlayerAvatar
               avatarRef={profile.avatarRef}
+              ownerUserId={activeOwnerUserId}
               alt={`${uiExecDisplayName} portrait`}
               sizeClass="h-14 w-14 sm:h-16 sm:w-16"
             />
@@ -1538,6 +1544,7 @@ export function ExecutiveProfileView({
               availableTitles={availableTitles}
               onSaveState={onSaveState}
               onDirtyChange={setIsExecDirty}
+              activeOwnerUserId={activeOwnerUserId}
             />
           </section>
 
@@ -1744,6 +1751,7 @@ export function OrganizationView({
   state,
   economy,
   onSaveState,
+  activeOwnerUserId,
   onNavigate,
   onNavigateSector,
   activeSection,
@@ -1954,6 +1962,7 @@ export function OrganizationView({
             <div className="flex items-center gap-3 rounded-lg border border-[#D4AF37]/35 bg-[var(--bg-surface)] px-3.5 py-2.5 min-w-0">
               <PlayerAvatar
                 avatarRef={normalizePlayerProfile(state.playerProfile, state.createdAt).avatarRef}
+                ownerUserId={activeOwnerUserId}
                 alt="Owner portrait"
                 sizeClass="h-9 w-9"
               />

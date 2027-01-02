@@ -13,6 +13,7 @@ export interface PlayerAvatarProps {
   sizeClass?: string;
   className?: string;
   customDataUrlOverride?: string | null;
+  ownerUserId?: string | null;
 }
 
 /**
@@ -28,6 +29,7 @@ export function PlayerAvatar({
   sizeClass = 'h-14 w-14 sm:h-16 sm:w-16',
   className = '',
   customDataUrlOverride,
+  ownerUserId,
 }: PlayerAvatarProps) {
   const [loadedDataUrl, setLoadedDataUrl] = useState<string | null>(null);
   const [loadError, setLoadError] = useState(false);
@@ -46,10 +48,12 @@ export function PlayerAvatar({
     }
     let cancelled = false;
     void getLeaderboardStoreBackend()
-      .then((store) => store.getProfileMedia(mediaId))
+      .then((store) => store.getProfileMedia(mediaId, ownerUserId ?? null))
       .then((record) => {
         if (!cancelled) {
-          setLoadedDataUrl(record?.dataUrl ?? null);
+          const expectedOwner = ownerUserId?.trim().toLowerCase() ?? null;
+          const recordOwner = record?.ownerUserId?.trim().toLowerCase() ?? null;
+          setLoadedDataUrl(record && recordOwner === expectedOwner ? record.dataUrl : null);
         }
       })
       .catch(() => {
@@ -60,7 +64,7 @@ export function PlayerAvatar({
     return () => {
       cancelled = true;
     };
-  }, [mediaId, customDataUrlOverride]);
+  }, [mediaId, customDataUrlOverride, ownerUserId]);
 
   const baseUrl = import.meta.env.BASE_URL || '/';
   const fallbackSrc = resolvePlayerPortraitUrl(

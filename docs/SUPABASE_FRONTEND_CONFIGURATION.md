@@ -42,33 +42,47 @@ The app uses the shared PKCE Supabase client and the Title Screen's Continue wit
 
 ## Existing database foundation — do not recreate
 
-The connected project already has five migrations:
+The connected project currently has eight migrations:
 
 1. `001_offline_first_sync_foundation`
 2. `002_sync_foreign_key_indexes`
 3. `003_private_snapshot_storage`
 4. `004_authenticated_offline_sync_rpc`
 5. `005_string_safe_sync_cursors`
+6. `player_profile_persistence`
+7. `player_profile_revision_constraints`
+8. `profile_avatar_kind_type_guard`
 
-The five application tables are in the non-exposed `bv_private` schema:
+The repository contains SQL source files for migrations 006–008. The five original foundation migrations (001–005) are recorded in the live Supabase history but do not currently have SQL files in this repository. Do not recreate them blindly; capture and reconcile the exact live definitions before any fresh-project bootstrap or disaster-recovery replay.
+
+The six application tables are in the non-exposed `bv_private` schema:
 
 - `device_registry`
 - `sync_commands`
 - `sync_events`
 - `sync_cursors`
 - `save_snapshot_manifests`
+- `player_profiles`
 
-The exposed `public` schema contains four authenticated RPC entry points:
+The exposed `public` schema contains six authenticated RPC entry points:
 
 - `bv_register_device`
 - `bv_enqueue_command`
 - `bv_pull_sync_events`
 - `bv_ack_sync_events`
+- `bv_get_player_profile`
+- `bv_upsert_player_profile`
 
 Direct client access to `bv_private` is intentionally denied. The RPCs validate `auth.uid()`, ownership of the registered device, idempotency, payload size, and event cursors. Do not add broad schema/table grants or permissive table policies to silence the advisor's RLS-without-policy information findings.
 
-The private Storage bucket `bv-private-snapshots` already exists with user-folder RLS policies. Keep it private.
+The private Storage buckets are:
+- `bv-private-snapshots` for compressed world snapshots.
+- `bv-private-profile-avatars` for user profile portraits (PNG/JPEG/WebP, max 2 MiB).
+
+Both buckets are private and use user-folder ownership policies. Do not make either bucket public.
 
 ## Current completion boundary
 
-This setup adds the browser SDK client, typed RPC calls, and Google OAuth helpers. It does **not** claim end-to-end cloud synchronization is complete. The server-side command processor/event generation and the client snapshot upload/restore orchestration still need implementation and integration tests. Do not enqueue live gameplay commands or rely on cloud recovery until those paths are proven.
+The backend now includes an owner-only player profile table and authenticated read/upsert RPCs. The application-side typed transport is implemented in `src/lib/supabasePlayerProfile.ts`, but the profile editor/outbox coordinator still needs to invoke it and reconcile remote revisions. Cross-device avatar restore also needs UI integration.
+
+This does **not** claim full cloud synchronization is complete. The server-side causal command processor/event generation, receipt/confirmation path, public/world event fan-out, and client snapshot upload/restore orchestration still need implementation and acceptance tests. Do not enqueue live gameplay commands or rely on cloud recovery until those paths are proven.

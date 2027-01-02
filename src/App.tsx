@@ -459,6 +459,7 @@ interface AppProps {
 export default function App({ initialLoadOverride }: AppProps) {
   const initialLoad = useMemo(() => initialLoadOverride ?? loadGameFromStorage(), [initialLoadOverride]);
   const [saveAccess, setSaveAccess] = useState<SaveStorageAccess>(() => getSaveStorageAccess());
+  const [activeOwnerUserId, setActiveOwnerUserId] = useState<string | null>(null);
 
   // Settle offline progress atomically during boot. The optional report is informational only:
   // autosave can no longer advance the timestamp while earnings remain unclaimed.
@@ -1461,18 +1462,21 @@ export default function App({ initialLoadOverride }: AppProps) {
         try {
           const session = await getCurrentSession();
           if (!cancelled) {
+            setActiveOwnerUserId(session?.user?.id ?? null);
             await controller.setAuthSession(
               session?.user?.id ? { userId: session.user.id } : null
             );
           }
         } catch {
           if (!cancelled) {
+            setActiveOwnerUserId(null);
             await controller.setAuthSession(null);
           }
         }
         if (!cancelled) {
           try {
             unsubscribeAuth = subscribeToAuthChanges((_event, nextSession) => {
+              setActiveOwnerUserId(nextSession?.user?.id ?? null);
               void controller.setAuthSession(
                 nextSession?.user?.id ? { userId: nextSession.user.id } : null
               );
@@ -6168,6 +6172,7 @@ export default function App({ initialLoadOverride }: AppProps) {
                     state={state}
                     economy={economy}
                     onSaveState={handleSaveWorkspaceState}
+                    activeOwnerUserId={activeOwnerUserId}
                     onNavigate={handleNavigateTab}
                     activeProfileSection={profileSection}
                     onProfileSectionChange={setProfileSection}
@@ -6182,6 +6187,7 @@ export default function App({ initialLoadOverride }: AppProps) {
                     state={state}
                     economy={economy}
                     onSaveState={handleSaveWorkspaceState}
+                    activeOwnerUserId={activeOwnerUserId}
                     onNavigate={handleNavigateTab}
                     activeProfileSection={profileSection}
                     onProfileSectionChange={setProfileSection}
@@ -6196,6 +6202,7 @@ export default function App({ initialLoadOverride }: AppProps) {
                   state={state}
                   economy={economy}
                   onSaveState={handleSaveWorkspaceState}
+                  activeOwnerUserId={activeOwnerUserId}
                   onNavigate={handleNavigateTab}
                   activeProfileSection={profileSection}
                   onProfileSectionChange={setProfileSection}
@@ -6207,6 +6214,7 @@ export default function App({ initialLoadOverride }: AppProps) {
                   state={state}
                   economy={economy}
                   onSaveState={handleSaveWorkspaceState}
+                  activeOwnerUserId={activeOwnerUserId}
                   onNavigate={handleNavigateTab}
                   activeProfileSection={profileSection}
                   onProfileSectionChange={setProfileSection}
@@ -6221,6 +6229,7 @@ export default function App({ initialLoadOverride }: AppProps) {
             state={state}
             economy={economy}
             onSaveState={handleSaveWorkspaceState}
+            activeOwnerUserId={activeOwnerUserId}
             onNavigate={handleNavigateTab}
             onNavigateSector={handleNavigateEmpireSector}
             activeSection={organizationSection}

@@ -48,7 +48,7 @@ import {
 } from './playerProfileSync';
 
 export const LEADERBOARD_IDB_NAME = 'bv_unified_leaderboard_v1';
-export const LEADERBOARD_IDB_VERSION = 3;
+export const LEADERBOARD_IDB_VERSION = 4;
 
 const STORE_PROJECTIONS = 'projections';
 const STORE_OUTBOX = 'outbox';
@@ -129,7 +129,7 @@ export interface LeaderboardStoreBackend {
   claimAnonymousDomainOutbox(ownerUserId: string, claimedAtMs?: number): Promise<number>;
   // v3 durable player avatar media (NEVER placed into domain RPC payloads)
   putProfileMedia(record: PlayerAvatarMediaRecord): Promise<boolean>;
-  getProfileMedia(mediaId: string): Promise<PlayerAvatarMediaRecord | null>;
+  getProfileMedia(mediaId: string, ownerFilter?: string | null): Promise<PlayerAvatarMediaRecord | null>;
   deleteProfileMedia(mediaId: string): Promise<void>;
   listProfileMedia(): Promise<PlayerAvatarMediaRecord[]>;
   // v3 durable local-first profile revision sync queue
@@ -220,7 +220,13 @@ function openLeaderboardDatabase(): Promise<IDBDatabase> {
         domainStore.createIndex('by_createdAt', 'createdAt', { unique: false });
       }
       if (!db.objectStoreNames.contains(STORE_PROFILE_MEDIA)) {
-        db.createObjectStore(STORE_PROFILE_MEDIA, { keyPath: 'mediaId' });
+        const mediaStore = db.createObjectStore(STORE_PROFILE_MEDIA, { keyPath: 'mediaId' });
+        mediaStore.createIndex('by_owner_mediaId', ['ownerUserId', 'mediaId'], { unique: false });
+      } else if (upgradeTx) {
+        const mediaStore = upgradeTx.objectStore(STORE_PROFILE_MEDIA);
+        if (!mediaStore.indexNames.contains('by_owner_mediaId')) {
+          mediaStore.createIndex('by_owner_mediaId', ['ownerUserId', 'mediaId'], { unique: false });
+        }
       }
       if (!db.objectStoreNames.contains(STORE_PROFILE_OUTBOX)) {
         const profileStore = db.createObjectStore(STORE_PROFILE_OUTBOX, { keyPath: 'revisionId' });
@@ -601,8 +607,12 @@ export function createMemoryLeaderboardBackend(
       return true;
     },
 
-    async getProfileMedia(mediaId) {
+    async getProfileMedia(mediaId, ownerFilter) {
       const found = profileMedia.get(mediaId);
+      if (ownerFilter !== undefined) {
+        const expectedOwner = ownerFilter === null ? null : ownerFilter.trim().toLowerCase();
+        if ((found?.ownerUserId?.trim().toLowerCase() ?? null) !== expectedOwner) return null;
+      }
       return found ? clone(found) : null;
     },
 
@@ -1187,11 +1197,18 @@ function createIndexedDbBackend(getDb: () => Promise<IDBDatabase>): LeaderboardS
       }
     },
 
-    async getProfileMedia(mediaId) {
+    async getProfileMedia(mediaId, ownerFilter) {
       const db = await getDb();
       const tx = db.transaction(STORE_PROFILE_MEDIA, 'readonly');
-      const raw = await idbRequest(tx.objectStore(STORE_PROFILE_MEDIA).get(mediaId));
-      return validateAvatarMediaRecord(raw);
+      const store = tx.objectStore(STORE_PROFILE_MEDIA);
+      const raw =
+        typeof ownerFilter === 'string'
+          ? await idbRequest(store.index('by_owner_mediaId').get([ownerFilter.trim().toLowerCase(), mediaId]))
+          : await idbRequest(store.get(mediaId));
+      const valid = validateAvatarMediaRecord(raw);
+      if (ownerFilter === undefined) return valid;
+      const expectedOwner = ownerFilter === null ? null : ownerFilter.trim().toLowerCase();
+      return valid && (valid.ownerUserId?.trim().toLowerCase() ?? null) === expectedOwner ? valid : null;
     },
 
     async deleteProfileMedia(mediaId) {
@@ -1230,13 +1247,19 @@ function createIndexedDbBackend(getDb: () => Promise<IDBDatabase>): LeaderboardS
     async listProfileOutbox(ownerFilter) {
       const db = await getDb();
       const tx = db.transaction(STORE_PROFILE_OUTBOX, 'readonly');
-      const raw = await idbRequest(tx.objectStore(STORE_PROFILE_OUTBOX).getAll());
+      const store = tx.objectStore(STORE_PROFILE_OUTBOX);
+      const normalized = ownerFilter === undefined || ownerFilter === null
+        ? ownerFilter
+        : ownerFilter.trim().toLowerCase();
+      const raw =
+        typeof normalized === 'string'
+          ? await idbRequest(store.index('by_ownerUserId').getAll(normalized))
+          : await idbRequest(store.getAll());
       const valid = raw
         .map((item) => validateProfileSyncQueueEntry(item))
         .filter((item): item is PlayerProfileSyncQueueEntry => item !== null)
         .sort((a, b) => a.profileVersion - b.profileVersion || a.createdAt - b.createdAt);
-      if (ownerFilter === undefined) return valid;
-      const normalized = ownerFilter === null ? null : ownerFilter.trim().toLowerCase();
+      if (normalized === undefined) return valid;
       return valid.filter((item) => item.ownerUserId === normalized);
     },
 

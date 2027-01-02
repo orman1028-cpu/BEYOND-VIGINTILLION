@@ -588,12 +588,15 @@ export class UnifiedLeaderboardSyncController {
       const store = await this.getStore();
       await this.migrateLegacyCausalOutboxOnce(store);
 
+      const profileOutbox = this.activeOwnerUserId
+        ? store.listProfileOutbox(this.activeOwnerUserId)
+        : Promise.resolve([]);
       const [syncState, projections, allOutbox, allDomainOutbox, allProfileOutbox] = await Promise.all([
         store.getSyncState(this.deviceId),
         store.listProjections(96),
         store.listOutbox(),
         store.listDomainOutbox(),
-        store.listProfileOutbox(),
+        profileOutbox,
       ]);
 
       // Persist the canonical UUID device ID if store was fresh or held a legacy non-UUID value.
@@ -866,11 +869,14 @@ export class UnifiedLeaderboardSyncController {
     projections: LeaderboardProjectionRecord[];
     allOutbox: LeaderboardOutboxEntry[];
   }> {
+    const profileOutbox = this.activeOwnerUserId
+      ? store.listProfileOutbox(this.activeOwnerUserId)
+      : Promise.resolve([]);
     const [projections, allOutbox, allDomainOutbox, allProfileOutbox, syncState] = await Promise.all([
       store.listProjections(96),
       store.listOutbox(),
       store.listDomainOutbox(),
-      store.listProfileOutbox(),
+      profileOutbox,
       store.getSyncState(this.deviceId),
     ]);
     const ownerState = this.activeOwnerUserId

@@ -26,7 +26,7 @@ import { ESSENTIAL_SERVICES } from '../engine/data/essentialServices';
 import { parseCommandAckResponse } from './leaderboardContract';
 import { activateEssentialServices } from '../engine/gameEngine';
 import { fromNumber } from '../engine/bigNum';
-import type { EssentialServiceId } from '../engine/types';
+import type { EssentialServiceId, PlayerProfile } from '../engine/types';
 import {
   CAUSAL_OUTBOX_STORAGE_KEY,
   loadCausalSyncOutbox,
@@ -46,7 +46,16 @@ import {
   resolvePlayerUiDisplayName,
   sanitizeExpertiseTags,
   validateAvatarFileMeta,
+  type PlayerProfileSyncQueueEntry,
+  type PublicProfileSyncPayload,
 } from './playerProfileSync';
+import {
+  hydrateRemotePlayerProfile,
+  markProfileRevisionAcknowledged,
+  mergeRemoteProfilePayload,
+  isolatePlayerProfileForOwner,
+  syncPlayerProfileOutbox,
+} from './playerProfileSyncCoordinator';
 import { createInitialPlayerProfile, normalizePlayerProfile, updatePlayerProfile } from '../engine/organization';
 import { createInitialState } from '../engine/gameEngine';
 import { computeEconomy } from '../engine/economy';
@@ -490,6 +499,8 @@ test('Player Profile Sync 8: Revision conflict detection and durable profile_med
   assert.equal(ok, true);
   const loaded = await store.getProfileMedia('avatar-test-001');
   assert.equal(loaded?.uploadStatus, 'pending_upload');
+  assert.equal(await store.getProfileMedia('avatar-test-001', 'user-beta'), null);
+  assert.equal((await store.getProfileMedia('avatar-test-001', 'user-alpha'))?.ownerUserId, 'user-alpha');
   assert.equal((await store.listDomainOutbox()).length, 0);
 });
 
@@ -697,5 +708,716 @@ test('Replay Contract 13: App.tsx handleConfirmTransaction never builds outbox p
   assert.equal(block.includes('title: pendingTransaction.title'), false);
   assert.equal(block.includes('cashDelta: cashDelta.toString()'), false);
   assert.equal(block.includes('causalResult.replayIntent?.args'), true);
+});
+
+const PROFILE_OWNER_A = '00000000-0000-4000-8000-000000000001';
+const PROFILE_OWNER_B = '00000000-0000-4000-8000-000000000002';
+
+function makeProfileSnapshot(version: number, avatarMediaId: string | null = null): PublicProfileSyncPayload {
+  return {
+    displayName: `Player ${version}`,
+    customHeadline: '',
+    motto: '',
+    location: '',
+    biography: '',
+    expertiseTags: [],
+    emblem: 'crown',
+    profileVisibility: 'private',
+    leaderboardOptIn: false,
+    companyPublicName: '',
+    avatarKind: avatarMediaId ? 'custom' : 'default',
+    avatarMediaId,
+    avatarCrop: { x: 0, y: 0, zoom: 1 },
+    profileVersion: version,
+  };
+}
+
+function makeProfileQueueEntry(
+  version: number,
+  ownerUserId: string | null = PROFILE_OWNER_A,
+  avatarMediaId: string | null = null
+): PlayerProfileSyncQueueEntry {
+  return {
+    revisionId: `00000000-0000-4000-8000-${String(version).padStart(12, '0')}`,
+    ownerUserId,
+    profileVersion: version,
+    baseSyncedRevision: 0,
+    status: 'PENDING_LOCAL',
+    attempts: 0,
+    createdAt: version,
+    updatedAt: version,
+    lastError: null,
+    snapshot: makeProfileSnapshot(version, avatarMediaId),
+  };
+}
+
+test('Profile outbox persists offline revisions and a fresh coordinator can retry after reconnect', async () => {
+  const store = createMemoryLeaderboardBackend();
+  const entry = makeProfileQueueEntry(1);
+  await store.putProfileOutboxEntry(entry);
+
+  const reloadedQueue = await store.listProfileOutbox(PROFILE_OWNER_A);
+  assert.equal(reloadedQueue[0]?.revisionId, entry.revisionId);
+  assert.equal(reloadedQueue[0]?.status, 'PENDING_LOCAL');
+
+  const result = await syncPlayerProfileOutbox({
+    store,
+    profileTransport: { upsertProfileRevision: async () => ({ outcome: 'synced', remoteRevision: 1 }) },
+    avatarTransport: { uploadAvatarMedia: async () => ({ ok: false, message: 'not expected' }) },
+    getActiveOwnerUserId: () => PROFILE_OWNER_A,
+    onAcknowledged: () => {},
+  }, PROFILE_OWNER_A, 0);
+  assert.equal(result.outcome, 'synced');
+  assert.equal((await store.listProfileOutbox(PROFILE_OWNER_A))[0]?.remoteRevision, 1);
+});
+
+test('Profile outbox sends initial server revision zero and marks synced only after ACK', async () => {
+  const store = createMemoryLeaderboardBackend();
+  const entry = makeProfileQueueEntry(1);
+  await store.putProfileOutboxEntry(entry);
+  let observedBase = -1;
+  const result = await syncPlayerProfileOutbox({
+    store,
+    profileTransport: {
+      upsertProfileRevision: async (submitted) => {
+        observedBase = submitted.baseSyncedRevision;
+        return { outcome: 'synced', remoteRevision: 1 };
+      },
+    },
+    avatarTransport: { uploadAvatarMedia: async () => ({ ok: false, message: 'not expected' }) },
+    getActiveOwnerUserId: () => PROFILE_OWNER_A,
+    onAcknowledged: () => {},
+  }, PROFILE_OWNER_A, 0);
+
+  assert.equal(observedBase, 0);
+  assert.equal(result.outcome, 'synced');
+  assert.equal((await store.listProfileOutbox(PROFILE_OWNER_A))[0]?.status, 'SYNCED');
+});
+
+test('Profile retry reuses its revision UUID and immutable payload after a network failure', async () => {
+  const store = createMemoryLeaderboardBackend();
+  const entry = makeProfileQueueEntry(1);
+  await store.putProfileOutboxEntry(entry);
+  const submitted: PlayerProfileSyncQueueEntry[] = [];
+  let attempt = 0;
+  const submittedBases: number[] = [];
+  let serverRevision = 0;
+  let serverRevisionId: string | null = null;
+  let serverSnapshot: PublicProfileSyncPayload | null = null;
+  const deps = {
+    store,
+    profileTransport: {
+      upsertProfileRevision: async (revision: PlayerProfileSyncQueueEntry) => {
+        submitted.push(revision);
+        submittedBases.push(revision.baseSyncedRevision);
+        attempt += 1;
+        if (serverRevisionId === revision.revisionId) {
+          assert.deepEqual(revision.snapshot, serverSnapshot);
+          return { outcome: 'synced' as const, remoteRevision: serverRevision };
+        }
+        assert.equal(revision.baseSyncedRevision, serverRevision);
+        serverRevision += 1;
+        serverRevisionId = revision.revisionId;
+        serverSnapshot = structuredClone(revision.snapshot);
+        if (attempt === 1) throw new Error('network lost after server commit');
+        return { outcome: 'synced' as const, remoteRevision: serverRevision };
+      },
+    },
+    avatarTransport: { uploadAvatarMedia: async () => ({ ok: false as const, message: 'not expected' }) },
+    getActiveOwnerUserId: () => PROFILE_OWNER_A,
+    onAcknowledged: () => {},
+  };
+
+  const failed = await syncPlayerProfileOutbox(deps, PROFILE_OWNER_A, 0);
+  assert.equal(failed.outcome, 'failed');
+  assert.equal((await store.listProfileOutbox(PROFILE_OWNER_A))[0]?.status, 'FAILED');
+  const retried = await syncPlayerProfileOutbox(deps, PROFILE_OWNER_A, 99);
+  assert.equal(retried.outcome, 'synced');
+  assert.equal(submitted[0].revisionId, submitted[1].revisionId);
+  assert.deepEqual(submitted[0].snapshot, submitted[1].snapshot);
+  assert.deepEqual(submittedBases, [0, 0]);
+  assert.equal(serverRevision, 1);
+});
+
+test('Stale profile revision records remote conflict and pauses all later revisions', async () => {
+  const store = createMemoryLeaderboardBackend();
+  await store.putProfileOutboxEntry(makeProfileQueueEntry(1));
+  await store.putProfileOutboxEntry(makeProfileQueueEntry(2));
+  let sends = 0;
+  const remoteSnapshot = makeProfileSnapshot(7);
+  const result = await syncPlayerProfileOutbox({
+    store,
+    profileTransport: {
+      upsertProfileRevision: async () => {
+        sends += 1;
+        return { outcome: 'conflict', remoteRevision: 7, remoteSnapshot };
+      },
+    },
+    avatarTransport: { uploadAvatarMedia: async () => ({ ok: false, message: 'not expected' }) },
+    getActiveOwnerUserId: () => PROFILE_OWNER_A,
+    onAcknowledged: () => {},
+  }, PROFILE_OWNER_A, 0);
+
+  const queue = await store.listProfileOutbox(PROFILE_OWNER_A);
+  assert.equal(sends, 1);
+  assert.equal(result.outcome, 'conflict');
+  assert.equal(queue[0]?.status, 'CONFLICT');
+  assert.equal(queue[0]?.remoteRevision, 7);
+  assert.deepEqual(queue[0]?.remoteSnapshot, remoteSnapshot);
+  assert.equal(queue[1]?.status, 'PENDING_LOCAL');
+});
+
+test('Profile queue never sends anonymous entries or another account’s revisions', async () => {
+  const store = createMemoryLeaderboardBackend();
+  const anonymous = makeProfileQueueEntry(1, null);
+  const ownerA = makeProfileQueueEntry(2, PROFILE_OWNER_A);
+  await store.putProfileOutboxEntry(anonymous);
+  await store.putProfileOutboxEntry(ownerA);
+  let sends = 0;
+  const deps = {
+    store,
+    profileTransport: {
+      upsertProfileRevision: async () => {
+        sends += 1;
+        return { outcome: 'synced' as const, remoteRevision: 1 };
+      },
+    },
+    avatarTransport: { uploadAvatarMedia: async () => ({ ok: false as const, message: 'not expected' }) },
+    getActiveOwnerUserId: () => PROFILE_OWNER_B,
+    onAcknowledged: () => {},
+  };
+
+  const wrongAccount = await syncPlayerProfileOutbox(deps, PROFILE_OWNER_A, 0);
+  assert.equal(wrongAccount.outcome, 'owner-changed');
+  assert.equal(sends, 0);
+  assert.equal((await store.listProfileOutbox(null))[0]?.status, 'PENDING_LOCAL');
+  assert.deepEqual(await store.listProfileOutbox(PROFILE_OWNER_B), []);
+  const ownerB = await syncPlayerProfileOutbox(deps, PROFILE_OWNER_B, 0);
+  assert.equal(ownerB.outcome, 'idle');
+  assert.equal(sends, 0);
+});
+
+test('Avatar uploads are owner-scoped and persisted as uploaded before profile RPC', async () => {
+  const store = createMemoryLeaderboardBackend();
+  const mediaId = 'avatar-1234';
+  const entry = makeProfileQueueEntry(1, PROFILE_OWNER_A, mediaId);
+  await store.putProfileOutboxEntry(entry);
+  await store.putProfileMedia({
+    mediaId,
+    ownerUserId: PROFILE_OWNER_A,
+    mimeType: 'image/png',
+    dataUrl: 'data:image/png;base64,AAAA',
+    width: 512,
+    height: 512,
+    sizeBytes: 4,
+    crop: { x: 0, y: 0, zoom: 1 },
+    uploadStatus: 'pending_upload',
+    remoteStoragePath: null,
+    createdAt: 1,
+    updatedAt: 1,
+  });
+  let uploadedOwner = '';
+  let rpcSawUploaded = false;
+  const result = await syncPlayerProfileOutbox({
+    store,
+    profileTransport: {
+      upsertProfileRevision: async () => {
+        rpcSawUploaded = (await store.getProfileMedia(mediaId))?.uploadStatus === 'uploaded';
+        return { outcome: 'synced', remoteRevision: 1 };
+      },
+    },
+    avatarTransport: {
+      uploadAvatarMedia: async (_record, owner) => {
+        uploadedOwner = owner;
+        return { ok: true, remoteStoragePath: `${owner}/${mediaId}.png` };
+      },
+    },
+    getActiveOwnerUserId: () => PROFILE_OWNER_A,
+    onAcknowledged: () => {},
+  }, PROFILE_OWNER_A, 0);
+
+  assert.equal(result.outcome, 'synced');
+  assert.equal(uploadedOwner, PROFILE_OWNER_A);
+  assert.equal(rpcSawUploaded, true);
+  assert.equal((await store.getProfileMedia(mediaId))?.remoteStoragePath, `${PROFILE_OWNER_A}/${mediaId}.png`);
+});
+
+test('Avatar upload failure keeps profile revision queued and prevents snapshot RPC', async () => {
+  const store = createMemoryLeaderboardBackend();
+  const mediaId = 'avatar-1234';
+  await store.putProfileOutboxEntry(makeProfileQueueEntry(1, PROFILE_OWNER_A, mediaId));
+  await store.putProfileMedia({
+    mediaId,
+    ownerUserId: PROFILE_OWNER_A,
+    mimeType: 'image/png',
+    dataUrl: 'data:image/png;base64,AAAA',
+    width: 512,
+    height: 512,
+    sizeBytes: 4,
+    crop: { x: 0, y: 0, zoom: 1 },
+    uploadStatus: 'pending_upload',
+    remoteStoragePath: null,
+    createdAt: 1,
+    updatedAt: 1,
+  });
+  let profileCalls = 0;
+  const result = await syncPlayerProfileOutbox({
+    store,
+    profileTransport: {
+      upsertProfileRevision: async () => {
+        profileCalls += 1;
+        return { outcome: 'synced', remoteRevision: 1 };
+      },
+    },
+    avatarTransport: { uploadAvatarMedia: async () => ({ ok: false, message: 'storage unavailable' }) },
+    getActiveOwnerUserId: () => PROFILE_OWNER_A,
+    onAcknowledged: () => {},
+  }, PROFILE_OWNER_A, 0);
+
+  assert.equal(result.outcome, 'failed');
+  assert.equal(profileCalls, 0);
+  assert.equal((await store.listProfileOutbox(PROFILE_OWNER_A))[0]?.status, 'FAILED');
+});
+
+test('New profile revisions created during an in-flight send remain queued and use the ACK base', async () => {
+  const store = createMemoryLeaderboardBackend();
+  await store.putProfileOutboxEntry(makeProfileQueueEntry(1));
+  const observedBases: number[] = [];
+  let addDuringFirstSend = true;
+  const deps = {
+    store,
+    profileTransport: {
+      upsertProfileRevision: async (entry: PlayerProfileSyncQueueEntry) => {
+        observedBases.push(entry.baseSyncedRevision);
+        if (addDuringFirstSend) {
+          addDuringFirstSend = false;
+          await store.putProfileOutboxEntry(makeProfileQueueEntry(2));
+        }
+        return { outcome: 'synced' as const, remoteRevision: entry.profileVersion };
+      },
+    },
+    avatarTransport: { uploadAvatarMedia: async () => ({ ok: false as const, message: 'not expected' }) },
+    getActiveOwnerUserId: () => PROFILE_OWNER_A,
+    onAcknowledged: () => {},
+  };
+
+  await syncPlayerProfileOutbox(deps, PROFILE_OWNER_A, 0);
+  assert.equal((await store.listProfileOutbox(PROFILE_OWNER_A))[1]?.status, 'PENDING_LOCAL');
+  await syncPlayerProfileOutbox(deps, PROFILE_OWNER_A, 1);
+  assert.deepEqual(observedBases, [0, 1]);
+  assert.equal((await store.listProfileOutbox(PROFILE_OWNER_A))[1]?.status, 'SYNCED');
+});
+
+test('Acknowledging an older revision advances only the server base and keeps newer local edits dirty', () => {
+  const entry = makeProfileQueueEntry(1);
+  const current = {
+    ...createInitialPlayerProfile(100),
+    displayName: 'Newer local edit',
+    profileVersion: 2,
+    profileUpdatedOffline: true,
+    lastSyncedRevision: 0,
+  };
+  const acknowledged = markProfileRevisionAcknowledged(current, entry, 1);
+  assert.equal(acknowledged.displayName, 'Newer local edit');
+  assert.equal(acknowledged.profileVersion, 2);
+  assert.equal(acknowledged.lastSyncedRevision, 1);
+  assert.equal(acknowledged.profileUpdatedOffline, true);
+});
+
+
+test('An ACK that arrives after an account switch is stored for its owner without mutating the newly active profile', async () => {
+  const store = createMemoryLeaderboardBackend();
+  await store.putProfileOutboxEntry(makeProfileQueueEntry(1, PROFILE_OWNER_A));
+  await store.putProfileOutboxEntry(makeProfileQueueEntry(2, PROFILE_OWNER_A));
+  let activeOwner: string | null = PROFILE_OWNER_A;
+  let acknowledgementsApplied = 0;
+  const observedBases: number[] = [];
+  const deps = {
+    store,
+    profileTransport: {
+      upsertProfileRevision: async (entry: PlayerProfileSyncQueueEntry) => {
+        observedBases.push(entry.baseSyncedRevision);
+        if (entry.profileVersion === 1) {
+          activeOwner = PROFILE_OWNER_B;
+          return { outcome: 'synced' as const, remoteRevision: 1 };
+        }
+        return { outcome: 'synced' as const, remoteRevision: 2 };
+      },
+    },
+    avatarTransport: { uploadAvatarMedia: async () => ({ ok: false as const, message: 'not expected' }) },
+    getActiveOwnerUserId: () => activeOwner,
+    onAcknowledged: () => { acknowledgementsApplied += 1; },
+  };
+
+  const switched = await syncPlayerProfileOutbox(deps, PROFILE_OWNER_A, 0);
+  assert.equal(switched.outcome, 'owner-changed');
+  const afterSwitch = await store.listProfileOutbox(PROFILE_OWNER_A);
+  assert.equal(afterSwitch[0]?.status, 'SYNCED');
+  assert.equal(afterSwitch[0]?.remoteRevision, 1);
+  assert.equal(afterSwitch[1]?.status, 'PENDING_LOCAL');
+  assert.equal(acknowledgementsApplied, 0);
+
+  activeOwner = PROFILE_OWNER_A;
+  const resumed = await syncPlayerProfileOutbox(deps, PROFILE_OWNER_A, 0);
+  assert.equal(resumed.outcome, 'synced');
+  assert.deepEqual(observedBases, [0, 1]);
+  assert.equal((await store.listProfileOutbox(PROFILE_OWNER_A))[1]?.baseSyncedRevision, 1);
+  assert.equal(acknowledgementsApplied, 1);
+});
+
+test('A profile ACK for another owner cannot advance the active account revision marker', () => {
+  const current = {
+    ...createInitialPlayerProfile(100),
+    displayName: 'Account B',
+    profileSyncOwnerUserId: PROFILE_OWNER_B,
+    lastSyncedRevision: 8,
+  };
+  const acknowledged = markProfileRevisionAcknowledged(
+    current,
+    makeProfileQueueEntry(1, PROFILE_OWNER_A),
+    9
+  );
+  assert.deepEqual(acknowledged, current);
+});
+
+test('Hydration for a new owner isolates the previous account profile while retaining its outbox', async () => {
+  const store = createMemoryLeaderboardBackend();
+  const accountAProfile = {
+    ...createInitialPlayerProfile(100),
+    displayName: 'Account A private name',
+    customHeadline: 'Account A headline',
+    profileSyncOwnerUserId: PROFILE_OWNER_A,
+    profileVersion: 4,
+    profileUpdatedOffline: true,
+  };
+  await store.putProfileOutboxEntry(makeProfileQueueEntry(4, PROFILE_OWNER_A));
+  let hydratedProfile: ReturnType<typeof createInitialPlayerProfile> = accountAProfile;
+
+  const result = await hydrateRemotePlayerProfile({
+    store,
+    getActiveOwnerUserId: () => PROFILE_OWNER_B,
+    getCurrentProfile: () => hydratedProfile,
+    hasCompanyOwnership: () => true,
+    fetchRemoteProfile: async () => ({ status: 'empty', remoteRevision: 0, profileSnapshot: null }),
+    downloadAvatar: async () => { throw new Error('not expected'); },
+    onHydrated: (nextProfile) => { hydratedProfile = nextProfile; },
+  }, PROFILE_OWNER_B);
+
+  assert.equal(result, 'hydrated');
+  assert.equal(hydratedProfile.displayName, 'Founder');
+  assert.equal(hydratedProfile.customHeadline, '');
+  assert.equal(hydratedProfile.avatarRef?.kind, 'default');
+  assert.equal(hydratedProfile.profileSyncOwnerUserId, PROFILE_OWNER_B);
+  assert.equal(hydratedProfile.lastSyncedRevision, 0);
+  assert.equal(hydratedProfile.profileUpdatedOffline, false);
+  assert.equal((await store.listProfileOutbox(PROFILE_OWNER_A))[0]?.status, 'PENDING_LOCAL');
+});
+
+
+
+test('Restoring an acknowledged owner profile uses the ACK server revision, not its old submission base', async () => {
+  const store = createMemoryLeaderboardBackend();
+  const acknowledged = makeProfileQueueEntry(2, PROFILE_OWNER_A);
+  acknowledged.status = 'SYNCED';
+  acknowledged.attempts = 1;
+  acknowledged.baseSyncedRevision = 4;
+  acknowledged.remoteRevision = 5;
+  await store.putProfileOutboxEntry(acknowledged);
+
+  let current: PlayerProfile = {
+    ...createInitialPlayerProfile(100),
+    displayName: 'Account B profile',
+    profileSyncOwnerUserId: PROFILE_OWNER_B,
+  };
+  const restored = await isolatePlayerProfileForOwner({
+    store,
+    getActiveOwnerUserId: () => PROFILE_OWNER_A,
+    getCurrentProfile: () => current,
+    hasCompanyOwnership: () => false,
+    onProfileChanged: (next) => { current = next; },
+  }, PROFILE_OWNER_A);
+
+  assert.equal(restored, 'restored');
+  assert.equal(current.displayName, acknowledged.snapshot.displayName);
+  assert.equal(current.lastSyncedRevision, 5);
+  assert.equal(current.profileUpdatedOffline, false);
+});
+
+test('Account switch restores only the target owner outbox snapshot and never claims anonymous or foreign entries', async () => {
+  const store = createMemoryLeaderboardBackend();
+  const accountA = makeProfileQueueEntry(2, PROFILE_OWNER_A);
+  accountA.snapshot = { ...accountA.snapshot, displayName: 'Account A local draft', avatarKind: 'custom', avatarMediaId: 'avatar-a-1234' };
+  const anonymous = makeProfileQueueEntry(3, null);
+  anonymous.snapshot = { ...anonymous.snapshot, displayName: 'Anonymous draft' };
+  await store.putProfileOutboxEntry(accountA);
+  await store.putProfileOutboxEntry(anonymous);
+  await store.putProfileMedia({
+    mediaId: 'avatar-a-1234',
+    ownerUserId: PROFILE_OWNER_A,
+    mimeType: 'image/png',
+    dataUrl: 'data:image/png;base64,iVBORw0KGgo=',
+    width: 512,
+    height: 512,
+    sizeBytes: 8,
+    crop: { x: 0, y: 0, zoom: 1 },
+    uploadStatus: 'pending_upload',
+    remoteStoragePath: null,
+    createdAt: 1,
+    updatedAt: 2,
+  });
+
+  let activeOwner: string | null = PROFILE_OWNER_A;
+  let current: PlayerProfile = {
+    ...createInitialPlayerProfile(100),
+    displayName: 'Account B private identity',
+    profileSyncOwnerUserId: PROFILE_OWNER_B,
+    profileUpdatedOffline: true,
+    title: 'Engine Career Title',
+    createdAt: 100,
+    updatedAt: 200,
+  };
+  const restored = await isolatePlayerProfileForOwner({
+    store,
+    getActiveOwnerUserId: () => activeOwner,
+    getCurrentProfile: () => current,
+    hasCompanyOwnership: () => true,
+    onProfileChanged: (next) => { current = next; },
+  }, PROFILE_OWNER_A);
+
+  assert.equal(restored, 'restored');
+  assert.equal(current.displayName, 'Account A local draft');
+  assert.equal(current.profileSyncOwnerUserId, PROFILE_OWNER_A);
+  assert.equal(current.profileUpdatedOffline, true);
+  assert.equal(current.avatarRef?.mediaId, 'avatar-a-1234');
+  assert.equal(current.avatarRef?.uploadStatus, 'pending_upload');
+  assert.equal(current.title, 'Engine Career Title');
+  assert.equal(current.createdAt, 100);
+  assert.equal(current.updatedAt, 200);
+  assert.equal((await store.listProfileOutbox(null))[0]?.ownerUserId, null);
+  assert.equal((await store.listProfileOutbox(PROFILE_OWNER_B)).length, 0);
+});
+
+test('Account switch clears the previous owner identity when the new account has no local snapshot, without touching old queues', async () => {
+  const store = createMemoryLeaderboardBackend();
+  await store.putProfileOutboxEntry(makeProfileQueueEntry(1, PROFILE_OWNER_A));
+  let current: PlayerProfile = {
+    ...createInitialPlayerProfile(100),
+    displayName: 'Account A private identity',
+    customHeadline: 'Private headline',
+    avatarRef: {
+      kind: 'custom',
+      assetPath: '/assets/player/player-default-portrait.png',
+      mediaId: 'account-a-avatar-missing',
+      crop: { x: 0, y: 0, zoom: 1 },
+      mimeType: 'image/jpeg',
+      width: 512,
+      height: 512,
+      sizeBytes: 128,
+      updatedAt: 120,
+      uploadStatus: 'uploaded',
+    },
+    profileSyncOwnerUserId: PROFILE_OWNER_A,
+    profileUpdatedOffline: true,
+    title: 'Engine Career Title',
+  };
+  const reset = await isolatePlayerProfileForOwner({
+    store,
+    getActiveOwnerUserId: () => PROFILE_OWNER_B,
+    getCurrentProfile: () => current,
+    hasCompanyOwnership: () => false,
+    onProfileChanged: (next) => { current = next; },
+  }, PROFILE_OWNER_B);
+
+  assert.equal(reset, 'reset');
+  assert.equal(current.displayName, 'Founder');
+  assert.equal(current.customHeadline, '');
+  assert.equal(current.avatarRef?.kind, 'default');
+  assert.equal(current.avatarRef?.mediaId, null);
+  assert.equal(current.profileSyncOwnerUserId, PROFILE_OWNER_B);
+  assert.equal(current.lastSyncedRevision, 0);
+  assert.equal(current.profileUpdatedOffline, false);
+  assert.equal(current.title, 'Engine Career Title');
+  assert.equal((await store.listProfileOutbox(PROFILE_OWNER_A))[0]?.status, 'PENDING_LOCAL');
+});
+
+test('Signing out resets the visible authenticated profile but does not inspect or claim anonymous outbox entries', async () => {
+  const store = createMemoryLeaderboardBackend();
+  await store.putProfileOutboxEntry(makeProfileQueueEntry(1, null));
+  let current: PlayerProfile = {
+    ...createInitialPlayerProfile(100),
+    displayName: 'Authenticated private identity',
+    profileSyncOwnerUserId: PROFILE_OWNER_A,
+  };
+  const result = await isolatePlayerProfileForOwner({
+    store,
+    getActiveOwnerUserId: () => null,
+    getCurrentProfile: () => current,
+    hasCompanyOwnership: () => false,
+    onProfileChanged: (next) => { current = next; },
+  }, null);
+
+  assert.equal(result, 'reset');
+  assert.equal(current.profileSyncOwnerUserId, null);
+  assert.equal(current.displayName, 'Founder');
+  assert.equal((await store.listProfileOutbox(null))[0]?.ownerUserId, null);
+});
+
+test('Hydration preserves dirty local edits and engine-authoritative profile fields', async () => {
+  const store = createMemoryLeaderboardBackend();
+  const dirtyProfile = {
+    ...createInitialPlayerProfile(100),
+    profileVersion: 3,
+    profileUpdatedOffline: true,
+  };
+  let fetches = 0;
+  const blocked = await hydrateRemotePlayerProfile({
+    store,
+    getActiveOwnerUserId: () => PROFILE_OWNER_A,
+    getCurrentProfile: () => dirtyProfile,
+    hasCompanyOwnership: () => false,
+    fetchRemoteProfile: async () => {
+      fetches += 1;
+      return { status: 'empty', remoteRevision: 0, profileSnapshot: null };
+    },
+    downloadAvatar: async () => {
+      throw new Error('not expected');
+    },
+    onHydrated: () => {},
+  }, PROFILE_OWNER_A);
+  assert.equal(blocked, 'local-dirty');
+  assert.equal(fetches, 0);
+
+  const engineProfile = {
+    ...createInitialPlayerProfile(100),
+    title: 'Engine Career Title',
+    createdAt: 100,
+    updatedAt: 200,
+    companyPublicName: 'Engine Company Name',
+  };
+  const merged = mergeRemoteProfilePayload(engineProfile, makeProfileSnapshot(5), 9, undefined, false);
+  assert.equal(merged.title, 'Engine Career Title');
+  assert.equal(merged.createdAt, 100);
+  assert.equal(merged.updatedAt, 200);
+  assert.equal(merged.companyPublicName, 'Engine Company Name');
+  assert.equal(merged.lastSyncedRevision, 9);
+  assert.equal(merged.profileVersion, 5);
+});
+
+test('Cross-device avatar hydration persists owner-scoped media before applying the profile', async () => {
+  const store = createMemoryLeaderboardBackend();
+  const profile = createInitialPlayerProfile(100);
+  const mediaId = 'avatar-remote-1';
+  const hydrationResult: { profile: ReturnType<typeof createInitialPlayerProfile> | null } = { profile: null };
+  const result = await hydrateRemotePlayerProfile({
+    store,
+    getActiveOwnerUserId: () => PROFILE_OWNER_A,
+    getCurrentProfile: () => profile,
+    hasCompanyOwnership: () => true,
+    fetchRemoteProfile: async () => ({
+      status: 'found',
+      remoteRevision: 12,
+      profileSnapshot: makeProfileSnapshot(6, mediaId),
+    }),
+    downloadAvatar: async (requestedMediaId, ownerUserId) => {
+      assert.equal(requestedMediaId, mediaId);
+      assert.equal(ownerUserId, PROFILE_OWNER_A);
+      return {
+        blob: new Blob([new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])], { type: 'image/png' }),
+        mimeType: 'image/png',
+        remoteStoragePath: `${PROFILE_OWNER_A}/${mediaId}.png`,
+      };
+    },
+    onHydrated: async (nextProfile) => {
+      assert.equal((await store.getProfileMedia(mediaId))?.ownerUserId, PROFILE_OWNER_A);
+      hydrationResult.profile = nextProfile;
+    },
+  }, PROFILE_OWNER_A);
+
+  assert.equal(result, 'hydrated');
+  assert.equal(hydrationResult.profile?.lastSyncedRevision, 12);
+  assert.equal(hydrationResult.profile?.avatarRef?.mediaId, mediaId);
+  assert.equal((await store.getProfileMedia(mediaId))?.uploadStatus, 'uploaded');
+});
+
+
+test('Empty-profile hydration does not overwrite edits made while another account is loading', async () => {
+  const store = createMemoryLeaderboardBackend();
+  let currentProfile: ReturnType<typeof createInitialPlayerProfile> & { profileSyncOwnerUserId?: string | null } = {
+    ...createInitialPlayerProfile(100),
+    displayName: 'Account A',
+    profileSyncOwnerUserId: PROFILE_OWNER_A,
+  };
+  const remoteResolver: { resolve?: () => void } = {};
+  const hydration = hydrateRemotePlayerProfile({
+    store,
+    getActiveOwnerUserId: () => PROFILE_OWNER_B,
+    getCurrentProfile: () => currentProfile,
+    hasCompanyOwnership: () => false,
+    fetchRemoteProfile: () => new Promise((resolve) => {
+      remoteResolver.resolve = () => resolve({ status: 'empty', remoteRevision: 0, profileSnapshot: null });
+    }),
+    downloadAvatar: async () => { throw new Error('not expected'); },
+    onHydrated: (nextProfile) => { currentProfile = nextProfile; },
+  }, PROFILE_OWNER_B);
+
+  await new Promise((resolve) => setImmediate(resolve));
+  currentProfile = {
+    ...currentProfile,
+    displayName: 'Account B local edit',
+    profileSyncOwnerUserId: PROFILE_OWNER_B,
+    profileVersion: (currentProfile.profileVersion ?? 1) + 1,
+    updatedAt: 200,
+    profileUpdatedOffline: true,
+  };
+  if (!remoteResolver.resolve) throw new Error('Remote resolver was not initialized.');
+  remoteResolver.resolve();
+
+  assert.equal(await hydration, 'local-dirty');
+  assert.equal(currentProfile.displayName, 'Account B local edit');
+});
+
+test('Hydration that races with a local edit leaves that edit untouched', async () => {
+  const store = createMemoryLeaderboardBackend();
+  let currentProfile = createInitialPlayerProfile(100);
+  let resolveRemote: (value: {
+    status: 'found';
+    remoteRevision: number;
+    profileSnapshot: PublicProfileSyncPayload;
+  }) => void = () => {
+    throw new Error('Remote profile resolver was not initialized.');
+  };
+  let applied = false;
+  const hydration = hydrateRemotePlayerProfile({
+    store,
+    getActiveOwnerUserId: () => PROFILE_OWNER_A,
+    getCurrentProfile: () => currentProfile,
+    hasCompanyOwnership: () => false,
+    fetchRemoteProfile: () => new Promise((resolve) => {
+      resolveRemote = resolve;
+    }),
+    downloadAvatar: async () => {
+      throw new Error('not expected');
+    },
+    onHydrated: () => {
+      applied = true;
+    },
+  }, PROFILE_OWNER_A);
+
+  await new Promise((resolve) => setImmediate(resolve));
+  currentProfile = {
+    ...currentProfile,
+    displayName: 'Local edit',
+    profileVersion: (currentProfile.profileVersion ?? 1) + 1,
+    profileUpdatedOffline: true,
+  };
+  resolveRemote({
+    status: 'found',
+    remoteRevision: 4,
+    profileSnapshot: makeProfileSnapshot(3),
+  });
+
+  assert.equal(await hydration, 'local-dirty');
+  assert.equal(applied, false);
+  assert.equal(currentProfile.displayName, 'Local edit');
 });
 

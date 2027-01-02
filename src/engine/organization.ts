@@ -328,6 +328,7 @@ export function createInitialPlayerProfile(now = Date.now()): PlayerProfile {
     leaderboardOptIn: false,
     companyPublicName: '',
     profileVersion: 1,
+    profileSyncOwnerUserId: null,
     lastSyncedRevision: 0,
     profileUpdatedOffline: false,
   };
@@ -411,6 +412,9 @@ export function normalizePlayerProfile(value: unknown, fallbackCreatedAt = Date.
   const lastSyncedRevision = typeof raw.lastSyncedRevision === 'number' && Number.isFinite(raw.lastSyncedRevision) && raw.lastSyncedRevision >= 0
     ? Math.floor(raw.lastSyncedRevision)
     : 0;
+  const profileSyncOwnerUserId = typeof raw.profileSyncOwnerUserId === 'string' && raw.profileSyncOwnerUserId.trim()
+    ? raw.profileSyncOwnerUserId.trim().toLowerCase()
+    : null;
 
   return {
     displayName: displayName || 'Founder',
@@ -428,6 +432,7 @@ export function normalizePlayerProfile(value: unknown, fallbackCreatedAt = Date.
     leaderboardOptIn: raw.leaderboardOptIn === true,
     companyPublicName: typeof raw.companyPublicName === 'string' ? raw.companyPublicName.trim().slice(0, PLAYER_PROFILE_LIMITS.companyPublicNameMax) : '',
     profileVersion,
+    profileSyncOwnerUserId,
     lastSyncedRevision,
     profileUpdatedOffline: raw.profileUpdatedOffline === true,
   };

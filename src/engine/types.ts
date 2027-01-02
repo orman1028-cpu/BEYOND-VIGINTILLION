@@ -263,6 +263,8 @@ export interface PlayerProfile {
   leaderboardOptIn?: boolean;
   companyPublicName?: string;
   profileVersion?: number;
+  /** Local owner context for lastSyncedRevision; never included in the remote profile payload. */
+  profileSyncOwnerUserId?: string | null;
   lastSyncedRevision?: number;
   profileUpdatedOffline?: boolean;
 }

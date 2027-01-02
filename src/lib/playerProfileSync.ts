@@ -63,6 +63,7 @@ export type PlayerProfileSyncStatus =
   | 'SUBMITTED'
   | 'SYNCED'
   | 'CONFLICT'
+  | 'RESOLVED'
   | 'FAILED';
 
 /**
@@ -80,6 +81,8 @@ export interface PlayerProfileSyncQueueEntry {
   updatedAt: number;
   lastError: string | null;
   snapshot: PublicProfileSyncPayload;
+  remoteRevision?: number | null;
+  remoteSnapshot?: Partial<PublicProfileSyncPayload> | null;
 }
 
 export interface PublicProfileSyncPayload {
@@ -400,6 +403,7 @@ export function validateProfileSyncQueueEntry(value: unknown): PlayerProfileSync
     raw.status === 'SUBMITTED' ||
     raw.status === 'SYNCED' ||
     raw.status === 'CONFLICT' ||
+    raw.status === 'RESOLVED' ||
     raw.status === 'FAILED'
       ? raw.status
       : 'PENDING_LOCAL';
@@ -414,5 +418,13 @@ export function validateProfileSyncQueueEntry(value: unknown): PlayerProfileSync
     updatedAt: typeof raw.updatedAt === 'number' && Number.isFinite(raw.updatedAt) ? Math.floor(raw.updatedAt) : Date.now(),
     lastError: typeof raw.lastError === 'string' ? raw.lastError.slice(0, 240) : null,
     snapshot: raw.snapshot as PublicProfileSyncPayload,
+    remoteRevision:
+      typeof raw.remoteRevision === 'number' && Number.isSafeInteger(raw.remoteRevision) && raw.remoteRevision >= 0
+        ? raw.remoteRevision
+        : null,
+    remoteSnapshot:
+      raw.remoteSnapshot && typeof raw.remoteSnapshot === 'object' && !Array.isArray(raw.remoteSnapshot)
+        ? raw.remoteSnapshot as Partial<PublicProfileSyncPayload>
+        : null,
   };
 }
