@@ -18,6 +18,7 @@ import {
   PERSONAL_FUNDS_ACCOUNT,
   PLAYER_CASH_ON_HAND_ACCOUNT,
 } from './finance/core';
+import { openBankAccount } from './finance/banking';
 import {
   createInitialShopState,
   getShopPreviewProducts,
@@ -43,15 +44,26 @@ import {
 } from './shop';
 import { deserializeAndMigrateState, serializeState } from './saveManager';
 
+const TEST_BANK_ACCOUNT_CODE = 'PLAYER.DEPOSIT.000001';
+
 function createFundedState(amountUsd = 200) {
   const createdAt = 1_800_000_000_000;
   const initial = createInitialState(createdAt);
-  const credit = postPersonalCredit(initial.personalFinance, {
+  const opened = openBankAccount(initial.personalFinance, initial.banking!, {
+    idempotencyKey: 'shop-test:first-bank',
+    institutionId: 'bca',
+    productId: 'bca.basic-savings',
+    postedAt: createdAt + 1,
+    consentAccepted: true,
+  });
+  assert.equal(opened.ok, true, opened.message);
+  const credit = postPersonalCredit(opened.personalFinance, {
     idempotencyKey: 'shop-test:opening-payroll',
     sourceType: 'txt-payroll',
     sourceReference: 'shop-test:payroll-fixture',
+    personalAccountCode: opened.account!.ledgerAccountCode,
     amount: fromNumber(amountUsd),
-    postedAt: createdAt,
+    postedAt: createdAt + 2,
     description: 'Shop test payroll fixture',
   });
   assert.equal(credit.ok, true);
@@ -60,17 +72,37 @@ function createFundedState(amountUsd = 200) {
   return {
     ...initial,
     personalFinance: credit.state,
+    banking: opened.banking,
     career: initial.career
       ? { ...initial.career, personalSavings: getPersonalFundsBalance(credit.state) }
       : initial.career,
   };
 }
 
+test('Shop payment methods remain unavailable before bank onboarding and use the active bank afterward', () => {
+  const initial = createInitialState(1_800_000_000_000);
+  assert.deepEqual(getShopPaymentAccounts(initial), []);
+
+  const opened = openBankAccount(initial.personalFinance, initial.banking!, {
+    idempotencyKey: 'shop-first-account-choice',
+    institutionId: 'bca',
+    productId: 'bca.basic-savings',
+    postedAt: initial.createdAt + 1,
+    consentAccepted: true,
+  });
+  assert.equal(opened.ok, true, opened.message);
+  const banked = { ...initial, personalFinance: opened.personalFinance, banking: opened.banking };
+  const choices = getShopPaymentAccounts(banked);
+  assert.ok(choices.length > 0);
+  assert.equal(choices.some((choice) => choice.accountCode === 'PLAYER.PERSONAL_FUNDS'), false);
+  assert.equal(choices.some((choice) => choice.accountCode === opened.account!.ledgerAccountCode), true);
+});
+
 test('Shop quote rejects insufficient funds without mutating player or company balances', () => {
   const state = createInitialState(1_800_000_000_000);
   const beforePersonal = getPersonalFundsBalance(state.personalFinance);
-  const quote = quoteShopOffer(state, 'offer-portfolio-intelligence-report', PERSONAL_FUNDS_ACCOUNT);
-  const purchase = purchaseShopOffer(state, 'offer-portfolio-intelligence-report', PERSONAL_FUNDS_ACCOUNT);
+  const quote = quoteShopOffer(state, 'offer-portfolio-intelligence-report', TEST_BANK_ACCOUNT_CODE);
+  const purchase = purchaseShopOffer(state, 'offer-portfolio-intelligence-report', TEST_BANK_ACCOUNT_CODE);
 
   assert.equal(quote.ok, false);
   assert.equal(purchase.ok, false);
@@ -86,7 +118,7 @@ test('personal Shop purchase posts one Financial Core debit and grants one immut
   const state = createFundedState(100);
   const originalCorporateCash = state.cash;
   const initialTransactionCount = state.personalFinance.transactions.length;
-  const purchase = purchaseShopOffer(state, 'offer-portfolio-intelligence-report', PERSONAL_FUNDS_ACCOUNT);
+  const purchase = purchaseShopOffer(state, 'offer-portfolio-intelligence-report', TEST_BANK_ACCOUNT_CODE);
 
   assert.equal(purchase.ok, true);
   assert.equal(purchase.duplicate, false);
@@ -104,7 +136,7 @@ test('personal Shop purchase posts one Financial Core debit and grants one immut
   assert.ok(transaction);
   assert.equal(transaction?.sourceType, 'shop-purchase');
   assert.equal(transaction?.direction, 'debit');
-  assert.equal(transaction?.accountCode, PERSONAL_FUNDS_ACCOUNT);
+  assert.equal(transaction?.accountCode, TEST_BANK_ACCOUNT_CODE);
   assert.equal(transaction?.sourceReference, purchase.receipt?.purchaseId);
   assert.equal(eq(transaction?.amount ?? ZERO, fromNumber(30)), true);
   assert.equal(reconcilePersonalFinance(purchase.state.personalFinance).ok, true);
@@ -113,7 +145,7 @@ test('personal Shop purchase posts one Financial Core debit and grants one immut
 
 test('a replay with the same saved purchase sequence reuses the original financial posting', () => {
   const state = createFundedState(100);
-  const original = purchaseShopOffer(state, 'offer-portfolio-intelligence-report', PERSONAL_FUNDS_ACCOUNT);
+  const original = purchaseShopOffer(state, 'offer-portfolio-intelligence-report', TEST_BANK_ACCOUNT_CODE);
   assert.equal(original.ok, true);
 
   // Simulate a replay from the same pre-purchase game snapshot while the central ledger
@@ -123,7 +155,7 @@ test('a replay with the same saved purchase sequence reuses the original financi
     personalFinance: original.state.personalFinance,
     shop: createInitialShopState(),
   };
-  const replay = purchaseShopOffer(replayBase, 'offer-portfolio-intelligence-report', PERSONAL_FUNDS_ACCOUNT);
+  const replay = purchaseShopOffer(replayBase, 'offer-portfolio-intelligence-report', TEST_BANK_ACCOUNT_CODE);
 
   assert.equal(replay.ok, true);
   assert.equal(replay.duplicate, true);
@@ -136,7 +168,7 @@ test('a replay with the same saved purchase sequence reuses the original financi
 
 test('Shop state survives full save serialization and schema-28 migration initializes an empty Shop', () => {
   const state = createFundedState(100);
-  const purchase = purchaseShopOffer(state, 'offer-founder-signature-asset', PERSONAL_FUNDS_ACCOUNT);
+  const purchase = purchaseShopOffer(state, 'offer-founder-signature-asset', TEST_BANK_ACCOUNT_CODE);
   assert.equal(purchase.ok, true);
 
   const serialized = serializeState(purchase.state);
@@ -169,15 +201,15 @@ test('Shop favorites are unique and toggle without creating a financial transact
 
 test('permanent founder assets cannot be purchased more than once', () => {
   const state = createFundedState(200);
-  const first = purchaseShopOffer(state, 'offer-founder-signature-asset', PERSONAL_FUNDS_ACCOUNT);
+  const first = purchaseShopOffer(state, 'offer-founder-signature-asset', TEST_BANK_ACCOUNT_CODE);
   assert.equal(first.ok, true);
   assert.equal(first.state.shop?.inventory.filter((item) => item.productId === 'founder-signature-asset').length, 1);
 
-  const secondQuote = quoteShopOffer(first.state, 'offer-founder-signature-asset', PERSONAL_FUNDS_ACCOUNT);
+  const secondQuote = quoteShopOffer(first.state, 'offer-founder-signature-asset', TEST_BANK_ACCOUNT_CODE);
   assert.equal(secondQuote.ok, false);
   assert.match(secondQuote.message, /already in your inventory/);
 
-  const secondPurchase = purchaseShopOffer(first.state, 'offer-founder-signature-asset', PERSONAL_FUNDS_ACCOUNT);
+  const secondPurchase = purchaseShopOffer(first.state, 'offer-founder-signature-asset', TEST_BANK_ACCOUNT_CODE);
   assert.equal(secondPurchase.ok, false);
   assert.equal(secondPurchase.state.personalFinance.transactions.length, first.state.personalFinance.transactions.length);
   assert.equal(secondPurchase.state.shop?.receipts.length, 1);
@@ -195,10 +227,10 @@ test('candidate dossier snapshots the existing role shortlist without generating
   );
   const withCandidates = { ...state, organization };
   const candidateCount = organization.candidatePool.length;
-  const quote = quoteShopOffer(withCandidates, 'offer-executive-candidate-dossier', PERSONAL_FUNDS_ACCOUNT, 'group_ceo');
+  const quote = quoteShopOffer(withCandidates, 'offer-executive-candidate-dossier', TEST_BANK_ACCOUNT_CODE, 'group_ceo');
   assert.equal(quote.ok, true);
 
-  const purchase = purchaseShopOffer(withCandidates, 'offer-executive-candidate-dossier', PERSONAL_FUNDS_ACCOUNT, 'group_ceo');
+  const purchase = purchaseShopOffer(withCandidates, 'offer-executive-candidate-dossier', TEST_BANK_ACCOUNT_CODE, 'group_ceo');
   assert.equal(purchase.ok, true);
   assert.equal(purchase.state.organization?.candidatePool.length, candidateCount);
   assert.equal(purchase.state.shop?.inventory[0].report?.title, 'Executive Candidate Dossier');
@@ -208,7 +240,7 @@ test('candidate dossier snapshots the existing role shortlist without generating
 
 test('sector outlook report is generated from canonical economic sector metrics', () => {
   const state = createFundedState(100);
-  const purchase = purchaseShopOffer(state, 'offer-sector-outlook-report', PERSONAL_FUNDS_ACCOUNT, 'food');
+  const purchase = purchaseShopOffer(state, 'offer-sector-outlook-report', TEST_BANK_ACCOUNT_CODE, 'food');
   assert.equal(purchase.ok, true);
   const report = purchase.state.shop?.inventory[0].report;
   assert.match(report?.title ?? '', /Outlook Report/);
@@ -229,11 +261,11 @@ test('Shop training adapter uses canonical workforce investment with separate pe
   };
   const originalPersonal = getPersonalFundsBalance(state.personalFinance);
   const originalCorporate = state.cash;
-  const quote = quoteShopOffer(state, 'offer-workforce-skill-program', PERSONAL_FUNDS_ACCOUNT, businessId);
+  const quote = quoteShopOffer(state, 'offer-workforce-skill-program', TEST_BANK_ACCOUNT_CODE, businessId);
   assert.equal(quote.ok, true);
   assert.equal(quote.ok && eq(quote.quote.companyCost ?? ZERO, fromNumber(15_000)), true);
 
-  const purchase = purchaseShopOffer(state, 'offer-workforce-skill-program', PERSONAL_FUNDS_ACCOUNT, businessId);
+  const purchase = purchaseShopOffer(state, 'offer-workforce-skill-program', TEST_BANK_ACCOUNT_CODE, businessId);
   assert.equal(purchase.ok, true);
   assert.equal(eq(sub(originalPersonal, getPersonalFundsBalance(purchase.state.personalFinance)), fromNumber(50)), true);
   assert.equal(eq(sub(originalCorporate, purchase.state.cash), fromNumber(15_000)), true);
@@ -251,7 +283,7 @@ test('Shop training adapter uses canonical workforce investment with separate pe
     personalFinance: purchase.state.personalFinance,
     workforceManagement: purchase.state.workforceManagement,
   };
-  const replay = purchaseShopOffer(replayBase, 'offer-workforce-skill-program', PERSONAL_FUNDS_ACCOUNT, businessId);
+  const replay = purchaseShopOffer(replayBase, 'offer-workforce-skill-program', TEST_BANK_ACCOUNT_CODE, businessId);
   assert.equal(replay.ok, true);
   assert.equal(replay.duplicate, true);
   assert.equal(eq(replay.state.cash, purchase.state.cash), true);
@@ -282,7 +314,7 @@ test('resilience protocol affects canonical sector continuity only while the sim
     targetPolicy: 'owned_sector',
   });
   assert.ok(eligible.some((option) => option.id === 'food'));
-  const purchase = purchaseShopOffer(state, 'offer-resilience-protocol', PERSONAL_FUNDS_ACCOUNT, 'food');
+  const purchase = purchaseShopOffer(state, 'offer-resilience-protocol', TEST_BANK_ACCOUNT_CODE, 'food');
   assert.equal(purchase.ok, true);
   const activeContinuity = computeEssentialServicesMetrics(purchase.state).businessContinuity.food;
   assert.equal(activeContinuity, Math.min(1, before + 0.05));
@@ -294,7 +326,7 @@ test('resilience protocol affects canonical sector continuity only while the sim
   assert.equal(computeEssentialServicesMetrics(cancelled.state).businessContinuity.food, before);
   assert.equal(reconcilePersonalFinance(cancelled.state.personalFinance).ok, true);
   assert.equal(reconcileShopState(cancelled.state.shop!, cancelled.state.personalFinance).ok, true);
-  assert.equal(quoteShopOffer(cancelled.state, 'offer-resilience-protocol', PERSONAL_FUNDS_ACCOUNT, 'food').ok, true);
+  assert.equal(quoteShopOffer(cancelled.state, 'offer-resilience-protocol', TEST_BANK_ACCOUNT_CODE, 'food').ok, true);
   const contract = purchase.state.shop!.inventory[0].service;
   assert.equal(contract?.kind, 'resilience');
   if (contract?.kind !== 'resilience') throw new Error('Resilience service receipt missing.');
@@ -310,7 +342,7 @@ test('resilience protocol affects canonical sector continuity only while the sim
 test('founder cosmetic equips the executive profile emblem and restores the previous emblem on unequip', () => {
   const state = createFundedState(200);
   const originalEmblem = state.playerProfile?.emblem ?? 'crown';
-  const purchase = purchaseShopOffer(state, 'offer-founder-signature-asset', PERSONAL_FUNDS_ACCOUNT);
+  const purchase = purchaseShopOffer(state, 'offer-founder-signature-asset', TEST_BANK_ACCOUNT_CODE);
   assert.equal(purchase.ok, true);
   const item = purchase.state.shop!.inventory.find((entry) => entry.cosmeticId === 'signature_crest');
   assert.ok(item);
@@ -330,7 +362,7 @@ test('founder cosmetic equips the executive profile emblem and restores the prev
 
 test('Chrono Boost advances the exact same canonical engine path as thirty ordinary two-second ticks', () => {
   const base = createFundedState(200);
-  const purchase = purchaseShopOffer(base, 'offer-chrono-boost', PERSONAL_FUNDS_ACCOUNT);
+  const purchase = purchaseShopOffer(base, 'offer-chrono-boost', TEST_BANK_ACCOUNT_CODE);
   assert.equal(purchase.ok, true);
   assert.equal(purchase.state.shop?.inventory[0].service?.kind, 'chrono_boost');
 
@@ -390,14 +422,14 @@ test('R&D Acceleration uses the active project, charges only the company lab ope
   };
   assert.equal(gt(getResearchPointsPerSecond(state, computeEconomy(state)), ZERO), true);
 
-  const quote = quoteShopOffer(state, 'offer-research-acceleration', PERSONAL_FUNDS_ACCOUNT, 'core_diagnostics');
+  const quote = quoteShopOffer(state, 'offer-research-acceleration', TEST_BANK_ACCOUNT_CODE, 'core_diagnostics');
   if (!quote.ok) throw new Error(quote.message);
   assert.equal(quote.ok, true);
   assert.equal(eq(quote.quote.companyCost ?? ZERO, fromNumber(12.5)), true);
 
   const originalPersonal = getPersonalFundsBalance(state.personalFinance);
   const originalCorporate = state.cash;
-  const purchase = purchaseShopOffer(state, 'offer-research-acceleration', PERSONAL_FUNDS_ACCOUNT, 'core_diagnostics');
+  const purchase = purchaseShopOffer(state, 'offer-research-acceleration', TEST_BANK_ACCOUNT_CODE, 'core_diagnostics');
   assert.equal(purchase.ok, true);
   assert.equal(eq(getPersonalFundsBalance(purchase.state.personalFinance), sub(originalPersonal, fromNumber(75))), true);
   assert.equal(eq(purchase.state.cash, originalCorporate), true);
@@ -451,7 +483,7 @@ test('Automation Capacity License increases only executive review cadence and ex
   const purchase = purchaseShopOffer(
     eligible,
     'offer-automation-capacity-license',
-    PERSONAL_FUNDS_ACCOUNT,
+    TEST_BANK_ACCOUNT_CODE,
     'player-parent-entity'
   );
   assert.equal(purchase.ok, true);
@@ -484,7 +516,7 @@ test('cancelling Automation Capacity immediately restores normal executive revie
   );
   assert.equal(appointment.ok, true);
   const eligible = { ...appointment.state, worldTime: { ...appointment.state.worldTime, elapsedSeconds: 0 } };
-  const purchase = purchaseShopOffer(eligible, 'offer-automation-capacity-license', PERSONAL_FUNDS_ACCOUNT, 'player-parent-entity');
+  const purchase = purchaseShopOffer(eligible, 'offer-automation-capacity-license', TEST_BANK_ACCOUNT_CODE, 'player-parent-entity');
   assert.equal(purchase.ok, true);
   const item = purchase.state.shop!.inventory[0];
   const cancelled = cancelShopService(purchase.state, item.id);
@@ -569,7 +601,7 @@ test('Workforce Scout adds five idempotent candidates to an approved vacancy wit
   const purchase = purchaseShopOffer(
     state,
     'offer-workforce-scout-service',
-    PERSONAL_FUNDS_ACCOUNT,
+    TEST_BANK_ACCOUNT_CODE,
     target!.id
   );
   assert.equal(purchase.ok, true, purchase.message);
@@ -595,7 +627,7 @@ test('Workforce Scout adds five idempotent candidates to an approved vacancy wit
     workforceManagement: purchase.state.workforceManagement,
     shop: createInitialShopState(),
   };
-  const replay = purchaseShopOffer(replayBase, 'offer-workforce-scout-service', PERSONAL_FUNDS_ACCOUNT, target!.id);
+  const replay = purchaseShopOffer(replayBase, 'offer-workforce-scout-service', TEST_BANK_ACCOUNT_CODE, target!.id);
   assert.equal(replay.ok, true, replay.message);
   assert.equal(replay.duplicate, true);
   assert.equal(getEnterprise(replay.state).candidates.length, enterprise.candidates.length);
@@ -626,16 +658,16 @@ test('Corporate Revenue & Economics Engine is purchasable at $23,500 through can
   assert.equal(hasCorporateRevenueEngine(state), false);
   assert.equal(requireParallelBusinessOperations(state).ok, false);
 
-  const quote = quoteShopOffer(state, offerId, PERSONAL_FUNDS_ACCOUNT);
+  const quote = quoteShopOffer(state, offerId, TEST_BANK_ACCOUNT_CODE);
   assert.equal(quote.ok, true, quote.ok ? '' : quote.message);
   if (!quote.ok) return;
   assert.equal(eq(quote.quote.amount, fromNumber(23_500)), true);
 
-  const purchase = purchaseShopOffer(state, offerId, PERSONAL_FUNDS_ACCOUNT);
+  const purchase = purchaseShopOffer(state, offerId, TEST_BANK_ACCOUNT_CODE);
   assert.equal(purchase.ok, true, purchase.message);
   assert.ok(purchase.receipt);
   assert.equal(eq(purchase.receipt!.amount, fromNumber(23_500)), true);
-  assert.equal(purchase.receipt?.payerAccountCode, PERSONAL_FUNDS_ACCOUNT);
+  assert.equal(purchase.receipt?.payerAccountCode, TEST_BANK_ACCOUNT_CODE);
   assert.equal(eq(getPersonalFundsBalance(purchase.state.personalFinance), sub(savingsBefore, fromNumber(23_500))), true);
   assert.equal(eq(purchase.state.cash, corporateCashBefore), true);
   assert.equal(purchase.state.personalFinance.transactions.length, state.personalFinance.transactions.length + 1);
@@ -644,7 +676,7 @@ test('Corporate Revenue & Economics Engine is purchasable at $23,500 through can
   assert.equal(hasCorporateRevenueEngine(purchase.state), true);
   assert.equal(requireParallelBusinessOperations(purchase.state).ok, true);
 
-  const duplicateQuote = quoteShopOffer(purchase.state, offerId, PERSONAL_FUNDS_ACCOUNT);
+  const duplicateQuote = quoteShopOffer(purchase.state, offerId, TEST_BANK_ACCOUNT_CODE);
   assert.equal(duplicateQuote.ok, false);
 });
 
@@ -665,7 +697,7 @@ test('Personal Savings payer policy excludes Cash on Hand and Corporate Cash', (
   const savingsAccounts = getShopPaymentAccounts(state, 'PERSONAL_SAVINGS');
   assert.ok(allPersonalAccounts.some((account) => account.accountCode === PLAYER_CASH_ON_HAND_ACCOUNT));
   assert.equal(savingsAccounts.some((account) => account.accountCode === PLAYER_CASH_ON_HAND_ACCOUNT), false);
-  assert.ok(savingsAccounts.some((account) => account.accountCode === PERSONAL_FUNDS_ACCOUNT));
+  assert.ok(savingsAccounts.some((account) => account.accountCode === TEST_BANK_ACCOUNT_CODE));
   assert.equal(savingsAccounts.some((account) => account.accountCode === 'CORPORATE.CASH'), false);
 });
 
@@ -679,7 +711,7 @@ test('player-wide permanent entitlement survives save restore and company change
     amount: fromNumber(90),
     postedAt: base.lastSavedTimestamp,
     description: 'Shop purchase: Corporate Revenue & Economics Engine',
-    personalAccountCode: PERSONAL_FUNDS_ACCOUNT,
+    personalAccountCode: TEST_BANK_ACCOUNT_CODE,
     counterAccountCode: 'EXPENSE.PERSONAL_SHOP_PURCHASES',
   });
   assert.equal(debit.ok, true);
@@ -712,7 +744,7 @@ test('player-wide permanent entitlement survives save restore and company change
     quantity: 1,
     amount: fromNumber(90),
     currency: 'USD',
-    payerAccountCode: PERSONAL_FUNDS_ACCOUNT,
+    payerAccountCode: TEST_BANK_ACCOUNT_CODE,
     paymentTransactionId: debit.transaction!.transactionId,
     purchasedAtWorldSeconds: 0,
     status: 'COMPLETED',
@@ -744,7 +776,7 @@ test('player-wide permanent entitlement survives save restore and company change
 
 test('Shop v1 state migrates to v2 without dropping existing inventory or receipts', () => {
   const state = createFundedState(100);
-  const purchase = purchaseShopOffer(state, 'offer-founder-signature-asset', PERSONAL_FUNDS_ACCOUNT);
+  const purchase = purchaseShopOffer(state, 'offer-founder-signature-asset', TEST_BANK_ACCOUNT_CODE);
   assert.equal(purchase.ok, true);
   const serialized = serializeState(purchase.state);
   const legacyShop = { ...serialized.shop!, version: 1 };
