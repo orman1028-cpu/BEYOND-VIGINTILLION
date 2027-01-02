@@ -66,6 +66,10 @@ export const IVX_MODULE_EXPERIENCES: Readonly<Record<NavTab, IvxModuleExperience
     environment: 'Universal Physical Inventory Ledger',
     description: 'Conserved batch lots, 12 multi-actor storage locations, reservations, in-transit freight, production transforms, and fixed assets.',
   },
+  'asset-empire': {
+    environment: 'Global Asset Portfolio Vault',
+    description: 'Read-only asset registers, ownership evidence gaps, lifecycle state and separate valuation bases without creating a parallel asset or financial ledger.',
+  },
   corporate: {
     environment: 'Corporate Treasury',
     description: 'Company financing, capital allocation, debt, holdings, and cross-border transaction state.',

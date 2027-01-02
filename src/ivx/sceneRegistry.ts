@@ -288,6 +288,18 @@ export const IVX_SCENE_REGISTRY: Readonly<Record<NavTab, IvxModuleContract>> = {
     supportedInteractions: ['Filter Ready/Owned', 'Purchase Permanent Upgrade'],
     dataGaps: ['Multiplier projections are static pre-tax comparisons'],
   },
+  'asset-empire': {
+    moduleId: 'asset-empire',
+    title: 'ASSET EMPIRE',
+    defaultLevel: 'V2',
+    maxLevel: 'V2',
+    primaryVisual: 'Read-only Asset Register Coverage + Separate Valuation Basis Panels',
+    fallbackVisual: 'Source-Separated Asset Register Tables',
+    assetKey: 'corporateFinance',
+    domainSources: ['state.corporateRegistry.capitalAssets', 'state.universalInventory.fixedAssets'],
+    supportedInteractions: ['Navigate Asset Pages', 'Inspect Source Register', 'Inspect Valuation Basis'],
+    dataGaps: ['No reconciled asset-level ownership/title, marketplace, contracts, liabilities or unified portfolio valuation adapter'],
+  },
   research: {
     moduleId: 'research',
     title: 'Research & Development',

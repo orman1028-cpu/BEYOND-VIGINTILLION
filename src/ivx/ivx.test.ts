@@ -16,8 +16,8 @@ import {
   resolveIvxCapabilities,
 } from './index';
 
-test('IVX scene registry covers all 30 canonical navigation modules', () => {
-  assert.equal(NAVIGATION_ITEMS.length, 30);
+test('IVX scene registry covers all 31 canonical navigation modules', () => {
+  assert.equal(NAVIGATION_ITEMS.length, 31);
   assert.ok(IVX_SCENE_REGISTRY.inventory);
   assert.ok(IVX_SCENE_REGISTRY.banking.supportedInteractions.includes('Open Simulated Account'));
   assert.equal(IVX_SCENE_REGISTRY.shop.assetKey, null);
