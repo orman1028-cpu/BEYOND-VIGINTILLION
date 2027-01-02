@@ -1,15 +1,15 @@
 # Dokumen 04 — Supabase Backend, Database, RPC, dan Storage
 
-**Versi:** 1.0  
-**Tanggal verifikasi:** 30 Desember 2026  
+**Versi:** 1.1  
+**Tanggal verifikasi:** 2 Januari 2027  
 **Project ref:** knqzcuzjfdwyglfdxhxy  
 **Supabase account label:** BEYOND VIGINTILLION
 
 ## 1. Status ringkas
 
-Project Supabase aktif sehat. Lima migration foundation offline sync telah diterapkan, lima tabel private dibuat, empat authenticated RPC tersedia, dan private snapshot bucket sudah dibuat.
+Project Supabase berstatus `ACTIVE_HEALTHY`. Tujuh migration telah diterapkan: lima migration offline-sync foundation, satu migration persistensi profil, dan satu migration pengencangan constraint hash. Enam tabel private dan enam authenticated RPC tersedia. Dua private Storage bucket telah dibuat.
 
-Ini adalah backend foundation, bukan cloud synchronization end-to-end. Belum ada command worker, event producer, snapshot workflow yang terhubung ke aplikasi, atau Edge Function.
+Persistensi profil kini tersedia pada backend dan memiliki transport TypeScript. Integrasi dari editor/outbox UI ke transport masih harus diselesaikan. Ini tetap bukan cloud synchronization end-to-end: command processor, event producer, receipt confirmation, world/public fan-out, dan snapshot client workflow belum tersedia. Tidak ada Edge Function terpasang.
 
 ## 2. Project configuration
 
@@ -35,6 +35,8 @@ Region eu-west-1 tidak dekat Indonesia. Jangan memindahkan project tanpa evaluas
 | 003_private_snapshot_storage | Private snapshot bucket dan Storage policies |
 | 004_authenticated_offline_sync_rpc | RPC device registration, enqueue, pull, ack |
 | 005_string_safe_sync_cursors | Cursor BIGINT disajikan sebagai string |
+| 006_player_profile_persistence | Private profile row, authenticated read/upsert RPC, private avatar bucket & owner policies |
+| 007_player_profile_revision_constraints | Wajibkan SHA-256 non-null pada profile revision tersimpan |
 
 Versi migration aktual:
 - 20261230052837
@@ -42,6 +44,8 @@ Versi migration aktual:
 - 20261230052904
 - 20261230052922
 - 20261230053009
+- 20270102031741
+- 2027010203xxxx (migration korektif constraint; verifikasi versi final di migration history)
 
 ## 4. Tabel schema bv_private
 
@@ -87,9 +91,17 @@ Semua tabel memiliki RLS enabled dan tidak mempunyai direct client policies pada
 - storage_bucket, object_path, sha256, compressed_size_bytes, created_at.
 - Snapshot bytes tidak disimpan di row database.
 
+### 4.6 player_profiles
+- Satu row per `auth.users.id`; identitas user ditentukan server melalui `auth.uid()`.
+- Menyimpan `server_revision` monotonik terpisah dari client `profileVersion`.
+- Snapshot hanya metadata profil terstruktur; tidak ada email, UUID auth, title hasil engine, atau byte avatar.
+- `last_revision_id` + SHA-256 snapshot mendukung retry idempoten.
+- RLS enabled, tanpa direct client policy/GRANT. Akses hanya melalui RPC authenticated.
+- Revisi committed wajib memiliki snapshot, revision ID, dan SHA-256 non-null 64 karakter.
+
 ## 5. RPC API
 
-Keempat RPC berada pada schema public, menggunakan SECURITY DEFINER, SET search_path TO kosong, mengambil user ID dari auth.uid(), dan mengharuskan device terdaftar serta tidak revoked. Public/anon execution dicabut; authenticated mendapat EXECUTE.
+Enam RPC berada pada schema public. Semuanya mengambil identitas dari `auth.uid()` dan menggunakan `search_path=''`. Empat RPC device/sync mengharuskan device terdaftar dan tidak revoked. Profile RPC memproses hanya row milik `auth.uid()`. `PUBLIC`/`anon` execution dicabut; `authenticated` mendapat EXECUTE. Direct table access ke `bv_private` tetap ditolak.
 
 ### 5.1 bv_register_device
 Arguments:
@@ -137,6 +149,17 @@ Arguments:
 
 Memastikan cursor format valid, device milik user, sequence tidak lebih besar dari max user event, lalu melakukan monotonic cursor update menggunakan greatest().
 
+### 5.5 bv_get_player_profile
+- Tanpa argumen; mengembalikan `status: empty` atau `found`, `remoteRevisionText` (string aman untuk BIGINT), dan snapshot profil pemilik saja.
+
+### 5.6 bv_upsert_player_profile
+Arguments:
+- `p_revision_id UUID` — stable revision UUID untuk retry.
+- `p_expected_revision BIGINT` — server revision terakhir yang diketahui client.
+- `p_snapshot JSONB` — metadata profil terstruktur tanpa binary image.
+
+Validasi field, panjang, tags, emblem, visibility, crop, profileVersion, payload size, custom-avatar ownership, dan schema allowlist dilakukan di database. Per-user advisory transaction lock + row lock menserialkan write. Write hanya committed jika expected revision cocok; stale write mengembalikan `status: conflict` dan remote snapshot. Retry dengan revision ID + hash identik mengembalikan idempotent `synced`; pemakaian ulang ID dengan payload berbeda ditolak.
+
 ## 6. Private Storage
 
 | Item | Nilai |
@@ -153,6 +176,16 @@ Storage policies pada storage.objects:
 - DELETE own snapshots.
 
 Ownership diperiksa dari folder pertama object path yang harus sama dengan auth.uid(). Rekomendasi object path: user_id/device_id/snapshot_id.
+
+### 6.2 Profile avatars
+| Item | Nilai |
+|---|---|
+| Bucket | `bv-private-profile-avatars` |
+| Public | false |
+| Max file size | 2,097,152 bytes (2 MiB) |
+| Allowed MIME | image/png, image/jpeg, image/webp |
+
+Owner policies berlaku untuk INSERT/SELECT/UPDATE/DELETE dan membatasi folder pertama ke `auth.uid()`. Object path: `user_id/media_id.(png|jpg|webp)`. RPC profile menolak referensi custom avatar bila objek milik user belum terunggah. Avatar bytes tidak boleh dimasukkan ke domain command RPC.
 
 ## 7. RLS dan function security
 
@@ -191,8 +224,8 @@ Publishable key aman untuk client dengan RLS yang tepat. Jangan menaruh service_
 ## 10. Linter/advisor findings pada baseline
 
 ### Security
-- 4 warning authenticated_security_definer_function_executable pada empat RPC.
-- 5 info rls_enabled_no_policy pada lima tabel private; sesuai desain deny-direct-client.
+- 6 warning authenticated_security_definer_function_executable pada enam RPC. Warning ini perlu ditinjau pada function body/grants; seluruh RPC memang sengaja hanya callable role authenticated dan wajib memeriksa `auth.uid()`.
+- 6 info rls_enabled_no_policy pada enam tabel private; sesuai desain deny-direct-client.
 - Jangan mengabaikan warning tanpa review.
 
 ### Performance
@@ -200,7 +233,21 @@ Publishable key aman untuk client dengan RLS yang tepat. Jangan menaruh service_
 
 Foreign key index warning yang lebih awal telah ditangani pada migration 002.
 
-## 11. Pekerjaan backend berikutnya
+## 11. Status implementasi profil dan sisa pekerjaan
+
+Sudah diterapkan:
+- Table `bv_private.player_profiles` dengan optimistic revision, per-user isolation, JSON schema validation, size limits, dan idempotent last-revision retry.
+- RPC `bv_get_player_profile` dan `bv_upsert_player_profile` authenticated-only.
+- Private avatar bucket + four owner-folder policies.
+- Typed frontend transport `src/lib/supabasePlayerProfile.ts` untuk read, upsert, avatar upload, dan avatar download.
+- Pure transport guard tests `src/lib/supabasePlayerProfile.test.ts`.
+
+Belum end-to-end:
+- `PlayerIdentityEditor` belum memanggil transport. Queue `profile_outbox` masih lokal dan status UI masih menyebut `Sync pending backend adapter`.
+- Profile hydrate/rebase, queue retries, marking `SYNCED`, conflict resolution, and cross-device avatar restore must be integrated with the frontend owner.
+- Authenticated browser acceptance test for two real users/devices has not been completed.
+
+## 12. Pekerjaan backend berikutnya
 
 1. Security review dan test RPC dengan authenticated, anon, invalid device, revoked device, oversized payload, idempotency mismatch.
 2. Implement command processor server-side.
@@ -213,7 +260,7 @@ Foreign key index warning yang lebih awal telah ditangani pada migration 002.
 9. Implement observability untuk queue age, rejection, replay, event lag, snapshot checksum, storage, dan egress.
 10. Uji restore lintas perangkat dan konflik.
 
-## 12. Referensi dashboard
+## 13. Referensi dashboard
 
 - https://supabase.com/dashboard/project/knqzcuzjfdwyglfdxhxy
 - https://supabase.com/dashboard/project/knqzcuzjfdwyglfdxhxy/auth/providers
