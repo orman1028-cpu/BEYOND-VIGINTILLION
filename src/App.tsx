@@ -220,7 +220,7 @@ import {
 import { WidgetErrorBoundary } from './components/AppErrorBoundary';
 import { HudCommandDock, TacticalCommandHub } from './components/HudCommandDock';
 import { getPlayerNavigationItems } from './navigation/registry';
-import type { AssetEmpirePageId } from './assetEmpire/types';
+import { ASSET_EMPIRE_PAGES, type AssetEmpirePageId } from './assetEmpire/types';
 import { getBreadcrumbItems } from './navigation/engine';
 import {
   createNavigationHash,
@@ -352,6 +352,14 @@ import {
 import { getUnifiedLeaderboardController } from './lib/unifiedLeaderboard';
 import { getCurrentSession, subscribeToAuthChanges } from './lib/supabaseAuth';
 import { isSupabaseConfigured } from './lib/supabaseClient';
+import { getLeaderboardStoreBackend } from './lib/leaderboardStore';
+import {
+  createPlayerProfileSyncCoordinator,
+  markProfileSyncedAfterAck,
+  mergeRemoteProfileFields,
+  normalizeProfileOwnerUserId,
+} from './lib/playerProfileSync';
+import { createSupabasePlayerProfileSyncTransport } from './lib/supabaseProfileSyncTransport';
 
 const AchievementsView = lazy(async () => ({ default: (await import('./components/AchievementsView')).AchievementsView }));
 const LeaderboardView = lazy(async () => ({ default: (await import('./components/LeaderboardView')).LeaderboardView }));
@@ -520,6 +528,9 @@ export default function App({ initialLoadOverride }: AppProps) {
     })
   );
   const [state, setState] = useState<GameState>(() => bootOffline.state);
+  const [activeAuthUserId, setActiveAuthUserId] = useState<string | null>(null);
+  const activeAuthUserIdRef = useRef<string | null>(null);
+  activeAuthUserIdRef.current = activeAuthUserId;
   const employmentGateLocked = isEmploymentOnboardingGateLocked(state);
   const effectiveTheme = resolveEffectiveTheme(state.settings.themeMode);
   const [rivalLeague, setRivalLeague] = useState<LocalRivalLeagueState>(() =>
@@ -1456,26 +1467,33 @@ export default function App({ initialLoadOverride }: AppProps) {
     let cancelled = false;
     let unsubscribeAuth: (() => void) | null = null;
 
+    const applySessionUser = async (rawUserId: string | null) => {
+      const normalizedUserId = normalizeProfileOwnerUserId(rawUserId);
+      activeAuthUserIdRef.current = normalizedUserId;
+      if (!cancelled) {
+        setActiveAuthUserId(normalizedUserId);
+      }
+      await controller.setAuthSession(
+        normalizedUserId ? { userId: normalizedUserId } : null
+      );
+    };
+
     const bootstrapCoordinator = async () => {
       if (isSupabaseConfigured()) {
         try {
           const session = await getCurrentSession();
           if (!cancelled) {
-            await controller.setAuthSession(
-              session?.user?.id ? { userId: session.user.id } : null
-            );
+            await applySessionUser(session?.user?.id ?? null);
           }
         } catch {
           if (!cancelled) {
-            await controller.setAuthSession(null);
+            await applySessionUser(null);
           }
         }
         if (!cancelled) {
           try {
             unsubscribeAuth = subscribeToAuthChanges((_event, nextSession) => {
-              void controller.setAuthSession(
-                nextSession?.user?.id ? { userId: nextSession.user.id } : null
-              );
+              void applySessionUser(nextSession?.user?.id ?? null);
             });
           } catch {
             // Offline/unconfigured auth never interrupts local leaderboard operation.
@@ -1493,6 +1511,97 @@ export default function App({ initialLoadOverride }: AppProps) {
       unsubscribeAuth?.();
     };
   }, []);
+
+  // Automatic owner-isolated profile sync & safe cross-device hydration on auth recovery / reconnect.
+  useEffect(() => {
+    const owner = normalizeProfileOwnerUserId(activeAuthUserId);
+    if (!owner || !isSupabaseConfigured()) return;
+    let cancelled = false;
+
+    const runProfileSyncCycle = async () => {
+      if (cancelled || activeAuthUserIdRef.current !== owner) return;
+      if (typeof navigator !== 'undefined' && !navigator.onLine) return;
+      try {
+        const store = await getLeaderboardStoreBackend();
+        if (cancelled || activeAuthUserIdRef.current !== owner || store.mode !== 'indexeddb') return;
+        const transport = createSupabasePlayerProfileSyncTransport();
+        const coordinator = createPlayerProfileSyncCoordinator({
+          store,
+          syncTransport: transport,
+          avatarTransport: transport,
+        });
+
+        const flushResult = await coordinator.flushForOwner({
+          ownerUserId: owner,
+          getCurrentOwnerUserId: () => activeAuthUserIdRef.current,
+          initialLastSyncedRevision: stateRef.current.playerProfile?.lastSyncedRevision ?? 0,
+        });
+        if (cancelled || activeAuthUserIdRef.current !== owner) return;
+
+        if (
+          flushResult.status === 'synced' &&
+          flushResult.lastSyncedRevision !== null &&
+          flushResult.ackedProfileVersion !== null
+        ) {
+          const current = stateRef.current;
+          if (current.playerProfile) {
+            const syncedProfile = markProfileSyncedAfterAck(
+              current.playerProfile,
+              flushResult.lastSyncedRevision,
+              flushResult.ackedProfileVersion,
+              Date.now()
+            );
+            persistStateCheckpoint(
+              { ...current, playerProfile: syncedProfile },
+              'Profile sync state could not be saved locally.'
+            );
+          }
+        }
+
+        // Only hydrate remote profile when local profile has no pending/conflicted edits.
+        if (flushResult.status === 'idle' || flushResult.status === 'synced') {
+          const current = stateRef.current;
+          const localProfile = current.playerProfile;
+          if (!localProfile) return;
+          const hasCompany = Object.values(current.businesses).some((b) => b.owned > 0);
+          const hydrated = await coordinator.hydrateForOwner({
+            ownerUserId: owner,
+            getCurrentOwnerUserId: () => activeAuthUserIdRef.current,
+            localProfile,
+            hasCompanyOwnership: hasCompany,
+          });
+          if (
+            !cancelled &&
+            activeAuthUserIdRef.current === owner &&
+            hydrated.status === 'hydrated' &&
+            hydrated.remoteRecord
+          ) {
+            const latest = stateRef.current;
+            if (!latest.playerProfile) return;
+            const merged = mergeRemoteProfileFields(latest.playerProfile, hydrated.remoteRecord, {
+              hasCompanyOwnership: Object.values(latest.businesses).some((b) => b.owned > 0),
+              hydratedAvatarRef: hydrated.hydratedAvatarRef,
+            });
+            if (merged.applied) {
+              persistStateCheckpoint(
+                { ...latest, playerProfile: merged.profile },
+                'Remote profile could not be saved locally.'
+              );
+            }
+          }
+        }
+      } catch {
+        // Offline-first: profile sync failures never interrupt local gameplay.
+      }
+    };
+
+    void runProfileSyncCycle();
+    window.addEventListener('online', runProfileSyncCycle);
+    return () => {
+      cancelled = true;
+      window.removeEventListener('online', runProfileSyncCycle);
+    };
+  }, [activeAuthUserId, persistStateCheckpoint]);
 
   useEffect(() => {
     if (mode !== 'playing' || offlineReport !== null) return;
@@ -5210,6 +5319,15 @@ export default function App({ initialLoadOverride }: AppProps) {
       tab: 'research',
       researchBranchId: branch.id,
     }));
+    const assetEmpireItems: CommandItem[] = ASSET_EMPIRE_PAGES.map((page) => ({
+      id: `asset-empire-${page.id}`,
+      title: `ASSET EMPIRE · ${page.label}`,
+      subtitle: page.description,
+      group: 'Assets',
+      keywords: ['asset', 'empire', 'asset empire', page.id, page.label.toLowerCase()],
+      tab: 'asset-empire',
+      assetEmpirePageId: page.id,
+    }));
     const actionItems: CommandItem[] = [
       {
         id: 'act-save',
@@ -5273,7 +5391,7 @@ export default function App({ initialLoadOverride }: AppProps) {
           ]
         : []),
     ];
-    return [...viewItems, ...sectorItems, ...researchItems, ...actionItems];
+    return [...viewItems, ...sectorItems, ...researchItems, ...assetEmpireItems, ...actionItems];
   }, [state.corporate.dividendReinvest, state.settings.autoClickerEnabled, economy.autoClickUnlocked, economy.autoClickRate, hasCompanyOwnership, state.career]);
 
   const handleExecuteCommand = useCallback(
@@ -5284,6 +5402,11 @@ export default function App({ initialLoadOverride }: AppProps) {
       }
       if (item.researchBranchId) {
         handleNavigateResearchBranch(item.researchBranchId);
+        return;
+      }
+      if (item.assetEmpirePageId) {
+        handleNavigateTab('asset-empire');
+        setAssetEmpirePage(item.assetEmpirePageId);
         return;
       }
       if (item.tab) {
@@ -6175,6 +6298,7 @@ export default function App({ initialLoadOverride }: AppProps) {
                     onJoinLegacyTxt={handleJoinLegacyTxtCareer}
                     onClockInTxt={handleTxtClockIn}
                     onResignAndBuyRestaurant={handleResignAndBuyRestaurant}
+                    activeOwnerUserId={activeAuthUserId}
                   />
                 }
                 executiveView={
@@ -6188,6 +6312,7 @@ export default function App({ initialLoadOverride }: AppProps) {
                     onResignTxtEmployment={handleResignTxtEmployment}
                     onOpenResignFlow={() => handleOpenCareerTab('exit')}
                     onNavigateOrganizationSection={handleNavigateOrganizationSection}
+                    activeOwnerUserId={activeAuthUserId}
                   />
                 }
               />
@@ -6202,6 +6327,7 @@ export default function App({ initialLoadOverride }: AppProps) {
                   onResignTxtEmployment={handleResignTxtEmployment}
                   onOpenResignFlow={() => handleOpenCareerTab('exit')}
                   onNavigateOrganizationSection={handleNavigateOrganizationSection}
+                  activeOwnerUserId={activeAuthUserId}
                 />
               : <PersonalProfileView
                   state={state}
@@ -6214,6 +6340,7 @@ export default function App({ initialLoadOverride }: AppProps) {
                   onJoinLegacyTxt={handleJoinLegacyTxtCareer}
                   onClockInTxt={handleTxtClockIn}
                   onResignAndBuyRestaurant={handleResignAndBuyRestaurant}
+                  activeOwnerUserId={activeAuthUserId}
                 />
         )}
         {activeTab === 'organization' && hasCompanyOwnership && (

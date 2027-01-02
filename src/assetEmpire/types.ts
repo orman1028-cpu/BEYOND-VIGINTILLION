@@ -176,11 +176,107 @@ export interface AssetIncomeRecordingCommand {
   idempotencyKey: string;
 }
 
+export interface AssetListingCreateCommand {
+  assetId: string;
+  sellerOwnerId: string;
+  askingAmount: string;
+  currency: string;
+  evidenceReference: string;
+  idempotencyKey: string;
+}
+
+export interface AssetOfferSubmitCommand {
+  listingId: string;
+  bidderOwnerId: string;
+  offerAmount: string;
+  currency: string;
+  expiresAt: string;
+  idempotencyKey: string;
+}
+
+export interface AssetOwnershipInterestRegisterCommand {
+  assetId: string;
+  registeredOwnerId: string;
+  registeredOwnerType: 'PERSON' | 'LEGAL_ENTITY';
+  interestKind: AssetOwnershipInterestKind;
+  interestPercent: number | null;
+  beneficialOwnerId?: string;
+  counterpartyId?: string;
+  effectiveFrom: string;
+  encumbranceReference?: string;
+  evidenceReference: string;
+  idempotencyKey: string;
+}
+
+export interface AssetContractRegisterCommand {
+  assetId: string;
+  kind: AssetContractKind;
+  counterpartyId: string;
+  amountPerPeriod: string;
+  currency: string;
+  period: 'DAY' | 'WEEK' | 'MONTH' | 'QUARTER' | 'YEAR' | 'ONE_TIME';
+  startsAt: string;
+  endsAt: string | null;
+  evidenceReference: string;
+  idempotencyKey: string;
+}
+
+export interface AssetMaintenanceRecordCommand {
+  assetId: string;
+  sourceSystem: AssetEmpireSourceSystem;
+  description: string;
+  costAmount: string;
+  currency: string;
+  fundingAccountId: string;
+  effectiveAt: string;
+  idempotencyKey: string;
+}
+
+export interface AssetDisposalCommand {
+  assetId: string;
+  sourceSystem: AssetEmpireSourceSystem;
+  ownerId: string;
+  proceedsAmount: string;
+  currency: string;
+  settlementAccountId: string;
+  effectiveAt: string;
+  idempotencyKey: string;
+}
+
 export interface AssetEmpireCommandResult {
   ok: boolean;
   transactionId?: string;
   errorCode?: string;
   message?: string;
+}
+
+export type AssetEmpireKpiId =
+  | 'owned-assets'
+  | 'estimated-portfolio-value'
+  | 'net-asset-equity'
+  | 'monthly-asset-cashflow'
+  | 'active-contracts';
+
+export interface AssetEmpireKpiReadiness {
+  id: AssetEmpireKpiId;
+  label: string;
+  available: boolean;
+  valueLabel: string;
+  reason: string;
+  sourceRequirement: string;
+}
+
+export interface AssetEmpireReconciliationReport {
+  reconciled: false;
+  reasonCode: 'CROSS_REGISTER_IDENTITY_UNAVAILABLE';
+  corporateRegisterCount: number;
+  corporateLinkedJournalCount: number;
+  corporateUnlinkedCount: number;
+  inventoryPersonalCount: number;
+  inventoryCorporateCount: number;
+  inventoryOtherCount: number;
+  inventoryLedgerEventCount: number;
+  notes: readonly string[];
 }
 
 /**
@@ -193,6 +289,12 @@ export interface AssetEmpireAdapter {
   acquireAsset(command: AssetAcquisitionCommand): Promise<AssetEmpireCommandResult>;
   transferOwnership(command: AssetOwnershipTransferCommand): Promise<AssetEmpireCommandResult>;
   recordAssetIncome(command: AssetIncomeRecordingCommand): Promise<AssetEmpireCommandResult>;
+  createListing?(command: AssetListingCreateCommand): Promise<AssetEmpireCommandResult>;
+  submitOffer?(command: AssetOfferSubmitCommand): Promise<AssetEmpireCommandResult>;
+  registerOwnershipInterest?(command: AssetOwnershipInterestRegisterCommand): Promise<AssetEmpireCommandResult>;
+  registerContract?(command: AssetContractRegisterCommand): Promise<AssetEmpireCommandResult>;
+  recordMaintenance?(command: AssetMaintenanceRecordCommand): Promise<AssetEmpireCommandResult>;
+  disposeAsset?(command: AssetDisposalCommand): Promise<AssetEmpireCommandResult>;
 }
 
 export interface AssetEmpireSubsystemStatus {
@@ -209,3 +311,55 @@ export interface AssetEmpireSubsystemStatus {
   status: 'READ_ONLY_PARTIAL' | 'CONTRACT_ONLY' | 'NOT_CONNECTED';
   description: string;
 }
+
+export const ASSET_EMPIRE_SUBSYSTEMS: readonly AssetEmpireSubsystemStatus[] = [
+  {
+    id: 'global-asset-registry',
+    label: 'Global Asset Registry',
+    status: 'READ_ONLY_PARTIAL',
+    description: 'Reads CorporateRegistryState.capitalAssets and universalInventory.fixedAssets separately without creating a third register.',
+  },
+  {
+    id: 'asset-marketplace',
+    label: 'Asset Marketplace',
+    status: 'NOT_CONNECTED',
+    description: 'No verified asset-listing feed is connected. No sample listings or asking prices are generated.',
+  },
+  {
+    id: 'asset-acquisition',
+    label: 'Asset Acquisition',
+    status: 'CONTRACT_ONLY',
+    description: 'Acquisition requires an approved backend adapter, verified seller title, funding-account check and balanced journal settlement.',
+  },
+  {
+    id: 'ownership-title-management',
+    label: 'Ownership & Title Management',
+    status: 'CONTRACT_ONLY',
+    description: 'Supports full, fractional, beneficial, lease and encumbrance contracts. Documentary asset-level title evidence is not yet stored.',
+  },
+  {
+    id: 'asset-lifecycle-management',
+    label: 'Asset Lifecycle Management',
+    status: 'READ_ONLY_PARTIAL',
+    description: 'Surfaces existing lifecycle status, condition and operational state read-only without mutating source registers.',
+  },
+  {
+    id: 'asset-valuation-intelligence',
+    label: 'Asset Valuation Intelligence',
+    status: 'READ_ONLY_PARTIAL',
+    description: 'Keeps historical cost, replacement cost, book value and appraised/market value strictly separated by recorded source basis.',
+  },
+  {
+    id: 'asset-income-contracts',
+    label: 'Asset Income & Contracts',
+    status: 'NOT_CONNECTED',
+    description: 'No asset-linked rent, lease, royalty, maintenance or insurance contract register is connected.',
+  },
+  {
+    id: 'portfolio-wealth-intelligence',
+    label: 'Portfolio & Wealth Intelligence',
+    status: 'CONTRACT_ONLY',
+    description: 'Consolidated KPIs remain unavailable until cross-register identity, legal title, encumbrances and appraised valuations reconcile.',
+  },
+];
+

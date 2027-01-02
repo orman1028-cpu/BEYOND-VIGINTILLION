@@ -51,7 +51,7 @@ export const HUD_PILLARS: readonly HudPillarDefinition[] = [
     description: 'Companies, operations, workforce & global reach',
     icon: Building2,
     defaultTab: 'empire',
-    moduleIds: ['empire', 'operations', 'inventory', 'workforce', 'organization', 'infrastructure', 'map', 'global-corporate'],
+    moduleIds: ['empire', 'operations', 'inventory', 'asset-empire', 'workforce', 'organization', 'infrastructure', 'map', 'global-corporate'],
   },
   {
     id: 'capital',

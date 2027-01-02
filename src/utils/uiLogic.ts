@@ -2,17 +2,19 @@ import { gt, ZERO } from '../engine/bigNum';
 import { getTotalBranchesCount } from '../engine/requirements';
 import { MAX_GAME_NOTIFICATION_HISTORY } from '../engine/types';
 import type { EconomicSummary, GameNotification, GameNotificationCategory, GameNotificationTone, GameState, NavTab, ResearchBranchId, SectorId } from '../engine/types';
+import type { AssetEmpirePageId } from '../assetEmpire/types';
 
 export interface CommandItem {
   id: string;
   title: string;
   subtitle: string;
-  group: 'Views' | 'Sectors' | 'Research' | 'Actions';
+  group: 'Views' | 'Sectors' | 'Research' | 'Assets' | 'Actions';
   keywords: string[];
   shortcut?: string;
   tab?: NavTab;
   sectorId?: SectorId;
   researchBranchId?: ResearchBranchId;
+  assetEmpirePageId?: AssetEmpirePageId;
   actionId?:
     | 'save_now'
     | 'open_guide'

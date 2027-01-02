@@ -3,6 +3,7 @@ import type { PlayerAvatarRef } from '../engine/types';
 import {
   PLAYER_DEFAULT_PORTRAIT_PATH,
   clampAvatarCrop,
+  normalizeProfileOwnerUserId,
   resolvePlayerPortraitUrl,
 } from '../lib/playerProfileSync';
 import { getLeaderboardStoreBackend } from '../lib/leaderboardStore';
@@ -13,12 +14,14 @@ export interface PlayerAvatarProps {
   sizeClass?: string;
   className?: string;
   customDataUrlOverride?: string | null;
+  activeOwnerUserId?: string | null;
 }
 
 /**
  * Square 1:1 borderless player portrait renderer.
  * - Uses `/assets/player/player-default-portrait.png` by default.
  * - Loads durable custom portrait bytes from IndexedDB `profile_media` when `kind === 'custom'`.
+ * - Enforces owner isolation when `activeOwnerUserId` is supplied.
  * - NEVER falls back to any NPC portrait asset.
  * - Consistent `object-cover object-top` + crop transform at every size (36px–120px+).
  */
@@ -28,6 +31,7 @@ export function PlayerAvatar({
   sizeClass = 'h-14 w-14 sm:h-16 sm:w-16',
   className = '',
   customDataUrlOverride,
+  activeOwnerUserId,
 }: PlayerAvatarProps) {
   const [loadedDataUrl, setLoadedDataUrl] = useState<string | null>(null);
   const [loadError, setLoadError] = useState(false);
@@ -48,9 +52,24 @@ export function PlayerAvatar({
     void getLeaderboardStoreBackend()
       .then((store) => store.getProfileMedia(mediaId))
       .then((record) => {
-        if (!cancelled) {
-          setLoadedDataUrl(record?.dataUrl ?? null);
+        if (cancelled) return;
+        if (!record) {
+          setLoadedDataUrl(null);
+          return;
         }
+        if (activeOwnerUserId !== undefined) {
+          const safeActive = normalizeProfileOwnerUserId(activeOwnerUserId);
+          const safeRecordOwner = normalizeProfileOwnerUserId(record.ownerUserId);
+          if (safeRecordOwner !== null && safeRecordOwner !== safeActive) {
+            setLoadedDataUrl(null);
+            return;
+          }
+          if (safeActive === null && safeRecordOwner !== null) {
+            setLoadedDataUrl(null);
+            return;
+          }
+        }
+        setLoadedDataUrl(record.dataUrl);
       })
       .catch(() => {
         if (!cancelled) {
@@ -60,7 +79,7 @@ export function PlayerAvatar({
     return () => {
       cancelled = true;
     };
-  }, [mediaId, customDataUrlOverride]);
+  }, [mediaId, customDataUrlOverride, activeOwnerUserId]);
 
   const baseUrl = import.meta.env.BASE_URL || '/';
   const fallbackSrc = resolvePlayerPortraitUrl(

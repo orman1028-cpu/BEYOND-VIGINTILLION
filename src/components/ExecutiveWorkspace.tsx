@@ -104,6 +104,7 @@ interface WorkspaceProps {
   onResignTxtEmployment?: () => void;
   onOpenResignFlow?: () => void;
   onNavigateOrganizationSection?: (section: OrganizationRouteSection) => void;
+  activeOwnerUserId?: string | null;
 }
 
 const panelClass = 'bv-panel border border-[var(--border-subtle)] bg-[var(--bg-surface)]';
@@ -401,6 +402,7 @@ export function PersonalProfileView({
   onJoinLegacyTxt,
   onClockInTxt,
   onResignAndBuyRestaurant,
+  activeOwnerUserId = null,
 }: WorkspaceProps) {
   const profile = normalizePlayerProfile(state.playerProfile, state.createdAt);
   const analytics = useMemo(() => getTxtCareerAnalytics(state), [state]);
@@ -571,6 +573,7 @@ export function PersonalProfileView({
               avatarRef={profile.avatarRef}
               alt={`${uiDisplayName} portrait`}
               sizeClass="h-12 w-12 sm:h-16 sm:w-16"
+              activeOwnerUserId={activeOwnerUserId}
             />
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[10px] uppercase tracking-[0.16em] text-[var(--text-muted)]">
@@ -1047,6 +1050,7 @@ export function PersonalProfileView({
               emblems={EMBLEMS}
               onSaveState={onSaveState}
               onDirtyChange={setHasUnsavedIdentityChanges}
+              activeOwnerUserId={activeOwnerUserId}
             />
           </section>
 
@@ -1107,6 +1111,7 @@ export function ExecutiveProfileView({
   onResignTxtEmployment,
   onOpenResignFlow,
   onNavigateOrganizationSection,
+  activeOwnerUserId = null,
 }: WorkspaceProps) {
   const profile = normalizePlayerProfile(state.playerProfile, state.createdAt);
   const originCareer = useMemo(() => normalizeCareerState(state.career, state.createdAt, 'LEGACY_EXEMPT'), [state.career, state.createdAt]);
@@ -1196,6 +1201,7 @@ export function ExecutiveProfileView({
               avatarRef={profile.avatarRef}
               alt={`${uiExecDisplayName} portrait`}
               sizeClass="h-14 w-14 sm:h-16 sm:w-16"
+              activeOwnerUserId={activeOwnerUserId}
             />
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[10px] uppercase tracking-[0.16em] text-[var(--text-muted)]">
@@ -1538,6 +1544,7 @@ export function ExecutiveProfileView({
               availableTitles={availableTitles}
               onSaveState={onSaveState}
               onDirtyChange={setIsExecDirty}
+              activeOwnerUserId={activeOwnerUserId}
             />
           </section>
 

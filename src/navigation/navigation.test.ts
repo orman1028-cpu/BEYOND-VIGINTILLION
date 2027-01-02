@@ -36,6 +36,17 @@ test('navigation registry defines 31 unique modules grouped under six IA categor
   assert.ok(NAVIGATION_ITEMS.every((item) => NAVIGATION_GROUPS.some((group) => group.id === item.groupId)));
 });
 
+test('every canonical navigation module appears inside HUD_PILLARS (Dock and Command Deck)', async () => {
+  const fs = await import('node:fs');
+  const source = fs.readFileSync('src/components/HudCommandDock.tsx', 'utf8');
+  const blocks = [...source.matchAll(/moduleIds:\s*\[([^\]]+)\]/g)];
+  const mappedIds = new Set(
+    blocks.flatMap((match) => [...match[1].matchAll(/'([^']+)'/g)].map((idMatch) => idMatch[1]))
+  );
+  const missing = NAVIGATION_ITEMS.filter((item) => !mappedIds.has(item.id)).map((item) => item.id);
+  assert.deepEqual(missing, []);
+});
+
 test('deep-link access resolution canonicalizes gated destinations and drops incompatible child state', () => {
   assert.deepEqual(
     resolveAccessibleNavigationRoute({ tab: 'organization' }, false),

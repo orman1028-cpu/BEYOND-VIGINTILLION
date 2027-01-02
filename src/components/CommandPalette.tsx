@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowRight, BookOpen, Compass, CornerDownLeft, Search, Sparkles, X, Zap } from 'lucide-react';
+import { ArrowRight, BookOpen, Compass, CornerDownLeft, Gem, Search, Sparkles, X, Zap } from 'lucide-react';
 import { filterCommandItems, type CommandItem } from '../utils/uiLogic';
 import { LuxuryGlassCard } from './ui/LuxuryGlassCard';
 import { useOverlayFocus } from './ui/useOverlayFocus';
@@ -131,7 +131,9 @@ export function CommandPalette({ open, items, onClose, onExecute }: CommandPalet
                     ? Sparkles
                     : item.group === 'Research'
                       ? BookOpen
-                      : Compass;
+                      : item.group === 'Assets'
+                        ? Gem
+                        : Compass;
               return (
                 <button
                   key={item.id}
