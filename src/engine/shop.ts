@@ -441,7 +441,6 @@ export function getShopPaymentAccounts(state: GameState, payerPolicy: ShopPayerP
   }
 
   // Legacy aggregate remains a migration source only and is never a selectable payer.
-
   const cashBalance = getPersonalAccountAvailableBalance(finance, PLAYER_CASH_ON_HAND_ACCOUNT);
   if (payerPolicy === 'ANY_PERSONAL_ACCOUNT' && cmp(cashBalance, ZERO) > 0) {
     addAccount(PLAYER_CASH_ON_HAND_ACCOUNT, 'Cash on Hand');
