@@ -17,33 +17,49 @@ import {
   getPersonalFundsBalance,
   postPersonalCredit,
   postPersonalDebit,
-  PERSONAL_FUNDS_ACCOUNT,
 } from './finance/core';
 import { SHOP_STATE_VERSION } from './shop';
+import { openBankAccount } from './finance/banking';
+
+
+const TEST_PERSONAL_ACCOUNT_CODE = 'PLAYER.DEPOSIT.000001';
+
+function createFundedPersonalAccount(base: ReturnType<typeof createInitialState>, key: string, amount: number, description: string) {
+  const opened = openBankAccount(base.personalFinance, base.banking!, {
+    idempotencyKey: key + ':first-bank',
+    institutionId: 'bca',
+    productId: 'bca.basic-savings',
+    postedAt: base.lastSavedTimestamp + 1,
+    consentAccepted: true,
+  });
+  assert.equal(opened.ok, true, opened.message);
+  const credit = postPersonalCredit(opened.personalFinance, {
+    idempotencyKey: key,
+    sourceType: 'txt-payroll',
+    sourceReference: key,
+    personalAccountCode: opened.account!.ledgerAccountCode,
+    amount: fromNumber(amount),
+    postedAt: base.lastSavedTimestamp + 2,
+    description,
+  });
+  assert.equal(credit.ok, true, credit.message);
+  return { ok: true as const, state: credit.state, banking: opened.banking, accountCode: opened.account!.ledgerAccountCode };
+}
 
 function createEntitledOperatingState() {
   const createdAt = 1_800_000_000_000;
   const initial = createInitialState(createdAt);
-  const credit = postPersonalCredit(initial.personalFinance, {
-    idempotencyKey: 'parallel-test:opening-payroll',
-    sourceType: 'txt-payroll',
-    sourceReference: 'parallel-test:payroll-fixture',
-    amount: fromNumber(250),
-    postedAt: createdAt,
-    description: 'Parallel operations test payroll fixture',
-  });
-  assert.equal(credit.ok, true);
-  assert.ok(credit.transaction);
+  const funded = createFundedPersonalAccount(initial, 'parallel-test:opening-payroll', 250, 'Parallel operations test payroll fixture');
 
   const purchaseId = 'parallel-engine-test-purchase';
-  const debit = postPersonalDebit(credit.state, {
+  const debit = postPersonalDebit(funded.state, {
     idempotencyKey: 'shop-purchase:' + purchaseId,
     sourceType: 'shop-purchase',
     sourceReference: purchaseId,
     amount: fromNumber(90),
     postedAt: createdAt,
     description: 'Shop purchase: Corporate Revenue & Economics Engine',
-    personalAccountCode: PERSONAL_FUNDS_ACCOUNT,
+    personalAccountCode: funded.accountCode,
     counterAccountCode: 'EXPENSE.PERSONAL_SHOP_PURCHASES',
   });
   assert.equal(debit.ok, true);
@@ -77,7 +93,7 @@ function createEntitledOperatingState() {
     quantity: 1,
     amount: fromNumber(90),
     currency: 'USD',
-    payerAccountCode: PERSONAL_FUNDS_ACCOUNT,
+    payerAccountCode: funded.accountCode,
     paymentTransactionId: debit.transaction!.transactionId,
     purchasedAtWorldSeconds: 0,
     status: 'COMPLETED',
@@ -95,6 +111,7 @@ function createEntitledOperatingState() {
     cash: fromNumber(1_000_000),
     businesses: { ...initial.businesses, restaurant: { owned: 1, level: 1, branches: 1 } },
     personalFinance: debit.state,
+    banking: funded.banking,
     career: initial.career
       ? { ...initial.career, personalSavings: getPersonalFundsBalance(debit.state) }
       : initial.career,
@@ -255,14 +272,7 @@ test('Complete Edition single-license purchase enables autonomous mode, scans ow
   const { getJournalIntegrity } = await import('./regulatory/accounting');
 
   const base = createInitialState(1_800_000_000_000);
-  const fundedPersonal = postPersonalCredit(base.personalFinance, {
-    idempotencyKey: 'complete-edition:payroll-fund',
-    sourceType: 'txt-payroll',
-    sourceReference: 'complete-edition:payroll-fund',
-    amount: fromNumber(50_000),
-    postedAt: base.lastSavedTimestamp,
-    description: 'Founder savings for Complete Edition license',
-  });
+  const fundedPersonal = createFundedPersonalAccount(base, 'complete-edition:payroll-fund', 50_000, 'Founder savings for Complete Edition license');
   assert.equal(fundedPersonal.ok, true);
 
   // Player owns Restaurant (food) and Creator Studio (entertainment/media) + healthy Corporate Cash
@@ -276,13 +286,14 @@ test('Complete Edition single-license purchase enables autonomous mode, scans ow
       creator_studio: { owned: 1, level: 1, branches: 1 },
     },
     personalFinance: fundedPersonal.state,
+    banking: fundedPersonal.banking,
     career: base.career
       ? { ...base.career, personalSavings: getPersonalFundsBalance(fundedPersonal.state) }
       : base.career,
   };
 
   // Single purchase of $23,500 from Personal Savings unlocks all 16 groups & activates autonomous mode
-  const purchased = purchaseShopOffer(readyState, 'offer-corporate-revenue-economics-engine', PERSONAL_FUNDS_ACCOUNT);
+  const purchased = purchaseShopOffer(readyState, 'offer-corporate-revenue-economics-engine', TEST_PERSONAL_ACCOUNT_CODE);
   assert.equal(purchased.ok, true, purchased.message);
   assert.equal(hasCorporateRevenueEngine(purchased.state), true);
   assert.equal(purchased.state.parallelOperations?.autonomousEnabled, true);
@@ -342,14 +353,7 @@ test('Corporate Revenue & Economics Engine activates immediately at 0 owned comp
   const { getJournalIntegrity } = await import('./regulatory/accounting');
 
   const base = createInitialState(1_800_000_000_000);
-  const fundedPersonal = postPersonalCredit(base.personalFinance, {
-    idempotencyKey: 'zero-company:payroll-fund',
-    sourceType: 'txt-payroll',
-    sourceReference: 'zero-company:payroll-fund',
-    amount: fromNumber(30_000),
-    postedAt: base.lastSavedTimestamp,
-    description: 'Founder savings for zero-company activation test',
-  });
+  const fundedPersonal = createFundedPersonalAccount(base, 'zero-company:payroll-fund', 30_000, 'Founder savings for zero-company activation test');
   assert.equal(fundedPersonal.ok, true);
 
   // Explicit 0 owned companies and $0 Corporate Cash
@@ -358,12 +362,13 @@ test('Corporate Revenue & Economics Engine activates immediately at 0 owned comp
     cash: ZERO,
     businesses: {},
     personalFinance: fundedPersonal.state,
+    banking: fundedPersonal.banking,
     career: base.career
       ? { ...base.career, personalSavings: getPersonalFundsBalance(fundedPersonal.state) }
       : base.career,
   };
 
-  const purchased = purchaseShopOffer(zeroCompanyState, 'offer-corporate-revenue-economics-engine', PERSONAL_FUNDS_ACCOUNT);
+  const purchased = purchaseShopOffer(zeroCompanyState, 'offer-corporate-revenue-economics-engine', TEST_PERSONAL_ACCOUNT_CODE);
   assert.equal(purchased.ok, true, purchased.message);
   assert.equal(hasCorporateRevenueEngine(purchased.state), true);
   assert.equal(purchased.state.parallelOperations?.autonomousEnabled, true);
@@ -449,14 +454,7 @@ test('computeEconomy live cashFlowPerSec reflects active Corporate Revenue Engin
   const { deriveBusinessDecisionMetrics } = await import('./businessCardMetrics');
 
   const base = createInitialState(1_800_000_000_000);
-  const fundedPersonal = postPersonalCredit(base.personalFinance, {
-    idempotencyKey: 'hud-cashflow:payroll-fund',
-    sourceType: 'txt-payroll',
-    sourceReference: 'hud-cashflow:payroll-fund',
-    amount: fromNumber(30_000),
-    postedAt: base.lastSavedTimestamp,
-    description: 'Founder savings for HUD cashflow test',
-  });
+  const fundedPersonal = createFundedPersonalAccount(base, 'hud-cashflow:payroll-fund', 30_000, 'Founder savings for HUD cashflow test');
   assert.equal(fundedPersonal.ok, true);
 
   const initialZeroBiz = {
@@ -464,6 +462,7 @@ test('computeEconomy live cashFlowPerSec reflects active Corporate Revenue Engin
     cash: ZERO,
     businesses: {},
     personalFinance: fundedPersonal.state,
+    banking: fundedPersonal.banking,
     career: base.career
       ? { ...base.career, personalSavings: getPersonalFundsBalance(fundedPersonal.state) }
       : base.career,
@@ -472,7 +471,7 @@ test('computeEconomy live cashFlowPerSec reflects active Corporate Revenue Engin
   const purchased = purchaseShopOffer(
     initialZeroBiz,
     'offer-corporate-revenue-economics-engine',
-    PERSONAL_FUNDS_ACCOUNT
+    TEST_PERSONAL_ACCOUNT_CODE
   );
   assert.equal(purchased.ok, true, purchased.message);
 
@@ -513,14 +512,7 @@ test('computeEconomy live cashFlowPerSec reflects active Corporate Revenue Engin
 test('deserializeParallelOperationsState preserves Holding-stage streams with zero launch cost and rejects non-holding zero launch cost', async () => {
   const { purchaseShopOffer } = await import('./shop');
   const base = createInitialState(1_800_000_000_000);
-  const funded = postPersonalCredit(base.personalFinance, {
-    idempotencyKey: 'deserialize-holding:fund',
-    sourceType: 'txt-payroll',
-    sourceReference: 'deserialize-holding:fund',
-    amount: fromNumber(30_000),
-    postedAt: base.lastSavedTimestamp,
-    description: 'Holding stage serialization fixture',
-  });
+  const funded = createFundedPersonalAccount(base, 'deserialize-holding:fund', 30_000, 'Holding stage serialization fixture');
   assert.equal(funded.ok, true);
   const purchased = purchaseShopOffer(
     {
@@ -528,12 +520,13 @@ test('deserializeParallelOperationsState preserves Holding-stage streams with ze
       cash: ZERO,
       businesses: {},
       personalFinance: funded.state,
+      banking: funded.banking,
       career: base.career
         ? { ...base.career, personalSavings: getPersonalFundsBalance(funded.state) }
         : base.career,
     },
     'offer-corporate-revenue-economics-engine',
-    PERSONAL_FUNDS_ACCOUNT
+    TEST_PERSONAL_ACCOUNT_CODE
   );
   assert.equal(purchased.ok, true);
   assert.ok(purchased.state.parallelOperations);
