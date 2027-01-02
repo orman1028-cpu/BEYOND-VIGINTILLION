@@ -53,6 +53,8 @@ The connected project currently has eight migrations:
 7. `player_profile_revision_constraints`
 8. `profile_avatar_kind_type_guard`
 
+The repository contains SQL source files for migrations 006–008. The five original foundation migrations (001–005) are recorded in the live Supabase history but do not currently have SQL files in this repository. Do not recreate them blindly; capture and reconcile the exact live definitions before any fresh-project bootstrap or disaster-recovery replay.
+
 The six application tables are in the non-exposed `bv_private` schema:
 
 - `device_registry`
