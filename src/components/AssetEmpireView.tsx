@@ -277,6 +277,7 @@ function MarketplacePage() {
         <div className="mt-3 flex flex-wrap gap-3">
           <DisabledAction label="Create asset listing" reason="Listing creation is disabled until an authorized marketplace backend and asset-title verification are connected." />
           <DisabledAction label="Submit acquisition offer" reason="Offers are disabled until the acquisition adapter and ledger-backed settlement path are available." />
+          <DisabledAction label="Acquire asset" reason="Acquisition is disabled until verified seller title, buyer authority, funding-account settlement and idempotent backend handling are connected." />
         </div>
       </BvSection>
     </div>
@@ -502,6 +503,7 @@ export function AssetEmpireView({ state, activePage, onSelectPage }: AssetEmpire
       case 'my-assets':
         return (
           <div className="space-y-4">
+            <OwnershipPage />
             <BvSection title="Corporate capital register" kicker="SOURCE A" description="Corporate lifecycle assets remain owned by the legal entity recorded on each asset row.">
               <CorporateRegisterTable rows={snapshot.corporateAssets} state={state} />
             </BvSection>
