@@ -19,6 +19,12 @@ async function callHarness(page, method, ...args) {
 
 try {
   const page = await context.newPage();
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'onLine', {
+      configurable: true,
+      get: () => sessionStorage.getItem('__bv_profile_browser_offline') !== 'true',
+    });
+  });
   page.on('pageerror', (error) => failures.push(error.message));
   await page.goto(baseUrl + '/tests/player-profile-sync-browser.html', { waitUntil: 'networkidle' });
   await page.waitForFunction(() => Boolean(window.__bvProfileSyncHarness));
@@ -26,13 +32,16 @@ try {
   const seed = await callHarness(page, 'seedOfflineRevision');
   assert.ok(seed.ownerId && seed.revisionId && seed.mediaId, 'Local profile revision seed is incomplete.');
 
-  await context.setOffline(true);
+  // Keep the local test origin reachable so Chromium can reload the page while
+  // the application observes navigator.onLine === false. Remote profile transports
+  // are deterministic fakes and fail during this offline phase.
+  await page.evaluate(() => sessionStorage.setItem('__bv_profile_browser_offline', 'true'));
   results.push(await callHarness(page, 'attemptOfflineSync', seed));
   await page.reload({ waitUntil: 'networkidle' });
   await page.waitForFunction(() => Boolean(window.__bvProfileSyncHarness));
   results.push(await callHarness(page, 'inspectAfterReload', seed));
 
-  await context.setOffline(false);
+  await page.evaluate(() => sessionStorage.removeItem('__bv_profile_browser_offline'));
   results.push(await callHarness(page, 'retryAfterReconnect', seed));
   results.push(await callHarness(page, 'verifyConflictAndHydration', seed));
 
