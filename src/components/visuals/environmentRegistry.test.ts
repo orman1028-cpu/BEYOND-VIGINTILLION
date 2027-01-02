@@ -36,6 +36,7 @@ const ALL_NAV_TABS = [
   'inbox',
   'npc-contacts',
   'inventory',
+  'asset-empire',
   'shop',
   'settings',
 ];
