@@ -287,7 +287,7 @@ async function verifyConflictAndHydration(seed: Seed): Promise<BrowserResult> {
   const laterEntry = makeQueueEntry(seed.ownerId, 4, 1, laterSnapshot);
   await store.putProfileOutboxEntry(conflictEntry);
   await store.putProfileOutboxEntry(laterEntry);
-  const remoteSnapshot = { ...conflictSnapshot, displayName: 'Remote winner', profileVersion: 12 };
+  const conflictRemoteSnapshot = { ...conflictSnapshot, displayName: 'Remote winner', profileVersion: 12 };
   let conflictRpcCalls = 0;
   const conflict = await syncPlayerProfileOutbox(
     {
@@ -297,7 +297,7 @@ async function verifyConflictAndHydration(seed: Seed): Promise<BrowserResult> {
       profileTransport: {
         upsertProfileRevision: async () => {
           conflictRpcCalls += 1;
-          return { outcome: 'conflict' as const, remoteRevision: 2, remoteSnapshot };
+          return { outcome: 'conflict' as const, remoteRevision: 2, remoteSnapshot: conflictRemoteSnapshot };
         },
       },
       onAcknowledged: () => { throw new Error('A conflict must never be acknowledged as synced.'); },
@@ -316,8 +316,8 @@ async function verifyConflictAndHydration(seed: Seed): Promise<BrowserResult> {
   const remoteOwner = crypto.randomUUID().toLowerCase();
   const remoteMediaId = crypto.randomUUID().toLowerCase();
   const remoteProfile = profileWithSnapshot(remoteOwner, 'Cross-device Restored Player', 7, remoteMediaId);
-  const remoteSnapshot = buildProfileSyncPayload(remoteProfile, { hasCompanyOwnership: true });
-  let hydrated = {
+  const hydrationSnapshot = buildProfileSyncPayload(remoteProfile, { hasCompanyOwnership: true });
+  let hydrated: PlayerProfile = {
     ...createInitialPlayerProfile(101),
     profileSyncOwnerUserId: remoteOwner,
     lastSyncedRevision: 0,
@@ -333,7 +333,7 @@ async function verifyConflictAndHydration(seed: Seed): Promise<BrowserResult> {
       getActiveOwnerUserId: () => remoteOwner,
       getCurrentProfile: () => hydrated,
       hasCompanyOwnership: () => true,
-      fetchRemoteProfile: async () => ({ status: 'found', remoteRevision: 7, profileSnapshot: remoteSnapshot }),
+      fetchRemoteProfile: async () => ({ status: 'found', remoteRevision: 7, profileSnapshot: hydrationSnapshot }),
       downloadAvatar: async (mediaId, ownerUserId) => ({
         blob: new Blob([PNG_BYTES], { type: 'image/png' }),
         mimeType: 'image/png',
@@ -363,7 +363,7 @@ async function verifyConflictAndHydration(seed: Seed): Promise<BrowserResult> {
       hasCompanyOwnership: () => true,
       fetchRemoteProfile: async () => {
         dirtyFetchCalls += 1;
-        return { status: 'found', remoteRevision: 8, profileSnapshot: remoteSnapshot };
+        return { status: 'found', remoteRevision: 8, profileSnapshot: hydrationSnapshot };
       },
       downloadAvatar: async () => { throw new Error('A dirty local profile must not download over itself.'); },
       onHydrated: () => { throw new Error('Local dirty profile must not be overwritten.'); },

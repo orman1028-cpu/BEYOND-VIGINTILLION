@@ -26,7 +26,7 @@ import { ESSENTIAL_SERVICES } from '../engine/data/essentialServices';
 import { parseCommandAckResponse } from './leaderboardContract';
 import { activateEssentialServices } from '../engine/gameEngine';
 import { fromNumber } from '../engine/bigNum';
-import type { EssentialServiceId } from '../engine/types';
+import type { EssentialServiceId, PlayerProfile } from '../engine/types';
 import {
   CAUSAL_OUTBOX_STORAGE_KEY,
   loadCausalSyncOutbox,
@@ -1138,7 +1138,7 @@ test('Account switch restores only the target owner outbox snapshot and never cl
   });
 
   let activeOwner: string | null = PROFILE_OWNER_A;
-  let current = {
+  let current: PlayerProfile = {
     ...createInitialPlayerProfile(100),
     displayName: 'Account B private identity',
     profileSyncOwnerUserId: PROFILE_OWNER_B,
@@ -1171,7 +1171,7 @@ test('Account switch restores only the target owner outbox snapshot and never cl
 test('Account switch clears the previous owner identity when the new account has no local snapshot, without touching old queues', async () => {
   const store = createMemoryLeaderboardBackend();
   await store.putProfileOutboxEntry(makeProfileQueueEntry(1, PROFILE_OWNER_A));
-  let current = {
+  let current: PlayerProfile = {
     ...createInitialPlayerProfile(100),
     displayName: 'Account A private identity',
     customHeadline: 'Private headline',
@@ -1214,7 +1214,7 @@ test('Account switch clears the previous owner identity when the new account has
 test('Signing out resets the visible authenticated profile but does not inspect or claim anonymous outbox entries', async () => {
   const store = createMemoryLeaderboardBackend();
   await store.putProfileOutboxEntry(makeProfileQueueEntry(1, null));
-  let current = {
+  let current: PlayerProfile = {
     ...createInitialPlayerProfile(100),
     displayName: 'Authenticated private identity',
     profileSyncOwnerUserId: PROFILE_OWNER_A,
