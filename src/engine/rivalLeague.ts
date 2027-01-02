@@ -19,6 +19,7 @@ import { RESEARCH_NODES } from './data/research';
 import { isResearchCompleted } from './research';
 import { calculateSharedAchievementMastery, type SharedAchievementMasteryMetrics } from './AchievementIntelligence';
 import type { EconomicSummary, GameState } from './types';
+import { getPlayerSystemVerifiedTitle, hasPlayerCompanyOwnership } from './organization';
 
 export interface RivalCompetitivePlayerMetrics extends SharedAchievementMasteryMetrics {
   companies?: number;
@@ -1134,10 +1135,10 @@ export function buildLeaderboardEntries(
   category: LeaderboardCategory = 'overall'
 ): LeaderboardEntry[] {
   const playerComponents = getPlayerEmpireScore(playerState, economy);
-  const playerEntries: LeaderboardEntry[] = economy.totalBusinessesOwned > 0 ? [{
+  const playerEntries: LeaderboardEntry[] = hasPlayerCompanyOwnership(playerState) ? [{
     id: 'local-player',
     name: playerState.playerProfile?.companyPublicName?.trim() || 'Independent Enterprise',
-    subtitle: playerState.playerProfile?.title || 'Local enterprise',
+    subtitle: getPlayerSystemVerifiedTitle(playerState),
     kind: 'player' as const,
     rank: 0,
     score: scoreForCategory(playerComponents, category),
