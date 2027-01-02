@@ -138,7 +138,7 @@ import {
   setAutonomousRevenueMode,
 } from './engine/parallelOperations';
 import { calculateOfflineProgress } from './engine/idle';
-import { claimCreatorPayout, createCreatorAccount, runCreatorActivity } from './engine/creatorEconomy';
+import { activateCreatorEconomyForBankAccount, claimCreatorPayout, createCreatorAccount, runCreatorActivity } from './engine/creatorEconomy';
 import {
   archiveExecutiveMessage,
   buildLeaveDecisionEmail,
@@ -3890,7 +3890,12 @@ export default function App({ initialLoadOverride }: AppProps) {
             ? { career: { ...prev.career, personalSavings: getPersonalFundsBalance(result.personalFinance) } }
             : {}),
         };
-        return { ok: true, nextState: next, message: result.message };
+        const withCreatorOnboarding = activateCreatorEconomyForBankAccount(next);
+        return {
+          ok: true,
+          nextState: withCreatorOnboarding,
+          message: result.message,
+        };
       },
     });
     if (!outcome.ok) {
@@ -4427,6 +4432,7 @@ export default function App({ initialLoadOverride }: AppProps) {
         });
         setAppointmentError(null);
         setMode('playing');
+        setActiveTab('banking');
         document.body.dataset.state = 'playing';
         if (result.employeeId && result.offerReferenceNumber && result.effectiveDate) {
           setAppointmentConfirmation({
