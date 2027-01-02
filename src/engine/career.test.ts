@@ -21,7 +21,6 @@ import {
 } from './career';
 import { createInitialState, resignAndBuyFirstRestaurant } from './gameEngine';
 import { advanceWorldTime } from './worldTime';
-import { serializeState, deserializeAndMigrateState } from './saveManager';
 
 function acceptTxtEmployment(state: ReturnType<typeof createInitialState>) {
   const accepted = acceptTxtEmploymentWithoutBank(state);
@@ -39,6 +38,7 @@ function acceptTxtEmployment(state: ReturnType<typeof createInitialState>) {
     state: { ...accepted.state, personalFinance: opened.personalFinance, banking: opened.banking },
   };
 }
+import { serializeState, deserializeAndMigrateState } from './saveManager';
 
 function withElapsed(state: ReturnType<typeof createInitialState>, seconds: number) {
   return { ...state, worldTime: advanceWorldTime(state.worldTime, seconds) };
