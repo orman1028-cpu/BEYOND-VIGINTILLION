@@ -336,7 +336,6 @@ test('authorization holds reserve availability without changing posted wealth an
     idempotencyKey: 'test:debit:spend-held-funds',
     sourceType: 'founder-capital',
     sourceReference: 'test:debit:spend-held-funds',
-    personalAccountCode: TEST_BANK_ACCOUNT_CODE,
     amount: fromNumber(50),
     postedAt: 2_100,
     description: 'Must not spend reserved funds',
