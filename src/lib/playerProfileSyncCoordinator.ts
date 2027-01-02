@@ -37,10 +37,17 @@ function getErrorMessage(error: unknown): string {
   return (error instanceof Error ? error.message : 'Profile synchronization failed.').slice(0, 240);
 }
 
-function hasOwnerScopedPath(path: string | null, ownerUserId: string, mediaId: string): boolean {
+function hasOwnerScopedPath(
+  path: string | null,
+  ownerUserId: string,
+  mediaId: string,
+  mimeType: PlayerAvatarMediaRecord['mimeType']
+): boolean {
+  const extension = mimeType === 'image/png' ? 'png' : mimeType === 'image/jpeg' ? 'jpg' : mimeType === 'image/webp' ? 'webp' : null;
   return path !== null &&
-    path.startsWith(`${ownerUserId}/`) &&
-    new RegExp(`^${ownerUserId}/${mediaId}\\.(png|jpg|webp)$`).test(path);
+    /^[A-Za-z0-9_-]{4,128}$/.test(mediaId) &&
+    extension !== null &&
+    path === `${ownerUserId}/${mediaId}.${extension}`;
 }
 
 async function saveQueueEntry(
@@ -70,7 +77,7 @@ async function prepareAvatarReference(
   }
 
   if (record.uploadStatus === 'uploaded') {
-    if (!hasOwnerScopedPath(record.remoteStoragePath, ownerUserId, mediaId)) {
+    if (!hasOwnerScopedPath(record.remoteStoragePath, ownerUserId, mediaId, record.mimeType)) {
       throw new Error('Uploaded avatar path does not belong to the active account.');
     }
     return;
@@ -86,7 +93,7 @@ async function prepareAvatarReference(
     if (!persisted) throw new Error('Avatar upload failed and its error state could not be saved.');
     throw new Error(uploaded.message);
   }
-  if (!hasOwnerScopedPath(uploaded.remoteStoragePath, ownerUserId, mediaId)) {
+  if (!hasOwnerScopedPath(uploaded.remoteStoragePath, ownerUserId, mediaId, record.mimeType)) {
     throw new Error('Supabase returned an invalid owner-scoped avatar path.');
   }
 
@@ -126,9 +133,14 @@ async function runOwnerQueue(
     }
     if (queued.status === 'CONFLICT') return { outcome: 'conflict', entry: queued };
 
+    // Once a revision has been submitted, its expected server base is immutable.
+    // This preserves idempotent retry semantics after a network loss or account switch.
+    const submissionBaseRevision = queued.attempts > 0
+      ? queued.baseSyncedRevision
+      : latestAckRevision;
     const entry: PlayerProfileSyncQueueEntry = {
       ...queued,
-      baseSyncedRevision: latestAckRevision,
+      baseSyncedRevision: submissionBaseRevision,
       status: 'SUBMITTED',
       attempts: queued.attempts + 1,
       updatedAt: Date.now(),
@@ -151,14 +163,24 @@ async function runOwnerQueue(
           remoteSnapshot: response.remoteSnapshot ?? null,
           lastError: `Server profile changed at revision ${response.remoteRevision}. Reconcile before retrying.`,
         });
-        return { outcome: 'conflict', entry: conflictEntry };
+        return normalizeOwnerId(dependencies.getActiveOwnerUserId()) === ownerId
+          ? { outcome: 'conflict', entry: conflictEntry }
+          : { outcome: 'owner-changed' };
       }
-      if (response.outcome === 'rejected') throw new Error(response.message);
+      if (response.outcome === 'rejected') {
+        if (normalizeOwnerId(dependencies.getActiveOwnerUserId()) !== ownerId) {
+          return { outcome: 'owner-changed' };
+        }
+        throw new Error(response.message);
+      }
       if (!Number.isSafeInteger(response.remoteRevision) || response.remoteRevision <= entry.baseSyncedRevision) {
         throw new Error('Server acknowledgement did not advance the profile revision.');
       }
 
-      await dependencies.onAcknowledged(entry, response.remoteRevision);
+      // A request already accepted by Supabase remains acknowledged for its original
+      // owner even if the user changed accounts while the response was in flight.
+      const ownerStillActive = normalizeOwnerId(dependencies.getActiveOwnerUserId()) === ownerId;
+      if (ownerStillActive) await dependencies.onAcknowledged(entry, response.remoteRevision);
       await saveQueueEntry(dependencies.store, {
         ...entry,
         status: 'SYNCED',
@@ -168,6 +190,7 @@ async function runOwnerQueue(
       });
       latestAckRevision = response.remoteRevision;
       didSync = true;
+      if (!ownerStillActive) return { outcome: 'owner-changed' };
     } catch (error) {
       const failedEntry = await saveQueueEntry(dependencies.store, {
         ...entry,
@@ -203,7 +226,8 @@ export function mergeRemoteProfilePayload(
   remote: PublicProfileSyncPayload,
   remoteRevision: number,
   avatarRef?: PlayerProfile['avatarRef'],
-  hasCompanyOwnership = false
+  hasCompanyOwnership = false,
+  ownerUserId?: string | null
 ): PlayerProfile {
   return {
     ...current,
@@ -219,6 +243,7 @@ export function mergeRemoteProfilePayload(
     companyPublicName: hasCompanyOwnership ? remote.companyPublicName : current.companyPublicName,
     ...(avatarRef ? { avatarRef } : {}),
     profileVersion: remote.profileVersion,
+    profileSyncOwnerUserId: normalizeOwnerId(ownerUserId) || current.profileSyncOwnerUserId || null,
     lastSyncedRevision: remoteRevision,
     profileUpdatedOffline: false,
   };
@@ -229,9 +254,14 @@ export function markProfileRevisionAcknowledged(
   entry: PlayerProfileSyncQueueEntry,
   remoteRevision: number
 ): PlayerProfile {
+  const entryOwnerId = normalizeOwnerId(entry.ownerUserId);
+  const currentOwnerId = normalizeOwnerId(current.profileSyncOwnerUserId);
+  if (entryOwnerId && currentOwnerId && entryOwnerId !== currentOwnerId) return current;
+
   const currentVersion = current.profileVersion ?? 1;
   return {
     ...current,
+    profileSyncOwnerUserId: entryOwnerId || current.profileSyncOwnerUserId || null,
     lastSyncedRevision: remoteRevision,
     profileUpdatedOffline: currentVersion > entry.profileVersion,
   };
@@ -274,7 +304,9 @@ async function runProfileHydration(
     return 'owner-changed';
   }
   const initialProfile = dependencies.getCurrentProfile();
-  if (initialProfile.profileUpdatedOffline) return 'local-dirty';
+  const localProfileOwnerId = normalizeOwnerId(initialProfile.profileSyncOwnerUserId);
+  const localDirtyBelongsToAnotherOwner = Boolean(localProfileOwnerId) && localProfileOwnerId !== ownerId;
+  if (initialProfile.profileUpdatedOffline && !localDirtyBelongsToAnotherOwner) return 'local-dirty';
   const queued = await dependencies.store.listProfileOutbox(ownerId);
   if (queued.some((entry) => entry.status !== 'SYNCED' && entry.status !== 'RESOLVED')) {
     return 'local-dirty';
@@ -282,7 +314,41 @@ async function runProfileHydration(
 
   const remote = await dependencies.fetchRemoteProfile(ownerId);
   if (normalizeOwnerId(dependencies.getActiveOwnerUserId()) !== ownerId) return 'owner-changed';
-  if (remote.status === 'empty') return 'empty';
+  if (remote.status === 'empty') {
+    // A previously hydrated account must not leave its private identity visible
+    // when a different account has no remote profile yet. Keep engine-owned fields.
+    if (localProfileOwnerId && localProfileOwnerId !== ownerId) {
+      const resetAt = Date.now();
+      await dependencies.onHydrated({
+        ...initialProfile,
+        displayName: 'Founder',
+        biography: 'Building a career through disciplined work, continuous learning, and responsible financial decisions.',
+        emblem: 'briefcase',
+        avatarRef: {
+          kind: 'default',
+          assetPath: '/assets/player/player-default-portrait.png',
+          mediaId: null,
+          crop: { x: 0, y: 0, zoom: 1 },
+          mimeType: 'image/png',
+          updatedAt: resetAt,
+          uploadStatus: 'local_only',
+        },
+        customHeadline: '',
+        motto: '',
+        location: '',
+        expertiseTags: [],
+        profileVisibility: 'private',
+        leaderboardOptIn: false,
+        companyPublicName: '',
+        profileVersion: 1,
+        profileSyncOwnerUserId: ownerId,
+        lastSyncedRevision: 0,
+        profileUpdatedOffline: false,
+      });
+      return 'hydrated';
+    }
+    return 'empty';
+  }
 
   const currentProfile = dependencies.getCurrentProfile();
   if (
@@ -356,7 +422,8 @@ async function runProfileHydration(
       remote.profileSnapshot,
       remote.remoteRevision,
       avatarRef,
-      dependencies.hasCompanyOwnership()
+      dependencies.hasCompanyOwnership(),
+      ownerId
     )
   );
   return 'hydrated';

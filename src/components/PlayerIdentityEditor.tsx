@@ -238,6 +238,7 @@ export function PlayerIdentityEditor({
           activeOwnerUserId,
           profile.lastSyncedRevision ?? 0
         );
+        didReceiveServerAck = syncResult.outcome === 'synced';
         if (cancelled || activeOwnerRef.current?.trim().toLowerCase() !== activeOwnerUserId.trim().toLowerCase()) return;
 
         if (syncResult.outcome === 'conflict') {
@@ -258,7 +259,6 @@ export function PlayerIdentityEditor({
           setSyncState('synced');
           setSyncNotice('Synced');
           setSaveNotice('Synced');
-          return;
         }
 
         const hydration = await hydrateRemotePlayerProfile(
@@ -288,9 +288,17 @@ export function PlayerIdentityEditor({
         } else if (hydration === 'local-dirty') {
           setSyncState('pending');
           setSyncNotice('Saved locally · Sync pending. Local edits were kept; review the pending revision.');
+        } else if (hydration === 'empty' && didReceiveServerAck) {
+          setSyncState('synced');
+          setSyncNotice('Synced');
+          setSaveNotice('Synced');
         }
       } catch (error) {
-        if (!cancelled) {
+        if (!cancelled && didReceiveServerAck) {
+          setSyncState('synced');
+          setSyncNotice('Synced · Remote profile refresh is temporarily unavailable.');
+          setSaveNotice('Synced');
+        } else if (!cancelled) {
           setSyncState('failed');
           setSyncNotice(`Sync unavailable; your local save is safe. ${error instanceof Error ? error.message : 'Retry when online.'}`);
         }
@@ -400,6 +408,15 @@ export function PlayerIdentityEditor({
       return;
     }
     if (
+      reconcileConflict && conflictEntry &&
+      (conflictEntry.ownerUserId?.trim().toLowerCase() ?? null) !==
+        (activeOwnerUserId?.trim().toLowerCase() ?? null)
+    ) {
+      setSyncState('pending');
+      setSyncNotice('The signed-in account changed. Reopen the profile conflict under its original account before reconciling.');
+      return;
+    }
+    if (
       pendingUpload &&
       (pendingUpload.ownerUserId?.trim().toLowerCase() ?? null) !==
         (activeOwnerUserId?.trim().toLowerCase() ?? null)
@@ -458,6 +475,7 @@ export function PlayerIdentityEditor({
             uploadStatus: currentAvatarRef.uploadStatus ?? 'pending_upload',
           };
 
+    let didReceiveServerAck = false;
     try {
       const store = await getLeaderboardStoreBackend();
       if (pendingUpload) {
@@ -525,6 +543,22 @@ export function PlayerIdentityEditor({
         },
         now
       );
+      const generatedProfile = nextState.playerProfile ?? profile;
+      const activeOwnerKey = activeOwnerUserId?.trim().toLowerCase() ?? null;
+      const sameProfileOwner = Boolean(activeOwnerKey) &&
+        (generatedProfile.profileSyncOwnerUserId?.trim().toLowerCase() ?? null) === activeOwnerKey;
+      const ownerBaseRevision = reconcileConflict
+        ? conflictEntry?.remoteRevision ?? (sameProfileOwner ? generatedProfile.lastSyncedRevision ?? 0 : 0)
+        : sameProfileOwner ? generatedProfile.lastSyncedRevision ?? 0 : 0;
+      nextState = {
+        ...nextState,
+        playerProfile: {
+          ...generatedProfile,
+          profileSyncOwnerUserId: activeOwnerKey,
+          lastSyncedRevision: ownerBaseRevision,
+        },
+      };
+
       if (reconcileConflict && conflictEntry?.remoteSnapshot?.profileVersion !== undefined) {
         const newProfile = nextState.playerProfile ?? profile;
         const minimumVersion = Math.floor(conflictEntry.remoteSnapshot.profileVersion) + 1;
@@ -555,9 +589,7 @@ export function PlayerIdentityEditor({
           revisionId,
           ownerUserId: activeOwnerUserId,
           profileVersion: savedProfile.profileVersion ?? 1,
-          baseSyncedRevision: reconcileConflict
-            ? conflictEntry?.remoteRevision ?? savedProfile.lastSyncedRevision ?? 0
-            : savedProfile.lastSyncedRevision ?? 0,
+          baseSyncedRevision: savedProfile.lastSyncedRevision ?? 0,
           status: 'PENDING_LOCAL',
           attempts: 0,
           createdAt: now,

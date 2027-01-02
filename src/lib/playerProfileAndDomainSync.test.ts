@@ -799,6 +799,7 @@ test('Profile retry reuses its revision UUID and immutable payload after a netwo
   await store.putProfileOutboxEntry(entry);
   const submitted: PlayerProfileSyncQueueEntry[] = [];
   let attempt = 0;
+  const submittedBases: number[] = [];
   let serverRevision = 0;
   let serverRevisionId: string | null = null;
   let serverSnapshot: PublicProfileSyncPayload | null = null;
@@ -807,6 +808,7 @@ test('Profile retry reuses its revision UUID and immutable payload after a netwo
     profileTransport: {
       upsertProfileRevision: async (revision: PlayerProfileSyncQueueEntry) => {
         submitted.push(revision);
+        submittedBases.push(revision.baseSyncedRevision);
         attempt += 1;
         if (serverRevisionId === revision.revisionId) {
           assert.deepEqual(revision.snapshot, serverSnapshot);
@@ -828,10 +830,11 @@ test('Profile retry reuses its revision UUID and immutable payload after a netwo
   const failed = await syncPlayerProfileOutbox(deps, PROFILE_OWNER_A, 0);
   assert.equal(failed.outcome, 'failed');
   assert.equal((await store.listProfileOutbox(PROFILE_OWNER_A))[0]?.status, 'FAILED');
-  const retried = await syncPlayerProfileOutbox(deps, PROFILE_OWNER_A, 0);
+  const retried = await syncPlayerProfileOutbox(deps, PROFILE_OWNER_A, 99);
   assert.equal(retried.outcome, 'synced');
   assert.equal(submitted[0].revisionId, submitted[1].revisionId);
   assert.deepEqual(submitted[0].snapshot, submitted[1].snapshot);
+  assert.deepEqual(submittedBases, [0, 0]);
   assert.equal(serverRevision, 1);
 });
 
@@ -1018,6 +1021,95 @@ test('Acknowledging an older revision advances only the server base and keeps ne
   assert.equal(acknowledged.profileVersion, 2);
   assert.equal(acknowledged.lastSyncedRevision, 1);
   assert.equal(acknowledged.profileUpdatedOffline, true);
+});
+
+
+test('An ACK that arrives after an account switch is stored for its owner without mutating the newly active profile', async () => {
+  const store = createMemoryLeaderboardBackend();
+  await store.putProfileOutboxEntry(makeProfileQueueEntry(1, PROFILE_OWNER_A));
+  await store.putProfileOutboxEntry(makeProfileQueueEntry(2, PROFILE_OWNER_A));
+  let activeOwner: string | null = PROFILE_OWNER_A;
+  let acknowledgementsApplied = 0;
+  const observedBases: number[] = [];
+  const deps = {
+    store,
+    profileTransport: {
+      upsertProfileRevision: async (entry: PlayerProfileSyncQueueEntry) => {
+        observedBases.push(entry.baseSyncedRevision);
+        if (entry.profileVersion === 1) {
+          activeOwner = PROFILE_OWNER_B;
+          return { outcome: 'synced' as const, remoteRevision: 1 };
+        }
+        return { outcome: 'synced' as const, remoteRevision: 2 };
+      },
+    },
+    avatarTransport: { uploadAvatarMedia: async () => ({ ok: false as const, message: 'not expected' }) },
+    getActiveOwnerUserId: () => activeOwner,
+    onAcknowledged: () => { acknowledgementsApplied += 1; },
+  };
+
+  const switched = await syncPlayerProfileOutbox(deps, PROFILE_OWNER_A, 0);
+  assert.equal(switched.outcome, 'owner-changed');
+  const afterSwitch = await store.listProfileOutbox(PROFILE_OWNER_A);
+  assert.equal(afterSwitch[0]?.status, 'SYNCED');
+  assert.equal(afterSwitch[0]?.remoteRevision, 1);
+  assert.equal(afterSwitch[1]?.status, 'PENDING_LOCAL');
+  assert.equal(acknowledgementsApplied, 0);
+
+  activeOwner = PROFILE_OWNER_A;
+  const resumed = await syncPlayerProfileOutbox(deps, PROFILE_OWNER_A, 0);
+  assert.equal(resumed.outcome, 'synced');
+  assert.deepEqual(observedBases, [0, 1]);
+  assert.equal((await store.listProfileOutbox(PROFILE_OWNER_A))[1]?.baseSyncedRevision, 1);
+  assert.equal(acknowledgementsApplied, 1);
+});
+
+test('A profile ACK for another owner cannot advance the active account revision marker', () => {
+  const current = {
+    ...createInitialPlayerProfile(100),
+    displayName: 'Account B',
+    profileSyncOwnerUserId: PROFILE_OWNER_B,
+    lastSyncedRevision: 8,
+  };
+  const acknowledged = markProfileRevisionAcknowledged(
+    current,
+    makeProfileQueueEntry(1, PROFILE_OWNER_A),
+    9
+  );
+  assert.deepEqual(acknowledged, current);
+});
+
+test('Hydration for a new owner isolates the previous account profile while retaining its outbox', async () => {
+  const store = createMemoryLeaderboardBackend();
+  const accountAProfile = {
+    ...createInitialPlayerProfile(100),
+    displayName: 'Account A private name',
+    customHeadline: 'Account A headline',
+    profileSyncOwnerUserId: PROFILE_OWNER_A,
+    profileVersion: 4,
+    profileUpdatedOffline: true,
+  };
+  await store.putProfileOutboxEntry(makeProfileQueueEntry(4, PROFILE_OWNER_A));
+  let hydratedProfile = accountAProfile;
+
+  const result = await hydrateRemotePlayerProfile({
+    store,
+    getActiveOwnerUserId: () => PROFILE_OWNER_B,
+    getCurrentProfile: () => hydratedProfile,
+    hasCompanyOwnership: () => true,
+    fetchRemoteProfile: async () => ({ status: 'empty', remoteRevision: 0, profileSnapshot: null }),
+    downloadAvatar: async () => { throw new Error('not expected'); },
+    onHydrated: (nextProfile) => { hydratedProfile = nextProfile; },
+  }, PROFILE_OWNER_B);
+
+  assert.equal(result, 'hydrated');
+  assert.equal(hydratedProfile.displayName, 'Founder');
+  assert.equal(hydratedProfile.customHeadline, '');
+  assert.equal(hydratedProfile.avatarRef?.kind, 'default');
+  assert.equal(hydratedProfile.profileSyncOwnerUserId, PROFILE_OWNER_B);
+  assert.equal(hydratedProfile.lastSyncedRevision, 0);
+  assert.equal(hydratedProfile.profileUpdatedOffline, false);
+  assert.equal((await store.listProfileOutbox(PROFILE_OWNER_A))[0]?.status, 'PENDING_LOCAL');
 });
 
 test('Hydration preserves dirty local edits and engine-authoritative profile fields', async () => {
