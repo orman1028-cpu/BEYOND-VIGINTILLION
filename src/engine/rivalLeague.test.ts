@@ -278,7 +278,7 @@ test('leaderboard reflects saved company identity only after the player owns a b
       ...base.playerProfile!,
       displayName: 'Personal Owner Name',
       companyPublicName: '',
-      title: 'Sovereign Founder',
+      title: 'Founder & Chairperson',
     },
   };
   const economyNoName = computeEconomy(ownerWithoutCompanyName);
@@ -300,7 +300,7 @@ test('leaderboard reflects saved company identity only after the player owns a b
 
   assert.ok(player);
   assert.equal(player.name, 'Sovereign Holdings');
-  assert.equal(player.subtitle, 'Sovereign Founder');
+  assert.equal(player.subtitle, 'Founder & Chairperson');
 });
 
 test('EPR remains differentiable beyond 10^150 through Omega Horizon magnitudes', () => {
