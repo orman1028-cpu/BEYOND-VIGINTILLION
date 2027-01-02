@@ -297,7 +297,7 @@ export function CandidateMarketplacePanel({
                 <div>
                   <div className="flex flex-wrap items-center gap-2"><div className="text-xs font-semibold text-[var(--accent-gold-soft)]">{c.fullName}</div><span className="border px-1.5 py-0.5 text-[8px] uppercase tracking-wider" style={{ borderColor: getTalentTierDefinition(c.tierId).color, color: getTalentTierDefinition(c.tierId).color }}>{getTalentTierDefinition(c.tierId).label}</span></div>
                   <div className="text-[10px] text-[var(--text-muted)]">
-                    {JOB_ROLES[c.roleId]?.name ?? c.roleId} · {WORKFORCE_RECRUITMENT_STRATEGIES[c.strategy].label} · Cost ${c.estimatedHireCost.toLocaleString('en-US')}
+                    {JOB_ROLES[c.roleId]?.name ?? c.roleId} · {WORKFORCE_RECRUITMENT_STRATEGIES[c.strategy].label} · Cost {formatMoney(fromNumber(c.estimatedHireCost), state.settings, 0)}
                   </div>
                 </div>
                 <StatusLED tone={c.stage === 'offered' ? 'operational' : 'info'} label={c.stage} size="xs" />
@@ -621,7 +621,7 @@ export function PerformanceDevelopmentSection({
                   onClick={() => handlers.onInvestTraining(prog.id, businessId)}
                   className={level >= prog.maxLevel ? ghostBtn : goldBtn}
                 >
-                  {level >= prog.maxLevel ? 'Mastered' : `Invest $${nextCost.toLocaleString('en-US')}`}
+                  {level >= prog.maxLevel ? 'Mastered' : `Invest ${formatMoney(fromNumber(nextCost), state.settings, 0)}`}
                 </button>
               </div>
             );

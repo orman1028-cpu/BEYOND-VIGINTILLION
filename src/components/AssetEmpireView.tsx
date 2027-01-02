@@ -21,7 +21,7 @@ import { resolvePrimaryReceivingAccountCode } from '../engine/finance/banking';
 import { getPersonalAccountAvailableBalance } from '../engine/finance/core';
 import { hasPlayerCompanyOwnership } from '../engine/organization';
 import type { GameState } from '../engine/types';
-import { formatUsd } from '../utils/format';
+import { formatMoney, getCurrencySymbol } from '../utils/format';
 import { BvModuleFrame } from './ui';
 import { ASSET_EMPIRE_CATALOG } from '../assetEmpire/catalog';
 import {
@@ -95,13 +95,16 @@ function formatCorporateAmount(value: BigNum, currency: string, state: GameState
   return formatBN(value, state.settings.numberFormat, {
     compact: state.settings.compactNumbers,
     decimals: 2,
-    currencySymbol: currency.toUpperCase() === 'USD' ? '$' : `${currency.toUpperCase()} `,
+    currencySymbol:
+      currency.toUpperCase() === 'USD'
+        ? getCurrencySymbol(state.settings.currencyDisplay)
+        : `${currency.toUpperCase()} `,
   });
 }
 
 function formatInventoryAmount(value: number, state: GameState) {
   if (!Number.isFinite(value)) return 'Unavailable';
-  return formatUsd(fromNumber(value), state.settings, 0);
+  return formatMoney(fromNumber(value), state.settings, 0);
 }
 
 function formatStatusLabel(status: string) {
@@ -136,7 +139,7 @@ function ArchitecturalPlate({
 
   return (
     <header
-      className={`relative overflow-hidden rounded-[6px] border border-[var(--border-gold)]/75 bg-[#08090B] ${heightClass}`}
+      className={`relative overflow-hidden rounded-[6px] border border-[var(--border-gold)]/75 bg-[#09090B] ${heightClass}`}
     >
       {!failed ? (
         <img
@@ -178,12 +181,12 @@ function ArchitecturalPlate({
               <span>{eyebrow}</span>
             </div>
             <h1
-              className="mt-2.5 text-2xl font-semibold tracking-[0.06em] text-[#F5E6C4] sm:text-4xl"
+              className="mt-2.5 text-2xl font-semibold tracking-[0.06em] text-[#E8C875] sm:text-4xl"
               style={{ fontFamily: 'var(--font-display)', textWrap: 'balance' }}
             >
               {title}
             </h1>
-            <p className="mt-2 max-w-xl text-xs leading-relaxed text-[#C4C4CC] sm:text-[13px]">
+            <p className="mt-2 max-w-xl text-xs leading-relaxed text-[#A1A1AA] sm:text-[13px]">
               {description}
             </p>
           </div>
@@ -204,7 +207,7 @@ function DualCustodyEmblem({
   corporatePhysicalCount: number;
 }) {
   return (
-    <div className="relative flex flex-col items-center justify-center rounded-[6px] border border-[#D4AF37]/25 bg-[#08090B]/70 px-5 py-6 backdrop-blur-sm">
+    <div className="relative flex flex-col items-center justify-center rounded-[6px] border border-[#D4AF37]/25 bg-[#09090B]/70 px-5 py-6 backdrop-blur-sm">
       <svg
         viewBox="0 0 260 156"
         className="h-40 w-full max-w-[300px]"
@@ -235,7 +238,7 @@ function DualCustodyEmblem({
         <text x="184" y="115" textAnchor="middle" fill="#A1A1AA" fontSize="5.8" letterSpacing="0.9">
           PHYSICAL
         </text>
-        <polygon points="130,71 136,78 130,85 124,78" fill="#0B0C0E" stroke="#D4AF37" strokeWidth="1" />
+        <polygon points="130,71 136,78 130,85 124,78" fill="#101114" stroke="#D4AF37" strokeWidth="1" />
       </svg>
       <div className="mt-1 text-center">
         <div className="text-[10px] font-medium uppercase tracking-[0.2em] text-[#D4AF37]">
@@ -419,7 +422,7 @@ function DeedRegistryTable({
             return (
               <tr key={deed.globalAssetId} className="transition-colors hover:bg-white/[0.02]">
                 <td className="py-3.5 pr-4">
-                  <div className="font-medium text-[#F5E6C4]">{deed.title}</div>
+                  <div className="font-medium text-[#E8C875]">{deed.title}</div>
                   <div className="mt-0.5 font-mono text-[10px] text-[var(--text-muted)]">
                     {deed.globalAssetId} · {formatStatusLabel(deed.ownershipTitle.interestKind)} ({share})
                   </div>
@@ -441,7 +444,7 @@ function DeedRegistryTable({
                 <td className="px-3 py-3.5 text-right font-mono tabular-nums text-[var(--text-secondary)]">
                   {formatInventoryAmount(deed.bookValueUsd, state)}
                 </td>
-                <td className="px-3 py-3.5 text-right font-mono tabular-nums text-[#F5E6C4]">
+                <td className="px-3 py-3.5 text-right font-mono tabular-nums text-[#E8C875]">
                   {deed.appraisedMarketValueUsd === null
                     ? 'Unassessed'
                     : formatInventoryAmount(deed.appraisedMarketValueUsd, state)}
@@ -454,7 +457,7 @@ function DeedRegistryTable({
                           type="button"
                           aria-label={`Appraise ${deed.title}`}
                           onClick={() => actions.onAppraise(deed.globalAssetId)}
-                          className="border border-[var(--border-subtle)] bg-[#0C0D10] px-2.5 py-1 text-[10px] uppercase tracking-wider text-[var(--text-secondary)] transition-colors hover:border-[#D4AF37]/60 hover:text-[#F5E6C4]"
+                          className="border border-[var(--border-subtle)] bg-[#101114] px-2.5 py-1 text-[10px] uppercase tracking-wider text-[var(--text-secondary)] transition-colors hover:border-[#D4AF37]/60 hover:text-[#E8C875]"
                         >
                           Appraise
                         </button>
@@ -539,7 +542,7 @@ function CorporateLedgerList({
               <td className="px-3 py-3.5 text-right font-mono tabular-nums text-[var(--text-secondary)]">
                 {formatCorporateAmount(asset.capitalizedCost, asset.currency, state)}
               </td>
-              <td className="px-3 py-3.5 text-right font-mono tabular-nums text-[#F5E6C4]">
+              <td className="px-3 py-3.5 text-right font-mono tabular-nums text-[#E8C875]">
                 {formatCorporateAmount(getCorporateAssetBookValue(asset), asset.currency, state)}
               </td>
               <td className="py-3.5 pl-3 text-right">
@@ -558,7 +561,7 @@ function CorporateLedgerList({
                         sourceAssetId: asset.id,
                       })
                     }
-                    className="inline-flex items-center gap-1 border border-[#D4AF37]/50 bg-[#D4AF37]/10 px-2.5 py-1 text-[10px] font-medium uppercase tracking-wider text-[#F5E6C4] transition-colors hover:bg-[#D4AF37]/20"
+                    className="inline-flex items-center gap-1 border border-[#D4AF37]/50 bg-[#D4AF37]/10 px-2.5 py-1 text-[10px] font-medium uppercase tracking-wider text-[#E8C875] transition-colors hover:bg-[#D4AF37]/20"
                   >
                     <RefreshCw className="h-3 w-3" aria-hidden="true" />
                     Reconcile Deed
@@ -620,7 +623,7 @@ function PhysicalLedgerList({
               <td className="px-3 py-3.5 text-right font-mono tabular-nums text-[var(--text-secondary)]">
                 {formatInventoryAmount(asset.acquisitionCostUsd, state)}
               </td>
-              <td className="px-3 py-3.5 text-right font-mono tabular-nums text-[#F5E6C4]">
+              <td className="px-3 py-3.5 text-right font-mono tabular-nums text-[#E8C875]">
                 {formatInventoryAmount(asset.netBookValueUsd, state)}
               </td>
               <td className="py-3.5 pl-3 text-right">
@@ -639,7 +642,7 @@ function PhysicalLedgerList({
                         sourceAssetId: asset.assetId,
                       })
                     }
-                    className="inline-flex items-center gap-1 border border-[#D4AF37]/50 bg-[#D4AF37]/10 px-2.5 py-1 text-[10px] font-medium uppercase tracking-wider text-[#F5E6C4] transition-colors hover:bg-[#D4AF37]/20"
+                    className="inline-flex items-center gap-1 border border-[#D4AF37]/50 bg-[#D4AF37]/10 px-2.5 py-1 text-[10px] font-medium uppercase tracking-wider text-[#E8C875] transition-colors hover:bg-[#D4AF37]/20"
                   >
                     <RefreshCw className="h-3 w-3" aria-hidden="true" />
                     Reconcile Deed
@@ -666,7 +669,7 @@ function VaultWingNavigation({
   return (
     <nav
       aria-label="ASSET EMPIRE navigation"
-      className="border-b border-[var(--border-subtle)] bg-[#060709]/80 px-1 backdrop-blur-sm"
+      className="border-b border-[var(--border-subtle)] bg-[#000000]/80 px-1 backdrop-blur-sm"
     >
       <div className="hidden xl:flex flex-wrap items-stretch justify-between gap-x-3 gap-y-0">
         {ASSET_EMPIRE_NAV_GROUPS.map((group) => (
@@ -685,7 +688,7 @@ function VaultWingNavigation({
                   onClick={() => onSelectPage(id)}
                   className={`relative px-2 py-3 text-[11px] font-medium tracking-[0.02em] whitespace-nowrap transition-colors ${
                     isActive
-                      ? 'text-[#F5E6C4]'
+                      ? 'text-[#E8C875]'
                       : 'text-[var(--text-secondary)] hover:text-[#E8C875]'
                   }`}
                 >
@@ -716,7 +719,7 @@ function VaultWingNavigation({
               title={page.description}
               className={`relative shrink-0 px-3 py-3 text-[11px] font-medium tracking-[0.04em] whitespace-nowrap transition-colors ${
                 isActive
-                  ? 'text-[#F5E6C4]'
+                  ? 'text-[#E8C875]'
                   : 'text-[var(--text-secondary)] hover:text-[#E8C875]'
               }`}
             >
@@ -756,7 +759,7 @@ function AssetClassGalleryPlate({
     <button
       type="button"
       onClick={onOpen}
-      className="group relative flex min-h-[210px] flex-col justify-between overflow-hidden rounded-[6px] border border-[var(--border-subtle)] bg-[#090A0D] p-5 text-left transition-all duration-300 hover:border-[#D4AF37]/65 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#D4AF37]"
+      className="group relative flex min-h-[210px] flex-col justify-between overflow-hidden rounded-[6px] border border-[var(--border-subtle)] bg-[#09090B] p-5 text-left transition-all duration-300 hover:border-[#D4AF37]/65 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#D4AF37]"
     >
       {!failed ? (
         <img
@@ -772,7 +775,7 @@ function AssetClassGalleryPlate({
       ) : null}
       <div
         aria-hidden="true"
-        className="absolute inset-0 bg-gradient-to-t from-[#050507] via-[#07080A]/70 to-[#07080A]/40"
+        className="absolute inset-0 bg-gradient-to-t from-[#000000] via-[#09090B]/70 to-[#09090B]/40"
       />
       <div
         aria-hidden="true"
@@ -784,7 +787,7 @@ function AssetClassGalleryPlate({
           {art.folioCode}
         </span>
         <ArrowUpRight
-          className="h-4 w-4 text-[#D4AF37]/65 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[#F5E6C4]"
+          className="h-4 w-4 text-[#D4AF37]/65 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[#E8C875]"
           aria-hidden="true"
         />
       </div>
@@ -794,12 +797,12 @@ function AssetClassGalleryPlate({
           {art.eyebrow}
         </div>
         <h3
-          className="mt-1 text-lg font-semibold tracking-[0.04em] text-[#F5E6C4] transition-colors group-hover:text-white"
+          className="mt-1 text-lg font-semibold tracking-[0.04em] text-[#E8C875] transition-colors group-hover:text-white"
           style={{ fontFamily: 'var(--font-display)' }}
         >
           {art.headline}
         </h3>
-        <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-white/10 pt-2 font-mono text-[10px] tabular-nums text-[#C4C4CC]">
+        <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-white/10 pt-2 font-mono text-[10px] tabular-nums text-[#A1A1AA]">
           {totalRecordedRows === 0 ? (
             <span className="text-[#A1A1AA]">No holdings recorded</span>
           ) : (
@@ -846,7 +849,7 @@ function VaultAtriumOverview({
               Current Estate Posture
             </div>
             <h2
-              className="mt-2 text-2xl font-semibold tracking-[0.03em] text-[#F5E6C4] sm:text-3xl"
+              className="mt-2 text-2xl font-semibold tracking-[0.03em] text-[#E8C875] sm:text-3xl"
               style={{ fontFamily: 'var(--font-display)', textWrap: 'balance' }}
             >
               {reconciledDeedCount > 0
@@ -913,7 +916,7 @@ function VaultAtriumOverview({
           </dl>
 
           {unlinkedLegacyCount > 0 && (
-            <div className="border-l-2 border-[#D4AF37] bg-[#0C0D10] px-4 py-3 text-xs text-[#F5E6C4]">
+            <div className="border-l-2 border-[#D4AF37] bg-[#101114] px-4 py-3 text-xs text-[#E8C875]">
               <span className="font-mono text-[#E8C875]">{unlinkedLegacyCount}</span> unlinked legacy
               register asset(s) detected. Open <strong className="text-[#E8C875]">My Assets</strong> to reconcile them into verified deeds without duplicating cost.
             </div>
@@ -923,7 +926,7 @@ function VaultAtriumOverview({
             <button
               type="button"
               onClick={() => onSelectPage('marketplace')}
-              className="inline-flex min-h-10 items-center gap-2 border border-[#D4AF37]/70 bg-[#D4AF37]/14 px-4 py-2 text-xs font-medium uppercase tracking-[0.14em] text-[#F5E6C4] transition-colors hover:bg-[#D4AF37]/24"
+              className="inline-flex min-h-10 items-center gap-2 border border-[#D4AF37]/70 bg-[#D4AF37]/14 px-4 py-2 text-xs font-medium uppercase tracking-[0.14em] text-[#E8C875] transition-colors hover:bg-[#D4AF37]/24"
             >
               Open Acquisition Salon
               <ArrowUpRight className="h-3.5 w-3.5 text-[#E8C875]" aria-hidden="true" />
@@ -931,7 +934,7 @@ function VaultAtriumOverview({
             <button
               type="button"
               onClick={() => onSelectPage('my-assets')}
-              className="inline-flex min-h-10 items-center gap-2 border border-[var(--border-subtle)] bg-[#0C0D10] px-4 py-2 text-xs font-medium uppercase tracking-[0.14em] text-[var(--text-primary)] transition-colors hover:border-[#D4AF37]/50 hover:text-[#F5E6C4]"
+              className="inline-flex min-h-10 items-center gap-2 border border-[var(--border-subtle)] bg-[#101114] px-4 py-2 text-xs font-medium uppercase tracking-[0.14em] text-[var(--text-primary)] transition-colors hover:border-[#D4AF37]/50 hover:text-[#E8C875]"
             >
               Open Deed Archive
             </button>
@@ -959,7 +962,7 @@ function VaultAtriumOverview({
               Six Sovereign Asset Classes
             </div>
             <h2
-              className="mt-1 text-xl font-semibold tracking-[0.04em] text-[#F5E6C4]"
+              className="mt-1 text-xl font-semibold tracking-[0.04em] text-[#E8C875]"
               style={{ fontFamily: 'var(--font-display)' }}
             >
               Explore the Wings
@@ -1037,7 +1040,7 @@ function VaultAtriumOverview({
               <span>{portal.kicker}</span>
             </div>
             <h3
-              className="mt-2 text-base font-semibold tracking-wide text-[#F5E6C4] group-hover:text-white"
+              className="mt-2 text-base font-semibold tracking-wide text-[#E8C875] group-hover:text-white"
               style={{ fontFamily: 'var(--font-display)' }}
             >
               {portal.title}
@@ -1087,13 +1090,13 @@ function MarketplaceSalonPage({
   const scopeReadyMessage =
     fundingScope === 'PERSONAL'
       ? personalBankCode
-        ? `Personal Bank (${personalBankCode}) available: ${formatUsd(personalBalance, state.settings, 0)}`
+        ? `Personal Bank (${personalBankCode}) available: ${formatMoney(personalBalance, state.settings, 0)}`
         : 'Personal acquisition blocked until a personal deposit account is opened in Banking.'
       : !hasCompany
         ? 'Corporate acquisitions require owning an active business entity. Switch to Personal Custody to acquire privately.'
         : !compliance.ok
           ? compliance.message
-          : `Corporate Treasury (${compliance.entity?.legalName ?? 'Parent Entity'}) cash: ${formatUsd(state.cash, state.settings, 0)}`;
+          : `Corporate Treasury (${compliance.entity?.legalName ?? 'Parent Entity'}) cash: ${formatMoney(state.cash, state.settings, 0)}`;
 
   const deedMap = useMemo(
     () => new Map(snapshot.reconciledDeeds.map((d) => [d.globalAssetId, d])),
@@ -1110,7 +1113,7 @@ function MarketplaceSalonPage({
               Private Acquisition Salon
             </div>
             <h2
-              className="mt-1.5 text-2xl font-semibold text-[#F5E6C4]"
+              className="mt-1.5 text-2xl font-semibold text-[#E8C875]"
               style={{ fontFamily: 'var(--font-display)' }}
             >
               Ledger-Settled Primary & Secondary Offerings
@@ -1132,8 +1135,8 @@ function MarketplaceSalonPage({
                 onClick={() => setFundingScope('PERSONAL')}
                 className={`inline-flex items-center gap-2 border px-3.5 py-2 text-xs font-medium tracking-wide transition-colors ${
                   fundingScope === 'PERSONAL'
-                    ? 'border-[#D4AF37] bg-[#D4AF37]/16 text-[#F5E6C4]'
-                    : 'border-[var(--border-subtle)] bg-[#0C0D10] text-[var(--text-secondary)] hover:border-[#D4AF37]/40'
+                    ? 'border-[#D4AF37] bg-[#D4AF37]/16 text-[#E8C875]'
+                    : 'border-[var(--border-subtle)] bg-[#101114] text-[var(--text-secondary)] hover:border-[#D4AF37]/40'
                 }`}
               >
                 <UserRound className="h-3.5 w-3.5 text-[#E8C875]" aria-hidden="true" />
@@ -1145,8 +1148,8 @@ function MarketplaceSalonPage({
                 onClick={() => setFundingScope('CORPORATE_ENTITY')}
                 className={`inline-flex items-center gap-2 border px-3.5 py-2 text-xs font-medium tracking-wide transition-colors ${
                   fundingScope === 'CORPORATE_ENTITY'
-                    ? 'border-[#D4AF37] bg-[#D4AF37]/16 text-[#F5E6C4]'
-                    : 'border-[var(--border-subtle)] bg-[#0C0D10] text-[var(--text-secondary)] hover:border-[#D4AF37]/40'
+                    ? 'border-[#D4AF37] bg-[#D4AF37]/16 text-[#E8C875]'
+                    : 'border-[var(--border-subtle)] bg-[#101114] text-[var(--text-secondary)] hover:border-[#D4AF37]/40'
                 }`}
               >
                 <Building2 className="h-3.5 w-3.5 text-[#E8C875]" aria-hidden="true" />
@@ -1167,7 +1170,7 @@ function MarketplaceSalonPage({
               <select
                 value={ownershipPct}
                 onChange={(e) => setOwnershipPct(Number(e.target.value))}
-                className="w-full border border-[var(--border-subtle)] bg-[#0C0D10] px-3 py-2 text-xs text-[#F5E6C4] focus:border-[#D4AF37] focus:outline-none"
+                className="w-full border border-[var(--border-subtle)] bg-[#101114] px-3 py-2 text-xs text-[#E8C875] focus:border-[#D4AF37] focus:outline-none"
               >
                 <option value={100}>100% Full Ownership</option>
                 <option value={75}>75% Majority Co-Ownership</option>
@@ -1182,7 +1185,7 @@ function MarketplaceSalonPage({
               <select
                 value={wingFilter}
                 onChange={(e) => setWingFilter(e.target.value as 'ALL' | AssetClassWingId)}
-                className="w-full border border-[var(--border-subtle)] bg-[#0C0D10] px-3 py-2 text-xs text-[#F5E6C4] focus:border-[#D4AF37] focus:outline-none"
+                className="w-full border border-[var(--border-subtle)] bg-[#101114] px-3 py-2 text-xs text-[#E8C875] focus:border-[#D4AF37] focus:outline-none"
               >
                 <option value="ALL">All Six Sovereign Wings</option>
                 {ASSET_CLASS_PAGES.map((wingId) => (
@@ -1215,7 +1218,7 @@ function MarketplaceSalonPage({
               Secondary Custody Desk
             </div>
             <h3
-              className="mt-0.5 text-lg font-semibold text-[#F5E6C4]"
+              className="mt-0.5 text-lg font-semibold text-[#E8C875]"
               style={{ fontFamily: 'var(--font-display)' }}
             >
               Active Secondary Listings ({snapshot.activeListings.length})
@@ -1240,7 +1243,7 @@ function MarketplaceSalonPage({
                   className="flex flex-col justify-between gap-3 py-4 sm:flex-row sm:items-center"
                 >
                   <div>
-                    <div className="text-sm font-medium text-[#F5E6C4]">
+                    <div className="text-sm font-medium text-[#E8C875]">
                       {deed?.title ?? listing.assetId}
                     </div>
                     <div className="mt-0.5 font-mono text-[10px] text-[var(--text-muted)]">
@@ -1258,7 +1261,7 @@ function MarketplaceSalonPage({
                             type="button"
                             aria-label={`Withdraw listing ${listing.listingId}`}
                             onClick={() => actions.onCancelListing(listing.listingId)}
-                            className="border border-[var(--border-subtle)] bg-[#0C0D10] px-3 py-1.5 text-[11px] uppercase tracking-wider text-[var(--text-secondary)] hover:border-[#D4AF37]/60 hover:text-[#F5E6C4]"
+                            className="border border-[var(--border-subtle)] bg-[#101114] px-3 py-1.5 text-[11px] uppercase tracking-wider text-[var(--text-secondary)] hover:border-[#D4AF37]/60 hover:text-[#E8C875]"
                           >
                             Withdraw Listing
                           </button>
@@ -1272,7 +1275,7 @@ function MarketplaceSalonPage({
                                 fundingScope,
                               })
                             }
-                            className="border border-[#D4AF37]/70 bg-[#D4AF37]/16 px-3.5 py-1.5 text-[11px] font-medium uppercase tracking-wider text-[#F5E6C4] hover:bg-[#D4AF37]/26"
+                            className="border border-[#D4AF37]/70 bg-[#D4AF37]/16 px-3.5 py-1.5 text-[11px] font-medium uppercase tracking-wider text-[#E8C875] hover:bg-[#D4AF37]/26"
                           >
                             Acquire Deed
                           </button>
@@ -1295,7 +1298,7 @@ function MarketplaceSalonPage({
               Institutional Registry Catalog
             </div>
             <h3
-              className="mt-0.5 text-lg font-semibold text-[#F5E6C4]"
+              className="mt-0.5 text-lg font-semibold text-[#E8C875]"
               style={{ fontFamily: 'var(--font-display)' }}
             >
               Twenty Verified Asset Offerings ({filteredCatalog.length})
@@ -1316,7 +1319,7 @@ function MarketplaceSalonPage({
             return (
               <article
                 key={item.catalogId}
-                className="flex flex-col justify-between rounded-[6px] border border-[var(--border-subtle)] bg-[#0A0B0E] p-5 transition-colors hover:border-[#D4AF37]/45"
+                className="flex flex-col justify-between rounded-[6px] border border-[var(--border-subtle)] bg-[#101114] p-5 transition-colors hover:border-[#D4AF37]/45"
               >
                 <div>
                   <div className="flex items-center justify-between gap-2 text-[10px] uppercase tracking-[0.18em] text-[#D4AF37]">
@@ -1326,7 +1329,7 @@ function MarketplaceSalonPage({
                     </span>
                   </div>
                   <h4
-                    className="mt-2 text-base font-semibold tracking-wide text-[#F5E6C4]"
+                    className="mt-2 text-base font-semibold tracking-wide text-[#E8C875]"
                     style={{ fontFamily: 'var(--font-display)' }}
                   >
                     {item.title}
@@ -1338,7 +1341,7 @@ function MarketplaceSalonPage({
                   <dl className="grid grid-cols-3 gap-2 text-[11px]">
                     <div>
                       <dt className="text-[var(--text-muted)]">Acquisition ({ownershipPct}%)</dt>
-                      <dd className="mt-0.5 font-mono font-semibold tabular-nums text-[#F5E6C4]">
+                      <dd className="mt-0.5 font-mono font-semibold tabular-nums text-[#E8C875]">
                         {formatInventoryAmount(scaledPrice, state)}
                       </dd>
                     </div>
@@ -1372,8 +1375,8 @@ function MarketplaceSalonPage({
                         }
                         className={`inline-flex min-h-9 items-center gap-1.5 border px-3.5 py-1.5 text-[11px] font-medium uppercase tracking-[0.12em] transition-colors ${
                           scopeAllowed
-                            ? 'border-[#D4AF37]/70 bg-[#D4AF37]/16 text-[#F5E6C4] hover:bg-[#D4AF37]/26'
-                            : 'border-[var(--border-subtle)] bg-[#0C0D10] text-[var(--text-muted)] hover:border-[#D4AF37]/40'
+                            ? 'border-[#D4AF37]/70 bg-[#D4AF37]/16 text-[#E8C875] hover:bg-[#D4AF37]/26'
+                            : 'border-[var(--border-subtle)] bg-[#101114] text-[var(--text-muted)] hover:border-[#D4AF37]/40'
                         }`}
                       >
                         <Landmark className="h-3.5 w-3.5 text-[#E8C875]" aria-hidden="true" />
@@ -1443,7 +1446,7 @@ function MyAssetsArchivePage({
               <select
                 value={effectiveAssetId}
                 onChange={(e) => setSelectedTitleAssetId(e.target.value)}
-                className="w-full border border-[var(--border-subtle)] bg-[#0C0D10] px-2.5 py-2 text-xs text-[#F5E6C4]"
+                className="w-full border border-[var(--border-subtle)] bg-[#101114] px-2.5 py-2 text-xs text-[#E8C875]"
               >
                 {activeDeeds.map((d) => (
                   <option key={d.globalAssetId} value={d.globalAssetId}>
@@ -1457,7 +1460,7 @@ function MyAssetsArchivePage({
               <select
                 value={interestKind}
                 onChange={(e) => setInterestKind(e.target.value as AssetOwnershipInterestKind)}
-                className="w-full border border-[var(--border-subtle)] bg-[#0C0D10] px-2.5 py-2 text-xs text-[#F5E6C4]"
+                className="w-full border border-[var(--border-subtle)] bg-[#101114] px-2.5 py-2 text-xs text-[#E8C875]"
               >
                 <option value="FULL_OWNERSHIP">Full Ownership</option>
                 <option value="FRACTIONAL_OWNERSHIP">Fractional Share</option>
@@ -1475,7 +1478,7 @@ function MyAssetsArchivePage({
                 disabled={interestKind === 'LEASE' || interestKind === 'ENCUMBRANCE'}
                 value={interestPct}
                 onChange={(e) => setInterestPct(Math.max(10, Math.min(100, Number(e.target.value) || 100)))}
-                className="w-full border border-[var(--border-subtle)] bg-[#0C0D10] px-2.5 py-2 font-mono text-xs text-[#F5E6C4] disabled:opacity-45"
+                className="w-full border border-[var(--border-subtle)] bg-[#101114] px-2.5 py-2 font-mono text-xs text-[#E8C875] disabled:opacity-45"
               />
             </label>
             <label className="block space-y-1">
@@ -1486,7 +1489,7 @@ function MyAssetsArchivePage({
                 step={1000}
                 value={encumbranceUsd}
                 onChange={(e) => setEncumbranceUsd(Math.max(0, Math.round(Number(e.target.value) || 0)))}
-                className="w-full border border-[var(--border-subtle)] bg-[#0C0D10] px-2.5 py-2 font-mono text-xs text-[#F5E6C4]"
+                className="w-full border border-[var(--border-subtle)] bg-[#101114] px-2.5 py-2 font-mono text-xs text-[#E8C875]"
               />
             </label>
             <button
@@ -1500,7 +1503,7 @@ function MyAssetsArchivePage({
                   encumbranceUsd,
                 })
               }
-              className="min-h-9 border border-[#D4AF37]/70 bg-[#D4AF37]/16 px-4 py-2 text-[11px] font-medium uppercase tracking-wider text-[#F5E6C4] hover:bg-[#D4AF37]/26"
+              className="min-h-9 border border-[#D4AF37]/70 bg-[#D4AF37]/16 px-4 py-2 text-[11px] font-medium uppercase tracking-wider text-[#E8C875] hover:bg-[#D4AF37]/26"
             >
               Record Title Interest
             </button>
@@ -1513,7 +1516,7 @@ function MyAssetsArchivePage({
             <button
               type="button"
               onClick={() => onSelectPage('marketplace')}
-              className="border border-[#D4AF37]/60 bg-[#D4AF37]/14 px-3.5 py-1.5 text-[11px] font-medium uppercase tracking-wider text-[#F5E6C4] hover:bg-[#D4AF37]/22"
+              className="border border-[#D4AF37]/60 bg-[#D4AF37]/14 px-3.5 py-1.5 text-[11px] font-medium uppercase tracking-wider text-[#E8C875] hover:bg-[#D4AF37]/22"
             >
               Acquire First Deed
             </button>
@@ -1529,7 +1532,7 @@ function MyAssetsArchivePage({
               Verified Title Wing · Personal Custody
             </div>
             <h2
-              className="mt-1 text-lg font-semibold text-[#F5E6C4]"
+              className="mt-1 text-lg font-semibold text-[#E8C875]"
               style={{ fontFamily: 'var(--font-display)' }}
             >
               Personal Verified Deeds
@@ -1557,7 +1560,7 @@ function MyAssetsArchivePage({
               Verified Title Wing · Corporate Legal Entities
             </div>
             <h2
-              className="mt-1 text-lg font-semibold text-[#F5E6C4]"
+              className="mt-1 text-lg font-semibold text-[#E8C875]"
               style={{ fontFamily: 'var(--font-display)' }}
             >
               Corporate Verified Deeds
@@ -1585,7 +1588,7 @@ function MyAssetsArchivePage({
               Originating Register · Personal Fixed Assets
             </div>
             <h2
-              className="mt-1 text-lg font-semibold text-[#F5E6C4]"
+              className="mt-1 text-lg font-semibold text-[#E8C875]"
               style={{ fontFamily: 'var(--font-display)' }}
             >
               Personal Physical Fixed Assets
@@ -1612,7 +1615,7 @@ function MyAssetsArchivePage({
               Originating Register · Corporate Capital
             </div>
             <h2
-              className="mt-1 text-lg font-semibold text-[#F5E6C4]"
+              className="mt-1 text-lg font-semibold text-[#E8C875]"
               style={{ fontFamily: 'var(--font-display)' }}
             >
               Corporate Capital Assets
@@ -1632,7 +1635,7 @@ function MyAssetsArchivePage({
               Originating Register · Corporate Physical
             </div>
             <h2
-              className="mt-1 text-lg font-semibold text-[#F5E6C4]"
+              className="mt-1 text-lg font-semibold text-[#E8C875]"
               style={{ fontFamily: 'var(--font-display)' }}
             >
               Corporate Facility Equipment
@@ -1660,7 +1663,7 @@ function MyAssetsArchivePage({
                 External Custody
               </div>
               <h2
-                className="mt-1 text-lg font-semibold text-[#F5E6C4]"
+                className="mt-1 text-lg font-semibold text-[#E8C875]"
                 style={{ fontFamily: 'var(--font-display)' }}
               >
                 Non-Player & In-Transit Holdings
@@ -1733,7 +1736,7 @@ function AssetClassWingPage({
           <button
             type="button"
             onClick={() => onSelectPage('marketplace')}
-            className="border border-[#D4AF37]/50 bg-[#D4AF37]/12 px-3 py-1 text-[10px] uppercase tracking-wider text-[#F5E6C4] hover:bg-[#D4AF37]/22"
+            className="border border-[#D4AF37]/50 bg-[#D4AF37]/12 px-3 py-1 text-[10px] uppercase tracking-wider text-[#E8C875] hover:bg-[#D4AF37]/22"
           >
             Acquire in Marketplace
           </button>
@@ -1742,7 +1745,7 @@ function AssetClassWingPage({
 
       <section className="space-y-2">
         <h2
-          className="text-base font-semibold tracking-wide text-[#F5E6C4]"
+          className="text-base font-semibold tracking-wide text-[#E8C875]"
           style={{ fontFamily: 'var(--font-display)' }}
         >
           Verified Personal Custody Deeds
@@ -1759,7 +1762,7 @@ function AssetClassWingPage({
 
       <section className="space-y-2">
         <h2
-          className="text-base font-semibold tracking-wide text-[#F5E6C4]"
+          className="text-base font-semibold tracking-wide text-[#E8C875]"
           style={{ fontFamily: 'var(--font-display)' }}
         >
           Verified Corporate Entity Deeds
@@ -1823,7 +1826,7 @@ function TransactionsChronologyPage({
             Asset Empire Chronology
           </div>
           <h2
-            className="mt-1 text-lg font-semibold text-[#F5E6C4]"
+            className="mt-1 text-lg font-semibold text-[#E8C875]"
             style={{ fontFamily: 'var(--font-display)' }}
           >
             Verified Acquisitions, Contracts, Maintenance & Disposals ({snapshot.aeTransactions.length})
@@ -1841,10 +1844,10 @@ function TransactionsChronologyPage({
               <li key={tx.transactionId} className="relative">
                 <span
                   aria-hidden="true"
-                  className="absolute -left-[25px] top-1.5 h-2 w-2 rotate-45 border border-[#D4AF37] bg-[#060709]"
+                  className="absolute -left-[25px] top-1.5 h-2 w-2 rotate-45 border border-[#D4AF37] bg-[#000000]"
                 />
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <span className="text-xs font-medium text-[#F5E6C4]">
+                  <span className="text-xs font-medium text-[#E8C875]">
                     {formatStatusLabel(tx.kind)} · {tx.assetId}
                   </span>
                   <span className="font-mono text-[10px] text-[var(--text-muted)]">
@@ -1870,7 +1873,7 @@ function TransactionsChronologyPage({
               Financial Journal Links
             </div>
             <h2
-              className="mt-1 text-lg font-semibold text-[#F5E6C4]"
+              className="mt-1 text-lg font-semibold text-[#E8C875]"
               style={{ fontFamily: 'var(--font-display)' }}
             >
               Capital Accounting Proofs
@@ -1892,7 +1895,7 @@ function TransactionsChronologyPage({
                   <li key={entry.transactionId} className="relative">
                     <span
                       aria-hidden="true"
-                      className="absolute -left-[25px] top-1.5 h-2 w-2 rotate-45 border border-[#D4AF37] bg-[#060709]"
+                      className="absolute -left-[25px] top-1.5 h-2 w-2 rotate-45 border border-[#D4AF37] bg-[#000000]"
                     />
                     <div className="flex flex-wrap items-baseline justify-between gap-2">
                       <span className="text-xs font-medium text-[var(--text-primary)]">{entry.description}</span>
@@ -1919,7 +1922,7 @@ function TransactionsChronologyPage({
               Physical Asset Movements
             </div>
             <h2
-              className="mt-1 text-lg font-semibold text-[#F5E6C4]"
+              className="mt-1 text-lg font-semibold text-[#E8C875]"
               style={{ fontFamily: 'var(--font-display)' }}
             >
               Capitalization & Depreciation
@@ -1937,7 +1940,7 @@ function TransactionsChronologyPage({
                 <li key={entry.entryId} className="relative">
                   <span
                     aria-hidden="true"
-                    className="absolute -left-[25px] top-1.5 h-2 w-2 rotate-45 border border-[#D4AF37] bg-[#060709]"
+                    className="absolute -left-[25px] top-1.5 h-2 w-2 rotate-45 border border-[#D4AF37] bg-[#000000]"
                   />
                   <div className="flex flex-wrap items-baseline justify-between gap-2">
                     <span className="text-xs font-medium text-[var(--text-primary)]">
@@ -1980,7 +1983,7 @@ function ValuationMonographPage({
             <div className="flex items-baseline gap-2">
               <span className="font-mono text-[11px] text-[#D4AF37]">{basis.code}.</span>
               <h3
-                className="text-sm font-semibold text-[#F5E6C4]"
+                className="text-sm font-semibold text-[#E8C875]"
                 style={{ fontFamily: 'var(--font-display)' }}
               >
                 {basis.title}
@@ -1994,7 +1997,7 @@ function ValuationMonographPage({
       {/* Verified Asset Empire Deeds Appraisal Sheets */}
       <section className="space-y-3">
         <h2
-          className="text-lg font-semibold text-[#F5E6C4]"
+          className="text-lg font-semibold text-[#E8C875]"
           style={{ fontFamily: 'var(--font-display)' }}
         >
           Verified Deed Appraisal Dossiers ({snapshot.reconciledDeeds.length})
@@ -2010,7 +2013,7 @@ function ValuationMonographPage({
               <article key={deed.globalAssetId} className="py-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
-                    <div className="text-sm font-medium text-[#F5E6C4]">{deed.title}</div>
+                    <div className="text-sm font-medium text-[#E8C875]">{deed.title}</div>
                     <div className="font-mono text-[10px] text-[var(--text-muted)]">
                       {deed.globalAssetId} · {deed.ownerScope === 'PERSONAL' ? 'Personal Custody' : deed.ownerLabel} · Condition {deed.conditionPct}%
                     </div>
@@ -2024,7 +2027,7 @@ function ValuationMonographPage({
                         type="button"
                         aria-label={`Run Appraisal on ${deed.title}`}
                         onClick={() => actions.onAppraise(deed.globalAssetId)}
-                        className="inline-flex items-center gap-1.5 border border-[#D4AF37]/60 bg-[#D4AF37]/12 px-3 py-1 text-[10px] font-medium uppercase tracking-wider text-[#F5E6C4] hover:bg-[#D4AF37]/22"
+                        className="inline-flex items-center gap-1.5 border border-[#D4AF37]/60 bg-[#D4AF37]/12 px-3 py-1 text-[10px] font-medium uppercase tracking-wider text-[#E8C875] hover:bg-[#D4AF37]/22"
                       >
                         <Sparkles className="h-3 w-3 text-[#E8C875]" aria-hidden="true" />
                         Run Appraisal
@@ -2047,7 +2050,7 @@ function ValuationMonographPage({
                   </div>
                   <div>
                     <dt className="text-[var(--text-muted)]">III. Carrying Book Value</dt>
-                    <dd className="mt-0.5 font-mono tabular-nums text-[#F5E6C4]">
+                    <dd className="mt-0.5 font-mono tabular-nums text-[#E8C875]">
                       {formatInventoryAmount(deed.bookValueUsd, state)}
                     </dd>
                   </div>
@@ -2069,7 +2072,7 @@ function ValuationMonographPage({
       <div className="grid grid-cols-1 gap-9 lg:grid-cols-2">
         <section className="space-y-3">
           <h2
-            className="text-lg font-semibold text-[#F5E6C4]"
+            className="text-lg font-semibold text-[#E8C875]"
             style={{ fontFamily: 'var(--font-display)' }}
           >
             Corporate Capital Sheets
@@ -2085,7 +2088,7 @@ function ValuationMonographPage({
                 <article key={asset.id} className="py-4">
                   <div className="flex flex-wrap items-baseline justify-between gap-2">
                     <div>
-                      <div className="text-sm font-medium text-[#F5E6C4]">{asset.assetClass}</div>
+                      <div className="text-sm font-medium text-[#E8C875]">{asset.assetClass}</div>
                       <div className="font-mono text-[10px] text-[var(--text-muted)]">{asset.id}</div>
                     </div>
                     <span className="font-mono text-[10px] uppercase tracking-wider text-[#E8C875]/80">
@@ -2107,7 +2110,7 @@ function ValuationMonographPage({
                     </div>
                     <div>
                       <dt className="text-[var(--text-muted)]">Book Value</dt>
-                      <dd className="mt-0.5 font-mono tabular-nums text-[#F5E6C4]">
+                      <dd className="mt-0.5 font-mono tabular-nums text-[#E8C875]">
                         {formatCorporateAmount(getCorporateAssetBookValue(asset), asset.currency, state)}
                       </dd>
                     </div>
@@ -2129,7 +2132,7 @@ function ValuationMonographPage({
         <section className="space-y-8">
           <div className="space-y-3">
             <h2
-              className="text-lg font-semibold text-[#F5E6C4]"
+              className="text-lg font-semibold text-[#E8C875]"
               style={{ fontFamily: 'var(--font-display)' }}
             >
               Personal Physical Sheets
@@ -2143,11 +2146,11 @@ function ValuationMonographPage({
               <div className="divide-y divide-[var(--border-subtle)] border-t border-b border-[var(--border-subtle)]">
                 {snapshot.personalInventoryAssets.map(({ asset }) => (
                   <article key={asset.assetId} className="py-4">
-                    <div className="text-sm font-medium text-[#F5E6C4]">{asset.itemId}</div>
+                    <div className="text-sm font-medium text-[#E8C875]">{asset.itemId}</div>
                     <div className="font-mono text-[10px] text-[var(--text-muted)]">{asset.assetId}</div>
                     <dl className="mt-2.5 grid grid-cols-2 gap-4 text-[11px] sm:grid-cols-4">
                       <div><dt className="text-[var(--text-muted)]">Historical</dt><dd className="mt-0.5 font-mono tabular-nums text-[var(--text-secondary)]">{formatInventoryAmount(asset.acquisitionCostUsd, state)}</dd></div>
-                      <div><dt className="text-[var(--text-muted)]">Book Value</dt><dd className="mt-0.5 font-mono tabular-nums text-[#F5E6C4]">{formatInventoryAmount(asset.netBookValueUsd, state)}</dd></div>
+                      <div><dt className="text-[var(--text-muted)]">Book Value</dt><dd className="mt-0.5 font-mono tabular-nums text-[#E8C875]">{formatInventoryAmount(asset.netBookValueUsd, state)}</dd></div>
                       <div><dt className="text-[var(--text-muted)]">Replacement</dt><dd className="mt-0.5 text-[var(--text-muted)]">Reconcile Deed</dd></div>
                       <div><dt className="text-[var(--text-muted)]">Appraised</dt><dd className="mt-0.5 text-[var(--text-muted)]">Reconcile Deed</dd></div>
                     </dl>
@@ -2159,7 +2162,7 @@ function ValuationMonographPage({
 
           <div className="space-y-3">
             <h2
-              className="text-lg font-semibold text-[#F5E6C4]"
+              className="text-lg font-semibold text-[#E8C875]"
               style={{ fontFamily: 'var(--font-display)' }}
             >
               Corporate Facility Sheets
@@ -2173,11 +2176,11 @@ function ValuationMonographPage({
               <div className="divide-y divide-[var(--border-subtle)] border-t border-b border-[var(--border-subtle)]">
                 {snapshot.corporateInventoryAssets.map(({ asset }) => (
                   <article key={asset.assetId} className="py-4">
-                    <div className="text-sm font-medium text-[#F5E6C4]">{asset.itemId}</div>
+                    <div className="text-sm font-medium text-[#E8C875]">{asset.itemId}</div>
                     <div className="font-mono text-[10px] text-[var(--text-muted)]">{asset.assetId}</div>
                     <dl className="mt-2.5 grid grid-cols-2 gap-4 text-[11px] sm:grid-cols-4">
                       <div><dt className="text-[var(--text-muted)]">Historical</dt><dd className="mt-0.5 font-mono tabular-nums text-[var(--text-secondary)]">{formatInventoryAmount(asset.acquisitionCostUsd, state)}</dd></div>
-                      <div><dt className="text-[var(--text-muted)]">Book Value</dt><dd className="mt-0.5 font-mono tabular-nums text-[#F5E6C4]">{formatInventoryAmount(asset.netBookValueUsd, state)}</dd></div>
+                      <div><dt className="text-[var(--text-muted)]">Book Value</dt><dd className="mt-0.5 font-mono tabular-nums text-[#E8C875]">{formatInventoryAmount(asset.netBookValueUsd, state)}</dd></div>
                       <div><dt className="text-[var(--text-muted)]">Replacement</dt><dd className="mt-0.5 text-[var(--text-muted)]">Reconcile Deed</dd></div>
                       <div><dt className="text-[var(--text-muted)]">Appraised</dt><dd className="mt-0.5 text-[var(--text-muted)]">Reconcile Deed</dd></div>
                     </dl>
@@ -2233,7 +2236,7 @@ function AssetStewardshipPage({
           Condition, Maintenance & Secondary Exit
         </div>
         <h2
-          className="text-lg font-semibold text-[#F5E6C4]"
+          className="text-lg font-semibold text-[#E8C875]"
           style={{ fontFamily: 'var(--font-display)' }}
         >
           Verified Asset Lifecycle Control ({deeds.length})
@@ -2252,7 +2255,7 @@ function AssetStewardshipPage({
             <button
               type="button"
               onClick={() => onSelectPage('marketplace')}
-              className="border border-[#D4AF37]/65 bg-[#D4AF37]/14 px-4 py-2 text-[11px] font-medium uppercase tracking-wider text-[#F5E6C4] hover:bg-[#D4AF37]/24"
+              className="border border-[#D4AF37]/65 bg-[#D4AF37]/14 px-4 py-2 text-[11px] font-medium uppercase tracking-wider text-[#E8C875] hover:bg-[#D4AF37]/24"
             >
               Open Marketplace Salon
             </button>
@@ -2267,7 +2270,7 @@ function AssetStewardshipPage({
                   className="grid grid-cols-1 gap-4 py-4 lg:grid-cols-[1.3fr_0.9fr_auto] lg:items-center"
                 >
                   <div>
-                    <div className="text-sm font-medium text-[#F5E6C4]">{deed.title}</div>
+                    <div className="text-sm font-medium text-[#E8C875]">{deed.title}</div>
                     <div className="mt-0.5 font-mono text-[10px] text-[var(--text-muted)]">
                       {deed.globalAssetId} · {deed.ownerScope === 'PERSONAL' ? 'Personal Custody' : deed.ownerLabel} ·{' '}
                       {formatStatusLabel(deed.lifecycleStatus)}
@@ -2286,7 +2289,7 @@ function AssetStewardshipPage({
                     </div>
                     <div className="flex justify-between text-[10px] text-[var(--text-muted)]">
                       <span>Appraised Market</span>
-                      <span className="font-mono tabular-nums text-[#F5E6C4]">
+                      <span className="font-mono tabular-nums text-[#E8C875]">
                         {formatInventoryAmount(deed.appraisedMarketValueUsd ?? deed.bookValueUsd, state)}
                       </span>
                     </div>
@@ -2307,7 +2310,7 @@ function AssetStewardshipPage({
                           type="button"
                           aria-label={`Withdraw listing for ${deed.title}`}
                           onClick={() => actions.onCancelListing(activeListing.listingId)}
-                          className="border border-[var(--border-subtle)] bg-[#0C0D10] px-3 py-1.5 text-[10px] uppercase tracking-wider text-[var(--text-secondary)] hover:border-[#D4AF37]/50"
+                          className="border border-[var(--border-subtle)] bg-[#101114] px-3 py-1.5 text-[10px] uppercase tracking-wider text-[var(--text-secondary)] hover:border-[#D4AF37]/50"
                         >
                           Withdraw Listing
                         </button>
@@ -2316,7 +2319,7 @@ function AssetStewardshipPage({
                           type="button"
                           aria-label={`Dispose ${deed.title}`}
                           onClick={() => actions.onDispose(deed.globalAssetId)}
-                          className="border border-rose-500/40 bg-rose-950/20 px-3 py-1.5 text-[10px] uppercase tracking-wider text-rose-200 hover:border-rose-400"
+                          className="border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] px-3 py-1.5 text-[10px] uppercase tracking-wider text-[var(--status-danger)] hover:border-[#D4AF37]"
                         >
                           Liquidate
                         </button>
@@ -2333,12 +2336,12 @@ function AssetStewardshipPage({
       {/* 2. Income Contracts & Secondary Market Listing Execution */}
       {actions && targetDeed && (
         <section className="grid grid-cols-1 gap-6 border-t border-[var(--border-subtle)] pt-8 lg:grid-cols-2">
-          <div className="space-y-4 rounded-[6px] border border-[var(--border-subtle)] bg-[#0A0B0E] p-5">
+          <div className="space-y-4 rounded-[6px] border border-[var(--border-subtle)] bg-[#101114] p-5">
             <div>
               <div className="text-[10px] font-medium uppercase tracking-[0.2em] text-[#D4AF37]">
                 Contractual Cashflow Activation
               </div>
-              <h3 className="mt-1 text-base font-semibold text-[#F5E6C4]" style={{ fontFamily: 'var(--font-display)' }}>
+              <h3 className="mt-1 text-base font-semibold text-[#E8C875]" style={{ fontFamily: 'var(--font-display)' }}>
                 Execute Income Agreement
               </h3>
               <p className="mt-1 text-[11px] text-[var(--text-muted)]">
@@ -2351,7 +2354,7 @@ function AssetStewardshipPage({
                 <select
                   value={targetId}
                   onChange={(e) => setSelectedAssetId(e.target.value)}
-                  className="w-full border border-[var(--border-subtle)] bg-[#0C0D10] px-2.5 py-2 text-xs text-[#F5E6C4]"
+                  className="w-full border border-[var(--border-subtle)] bg-[#101114] px-2.5 py-2 text-xs text-[#E8C875]"
                 >
                   {deeds.map((d) => (
                     <option key={d.globalAssetId} value={d.globalAssetId}>
@@ -2365,7 +2368,7 @@ function AssetStewardshipPage({
                 <select
                   value={contractKind}
                   onChange={(e) => setContractKind(e.target.value as AssetContractKind)}
-                  className="w-full border border-[var(--border-subtle)] bg-[#0C0D10] px-2.5 py-2 text-xs text-[#F5E6C4]"
+                  className="w-full border border-[var(--border-subtle)] bg-[#101114] px-2.5 py-2 text-xs text-[#E8C875]"
                 >
                   <option value="OPERATING">Operating Charter</option>
                   <option value="LEASE">Commercial Lease</option>
@@ -2383,7 +2386,7 @@ function AssetStewardshipPage({
                   placeholder={String(suggestedRate)}
                   value={customRateUsd}
                   onChange={(e) => setCustomRateUsd(e.target.value)}
-                  className="w-full border border-[var(--border-subtle)] bg-[#0C0D10] px-2.5 py-2 font-mono text-xs text-[#F5E6C4]"
+                  className="w-full border border-[var(--border-subtle)] bg-[#101114] px-2.5 py-2 font-mono text-xs text-[#E8C875]"
                 />
               </label>
             </div>
@@ -2396,18 +2399,18 @@ function AssetStewardshipPage({
                   monthlyRateUsd: customRateUsd ? Number(customRateUsd) : targetDeed.defaultMonthlyContractUsd,
                 })
               }
-              className="w-full border border-[#D4AF37]/70 bg-[#D4AF37]/16 px-4 py-2 text-[11px] font-medium uppercase tracking-wider text-[#F5E6C4] hover:bg-[#D4AF37]/26"
+              className="w-full border border-[#D4AF37]/70 bg-[#D4AF37]/16 px-4 py-2 text-[11px] font-medium uppercase tracking-wider text-[#E8C875] hover:bg-[#D4AF37]/26"
             >
               Register Active Contract
             </button>
           </div>
 
-          <div className="space-y-4 rounded-[6px] border border-[var(--border-subtle)] bg-[#0A0B0E] p-5">
+          <div className="space-y-4 rounded-[6px] border border-[var(--border-subtle)] bg-[#101114] p-5">
             <div>
               <div className="text-[10px] font-medium uppercase tracking-[0.2em] text-[#D4AF37]">
                 Secondary Salon Offering
               </div>
-              <h3 className="mt-1 text-base font-semibold text-[#F5E6C4]" style={{ fontFamily: 'var(--font-display)' }}>
+              <h3 className="mt-1 text-base font-semibold text-[#E8C875]" style={{ fontFamily: 'var(--font-display)' }}>
                 List Deed for Transfer
               </h3>
               <p className="mt-1 text-[11px] text-[var(--text-muted)]">
@@ -2425,7 +2428,7 @@ function AssetStewardshipPage({
                   placeholder={String(suggestedAsk)}
                   value={askingUsd}
                   onChange={(e) => setAskingUsd(e.target.value)}
-                  className="w-full border border-[var(--border-subtle)] bg-[#0C0D10] px-2.5 py-2 font-mono text-xs text-[#F5E6C4]"
+                  className="w-full border border-[var(--border-subtle)] bg-[#101114] px-2.5 py-2 font-mono text-xs text-[#E8C875]"
                 />
               </label>
             </div>
@@ -2437,7 +2440,7 @@ function AssetStewardshipPage({
                   askingPriceUsd: askingUsd ? Number(askingUsd) : suggestedAsk,
                 })
               }
-              className="w-full border border-[#D4AF37]/70 bg-[#D4AF37]/16 px-4 py-2 text-[11px] font-medium uppercase tracking-wider text-[#F5E6C4] hover:bg-[#D4AF37]/26"
+              className="w-full border border-[#D4AF37]/70 bg-[#D4AF37]/16 px-4 py-2 text-[11px] font-medium uppercase tracking-wider text-[#E8C875] hover:bg-[#D4AF37]/26"
             >
               List Deed on Marketplace
             </button>
@@ -2451,7 +2454,7 @@ function AssetStewardshipPage({
           Contractual Cashflow Desk
         </div>
         <h2
-          className="text-lg font-semibold text-[#F5E6C4]"
+          className="text-lg font-semibold text-[#E8C875]"
           style={{ fontFamily: 'var(--font-display)' }}
         >
           Leases, Royalties & Operating Agreements ({activeContracts.length} Active)
@@ -2470,7 +2473,7 @@ function AssetStewardshipPage({
                 className="flex flex-col justify-between gap-3 py-3.5 sm:flex-row sm:items-center"
               >
                 <div>
-                  <div className="text-xs font-medium text-[#F5E6C4]">
+                  <div className="text-xs font-medium text-[#E8C875]">
                     {formatStatusLabel(contract.kind)} · {contract.counterpartyName}
                   </div>
                   <div className="mt-0.5 font-mono text-[10px] text-[var(--text-muted)]">
@@ -2490,7 +2493,7 @@ function AssetStewardshipPage({
                       type="button"
                       aria-label={`Terminate contract ${contract.contractId}`}
                       onClick={() => actions.onTerminateContract(contract.contractId)}
-                      className="border border-[var(--border-subtle)] bg-[#0C0D10] px-2.5 py-1 text-[10px] uppercase tracking-wider text-[var(--text-secondary)] hover:border-[#D4AF37]/60 hover:text-[#F5E6C4]"
+                      className="border border-[var(--border-subtle)] bg-[#101114] px-2.5 py-1 text-[10px] uppercase tracking-wider text-[var(--text-secondary)] hover:border-[#D4AF37]/60 hover:text-[#E8C875]"
                     >
                       Terminate
                     </button>
@@ -2505,7 +2508,7 @@ function AssetStewardshipPage({
       {/* Legacy Register Condition Snapshots */}
       <div className="grid grid-cols-1 gap-8 border-t border-[var(--border-subtle)] pt-6 lg:grid-cols-2">
         <section className="space-y-2">
-          <h3 className="text-base font-semibold text-[#F5E6C4]" style={{ fontFamily: 'var(--font-display)' }}>
+          <h3 className="text-base font-semibold text-[#E8C875]" style={{ fontFamily: 'var(--font-display)' }}>
             Corporate Capital Condition
           </h3>
           {snapshot.corporateAssets.length === 0 ? (
@@ -2529,7 +2532,7 @@ function AssetStewardshipPage({
         </section>
 
         <section className="space-y-2">
-          <h3 className="text-base font-semibold text-[#F5E6C4]" style={{ fontFamily: 'var(--font-display)' }}>
+          <h3 className="text-base font-semibold text-[#E8C875]" style={{ fontFamily: 'var(--font-display)' }}>
             Physical Fixed-Asset Condition
           </h3>
           {snapshot.personalInventoryAssets.length === 0 && snapshot.corporateInventoryAssets.length === 0 ? (
@@ -2668,7 +2671,7 @@ export function AssetEmpireView({
                 <button
                   type="button"
                   onClick={onOpenCanonicalLeaderboard}
-                  className="inline-flex min-h-9 items-center gap-2 border border-[#D4AF37]/55 bg-[#D4AF37]/12 px-3.5 py-2 text-[10px] font-medium uppercase tracking-[0.18em] text-[#F5E6C4] backdrop-blur-sm transition-colors hover:border-[#D4AF37] hover:bg-[#D4AF37]/22"
+                  className="inline-flex min-h-9 items-center gap-2 border border-[#D4AF37]/55 bg-[#D4AF37]/12 px-3.5 py-2 text-[10px] font-medium uppercase tracking-[0.18em] text-[#E8C875] backdrop-blur-sm transition-colors hover:border-[#D4AF37] hover:bg-[#D4AF37]/22"
                 >
                   <Trophy className="h-3.5 w-3.5 text-[#E8C875]" aria-hidden="true" />
                   Asset Rankings
@@ -2677,7 +2680,7 @@ export function AssetEmpireView({
               <button
                 type="button"
                 onClick={handleOpenProvenance}
-                className="inline-flex min-h-9 items-center gap-2 border border-[#D4AF37]/45 bg-[#060709]/65 px-3.5 py-2 text-[10px] font-medium uppercase tracking-[0.18em] text-[#E8C875] backdrop-blur-sm transition-colors hover:border-[#D4AF37] hover:bg-[#D4AF37]/12"
+                className="inline-flex min-h-9 items-center gap-2 border border-[#D4AF37]/45 bg-[#000000]/65 px-3.5 py-2 text-[10px] font-medium uppercase tracking-[0.18em] text-[#E8C875] backdrop-blur-sm transition-colors hover:border-[#D4AF37] hover:bg-[#D4AF37]/12"
               >
                 <Shield className="h-3.5 w-3.5" aria-hidden="true" />
                 Provenance

@@ -1,4 +1,4 @@
-import { ENGLISH_FIRST_NAMES, ENGLISH_LAST_NAMES } from './npc/registry';
+import { BPE_NPC_REGISTRY, ENGLISH_FIRST_NAMES, ENGLISH_LAST_NAMES } from './npc/registry';
 import {
   add,
   deserializeBN,
@@ -21,6 +21,7 @@ import { JOB_ROLES, computeWorkforceMetrics, getBusinessAssignedWorkers, getBusi
 import { addWorkforceEmploymentCohort } from './workforceLegal';
 import { syncWorkforceDailyAttendanceForDay } from './workforcePayroll';
 import { getTalentTierDefinition, getTalentTierForKey, getTalentTierForSeed, isTalentTierId } from './talent';
+import { TALENT_CATALOG } from './talent/talentCatalog';
 import {
   createInitialWorkforceManagementState,
   getCurrentWorkforceDay,
@@ -1563,11 +1564,33 @@ export function sourceWorkforceCandidates(
   const qty = clamp(Math.floor(count), 1, 5);
   const day = getCurrentWorkforceDay(state);
 
+  const usedNames = new Set<string>([
+    ...ent.candidates.map((candidate) => candidate.fullName.trim().toLowerCase()),
+    ...TALENT_CATALOG.map((talent) => talent.fullName.trim().toLowerCase()),
+    ...BPE_NPC_REGISTRY.map((npc) => npc.name.trim().toLowerCase()),
+  ]);
+
   let seq = ent.nextCandidateSequence;
   const generated: WorkforceCandidate[] = [];
+  const totalNameCombinations = CANDIDATE_FIRST.length * CANDIDATE_LAST.length;
+
   for (let i = 0; i < qty; i += 1) {
     const h = (offset: number) => deterministicHash(seq * 97 + day * 31 + offset * 13);
-    const fullName = `${CANDIDATE_FIRST[Math.floor(h(1) * CANDIDATE_FIRST.length)]} ${CANDIDATE_LAST[Math.floor(h(2) * CANDIDATE_LAST.length)]}`;
+    const startFirst = Math.floor(h(1) * CANDIDATE_FIRST.length);
+    const startLast = Math.floor(h(2) * CANDIDATE_LAST.length);
+    let fullName = `${CANDIDATE_FIRST[startFirst]} ${CANDIDATE_LAST[startLast]}`;
+
+    for (let attempt = 0; attempt < totalNameCombinations; attempt += 1) {
+      const fIdx = (startFirst + Math.floor(attempt / CANDIDATE_LAST.length)) % CANDIDATE_FIRST.length;
+      const lIdx = (startLast + attempt * 7) % CANDIDATE_LAST.length;
+      const candidateName = `${CANDIDATE_FIRST[fIdx]} ${CANDIDATE_LAST[lIdx]}`;
+      if (!usedNames.has(candidateName.toLowerCase())) {
+        fullName = candidateName;
+        break;
+      }
+    }
+    usedNames.add(fullName.toLowerCase());
+
     const tierId = getTalentTierForSeed(Math.floor(h(14) * 4_294_967_295));
     const tier = getTalentTierDefinition(tierId);
     const mkAttr = (base: number, spread: number, off: number) => Math.round(clamp((base + (h(off) - 0.5) * spread + strat.qualityBonus * 0.55) * tier.potentialFactor, 25, 99));

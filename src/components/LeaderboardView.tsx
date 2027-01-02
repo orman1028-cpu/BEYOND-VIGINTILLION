@@ -377,7 +377,7 @@ export function LeaderboardView({
             onClick={() => handleSelectBoard('company')}
             className={`relative inline-flex shrink-0 items-center gap-1.5 rounded-[5px] px-3 py-1.5 text-[11px] font-medium tracking-[0.04em] whitespace-nowrap transition-colors ${
               board === 'company'
-                ? 'border border-[#D4AF37]/55 bg-[#D4AF37]/16 text-[#F5E6C4]'
+                ? 'border border-[#D4AF37]/55 bg-[#D4AF37]/16 text-[#E8C875]'
                 : 'border border-transparent text-[var(--text-secondary)] hover:border-white/10 hover:bg-white/[0.04] hover:text-[#E8C875]'
             }`}
           >
@@ -390,7 +390,7 @@ export function LeaderboardView({
             onClick={() => handleSelectBoard('asset-empire')}
             className={`relative inline-flex shrink-0 items-center gap-1.5 rounded-[5px] px-3 py-1.5 text-[11px] font-medium tracking-[0.04em] whitespace-nowrap transition-colors ${
               board === 'asset-empire'
-                ? 'border border-[#D4AF37]/55 bg-[#D4AF37]/16 text-[#F5E6C4]'
+                ? 'border border-[#D4AF37]/55 bg-[#D4AF37]/16 text-[#E8C875]'
                 : 'border border-transparent text-[var(--text-secondary)] hover:border-white/10 hover:bg-white/[0.04] hover:text-[#E8C875]'
             }`}
           >
@@ -401,7 +401,7 @@ export function LeaderboardView({
       </section>
 
       {board === 'asset-empire' ? (
-        <section className="rounded-[10px] border border-[var(--border-subtle)] bg-[#08090B]/92 px-3.5 py-5 sm:px-5 sm:py-6">
+        <section className="rounded-[10px] border border-[var(--border-subtle)] bg-[#09090B]/92 px-3.5 py-5 sm:px-5 sm:py-6">
           <AssetEmpireLeaderboardPage
             state={state}
             league={league}

@@ -39,6 +39,7 @@ import {
 import { getWorldTimeSnapshot } from '../engine/worldTime';
 import { extractWorldInfrastructureContext } from '../engine/causal/facilityLifecycle';
 import type { GameState } from '../engine/types';
+import { getCurrencySymbol } from '../utils/format';
 import { LuxuryGlassCard } from './ui/LuxuryGlassCard';
 import { StatusLED } from './ui/StatusLED';
 import { useCausalReadiness } from '../hooks/useCausalReadiness';
@@ -52,7 +53,7 @@ interface DigitalBankingPanelProps {
 function usd(value: Parameters<typeof formatBN>[0], state: GameState): string {
   return formatBN(value, state.settings.numberFormat, {
     compact: state.settings.compactNumbers,
-    currencySymbol: '$',
+    currencySymbol: getCurrencySymbol(state.settings.currencyDisplay),
   });
 }
 

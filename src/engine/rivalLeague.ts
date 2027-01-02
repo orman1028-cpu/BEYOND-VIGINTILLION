@@ -1,6 +1,7 @@
 import {
   add,
   div,
+  fromNumber,
   gt,
   gte,
   isValidBN,
@@ -28,6 +29,7 @@ export interface RivalCompetitivePlayerMetrics extends SharedAchievementMasteryM
 
 export const LOCAL_RIVAL_SAVE_KEY = 'beyond_vigintillion_local_rival_league_v1';
 export const LOCAL_RIVAL_SCHEMA_VERSION = 1;
+export const RIVAL_BALANCE_EPOCH = 2;
 export const LEADERBOARD_HISTORY_INTERVAL_SECONDS = 15 * 60;
 export const LEADERBOARD_HISTORY_MAX_SNAPSHOTS = 96;
 export const LEADERBOARD_RANKING_ALGORITHM_VERSION = 'empire-power-v1';
@@ -124,6 +126,7 @@ export interface LeaderboardHistorySnapshot {
 
 export interface LocalRivalLeagueState {
   schemaVersion: number;
+  balanceEpoch?: number;
   lastUpdatedAt: number;
   highestTimestampSeen?: number;
   simulatedSeconds: number;
@@ -186,13 +189,13 @@ export const RIVAL_PROFILES: readonly RivalProfile[] = [
     specialization: 'capital',
     strategy: 'Capital allocation, investment discipline, and controlled leverage.',
     difficulty: 'Elite',
-    startingExponent: 9,
+    startingExponent: 3,
     startingDebtRatio: 0.12,
-    startingMargin: 0.24,
-    growthPerMinute: 0.00082,
-    costGrowthPerMinute: 0.00048,
+    startingMargin: 0.2,
+    growthPerMinute: 0.00018,
+    costGrowthPerMinute: 0.00012,
     interestPerSecond: 0.000000025,
-    decisionIntervalSeconds: 78,
+    decisionIntervalSeconds: 480,
     actionWeights: [
       { action: 'investment', weight: 34 },
       { action: 'deleveraging', weight: 24 },
@@ -208,13 +211,13 @@ export const RIVAL_PROFILES: readonly RivalProfile[] = [
     specialization: 'industrial',
     strategy: 'Production capacity, industrial depth, and workforce expansion.',
     difficulty: 'Grandmaster',
-    startingExponent: 11,
+    startingExponent: 8,
     startingDebtRatio: 0.2,
     startingMargin: 0.2,
-    growthPerMinute: 0.00108,
-    costGrowthPerMinute: 0.00062,
+    growthPerMinute: 0.00032,
+    costGrowthPerMinute: 0.0002,
     interestPerSecond: 0.000000035,
-    decisionIntervalSeconds: 64,
+    decisionIntervalSeconds: 360,
     actionWeights: [
       { action: 'industrial', weight: 36 },
       { action: 'expansion', weight: 30 },
@@ -230,13 +233,13 @@ export const RIVAL_PROFILES: readonly RivalProfile[] = [
     specialization: 'research',
     strategy: 'Research, automation, and high-value technological development.',
     difficulty: 'Grandmaster',
-    startingExponent: 10,
+    startingExponent: 4,
     startingDebtRatio: 0.08,
-    startingMargin: 0.27,
-    growthPerMinute: 0.00112,
-    costGrowthPerMinute: 0.00052,
+    startingMargin: 0.24,
+    growthPerMinute: 0.00024,
+    costGrowthPerMinute: 0.00015,
     interestPerSecond: 0.00000002,
-    decisionIntervalSeconds: 72,
+    decisionIntervalSeconds: 420,
     actionWeights: [
       { action: 'research', weight: 38 },
       { action: 'efficiency', weight: 25 },
@@ -252,13 +255,13 @@ export const RIVAL_PROFILES: readonly RivalProfile[] = [
     specialization: 'expansion',
     strategy: 'Aggressive acquisitions, expansion, and market concentration.',
     difficulty: 'Apex',
-    startingExponent: 13,
+    startingExponent: 10,
     startingDebtRatio: 0.32,
     startingMargin: 0.16,
-    growthPerMinute: 0.00128,
-    costGrowthPerMinute: 0.00086,
+    growthPerMinute: 0.00036,
+    costGrowthPerMinute: 0.00024,
     interestPerSecond: 0.000000055,
-    decisionIntervalSeconds: 52,
+    decisionIntervalSeconds: 320,
     actionWeights: [
       { action: 'expansion', weight: 42 },
       { action: 'industrial', weight: 22 },
@@ -274,13 +277,13 @@ export const RIVAL_PROFILES: readonly RivalProfile[] = [
     specialization: 'infrastructure',
     strategy: 'Population growth, essential services, and infrastructure resilience.',
     difficulty: 'Grandmaster',
-    startingExponent: 12,
+    startingExponent: 6,
     startingDebtRatio: 0.16,
     startingMargin: 0.21,
-    growthPerMinute: 0.00094,
-    costGrowthPerMinute: 0.0005,
+    growthPerMinute: 0.00028,
+    costGrowthPerMinute: 0.00017,
     interestPerSecond: 0.00000003,
-    decisionIntervalSeconds: 86,
+    decisionIntervalSeconds: 390,
     actionWeights: [
       { action: 'infrastructure', weight: 38 },
       { action: 'industrial', weight: 18 },
@@ -296,13 +299,13 @@ export const RIVAL_PROFILES: readonly RivalProfile[] = [
     specialization: 'efficiency',
     strategy: 'Margin protection, workforce productivity, and operational efficiency.',
     difficulty: 'Apex',
-    startingExponent: 14,
+    startingExponent: 12,
     startingDebtRatio: 0.1,
     startingMargin: 0.31,
-    growthPerMinute: 0.00102,
-    costGrowthPerMinute: 0.00038,
+    growthPerMinute: 0.00038,
+    costGrowthPerMinute: 0.00018,
     interestPerSecond: 0.000000022,
-    decisionIntervalSeconds: 94,
+    decisionIntervalSeconds: 350,
     actionWeights: [
       { action: 'efficiency', weight: 37 },
       { action: 'investment', weight: 20 },
@@ -318,13 +321,13 @@ export const RIVAL_PROFILES: readonly RivalProfile[] = [
     specialization: 'balanced',
     strategy: 'Balanced diversification across markets, services, and industries.',
     difficulty: 'Apex',
-    startingExponent: 15,
+    startingExponent: 14,
     startingDebtRatio: 0.24,
     startingMargin: 0.22,
-    growthPerMinute: 0.00118,
-    costGrowthPerMinute: 0.00066,
+    growthPerMinute: 0.00042,
+    costGrowthPerMinute: 0.00024,
     interestPerSecond: 0.00000004,
-    decisionIntervalSeconds: 60,
+    decisionIntervalSeconds: 310,
     actionWeights: [
       { action: 'expansion', weight: 24 },
       { action: 'industrial', weight: 20 },
@@ -341,13 +344,13 @@ export const RIVAL_PROFILES: readonly RivalProfile[] = [
     specialization: 'omega',
     strategy: 'Long-horizon technological dominance and prestige progression.',
     difficulty: 'Apex',
-    startingExponent: 16,
+    startingExponent: 17,
     startingDebtRatio: 0.14,
     startingMargin: 0.25,
-    growthPerMinute: 0.00134,
-    costGrowthPerMinute: 0.0007,
+    growthPerMinute: 0.00046,
+    costGrowthPerMinute: 0.00026,
     interestPerSecond: 0.000000028,
-    decisionIntervalSeconds: 56,
+    decisionIntervalSeconds: 300,
     actionWeights: [
       { action: 'research', weight: 27 },
       { action: 'prestige', weight: 23 },
@@ -368,10 +371,10 @@ export const RIVAL_PROFILES: readonly RivalProfile[] = [
     startingExponent: 22,
     startingDebtRatio: 0.08,
     startingMargin: 0.34,
-    growthPerMinute: 0.00125,
-    costGrowthPerMinute: 0.00042,
+    growthPerMinute: 0.00044,
+    costGrowthPerMinute: 0.0002,
     interestPerSecond: 0.000000018,
-    decisionIntervalSeconds: 58,
+    decisionIntervalSeconds: 300,
     actionWeights: [
       { action: 'industrial', weight: 22 },
       { action: 'expansion', weight: 20 },
@@ -615,17 +618,22 @@ function pushActivity(rival: RivalEmpireState, message: string, actionSimSeconds
 }
 
 function createRival(profile: RivalProfile, index: number): RivalEmpireState {
-  const assets = pow10(profile.startingExponent);
-  const cash = mulScalar(assets, 0.12);
+  const exp = profile.startingExponent;
+  const assets = pow10(exp);
+  const cash = mulScalar(assets, 0.14);
   const debt = mulScalar(assets, profile.startingDebtRatio);
-  const revenuePerSecond = mulScalar(assets, 0.00002 + index * 0.000001);
+  const revenuePerSecond = mulScalar(assets, 0.000018 + index * 0.000001);
   const expensesPerSecond = mulScalar(revenuePerSecond, 1 - profile.startingMargin);
-  const population = pow10(Math.max(3, profile.startingExponent - 5));
-  const prestigeCount = profile.startingExponent >= 15 ? 2 : profile.startingExponent >= 13 ? 1 : 0;
-  const prestigePower = prestigeCount > 0 ? pow10(Math.max(1, profile.startingExponent - 12)) : ZERO;
-  const companies = 18 + profile.startingExponent * 3;
-  const branches = 24 + profile.startingExponent * 4;
-  const workforce = Math.max(1500 + profile.startingExponent * 850, companies * 140 + branches * 60);
+  const population = exp >= 6 ? pow10(Math.max(2, exp - 5)) : fromNumber(Math.max(40, exp * 30));
+  const prestigeCount = exp >= 20 ? 3 : exp >= 16 ? 2 : exp >= 13 ? 1 : 0;
+  const prestigePower = prestigeCount > 0 ? pow10(Math.max(1, exp - 12)) : ZERO;
+  const companies = Math.max(2, Math.floor(Math.pow(exp, 1.35) + (exp >= 20 ? 15 : 0)));
+  const branches = Math.max(0, Math.round(companies * 1.1) - (exp <= 3 ? 2 : 0));
+  const workforceCoverage = clamp(0.32 + exp * 0.032, 0.32, 1.0);
+  const workforce = Math.max(80, Math.round((companies * 140 + branches * 60) * workforceCoverage));
+  const sectors = profile.id === 'nova-forge'
+    ? Math.min(SECTORS.length, 5)
+    : Math.min(SECTORS.length, Math.max(1, Math.floor(exp / 2)));
 
   return {
     id: profile.id,
@@ -636,18 +644,18 @@ function createRival(profile: RivalProfile, index: number): RivalEmpireState {
     revenuePerSecond,
     expensesPerSecond,
     population,
-    researchPoints: pow10(Math.max(1, profile.startingExponent - 8)),
+    researchPoints: exp >= 8 ? pow10(Math.max(1, exp - 8)) : fromNumber(Math.max(10, exp * 12)),
     prestigePower,
     companies,
     branches,
-    sectors: Math.min(SECTORS.length, Math.max(2, Math.floor(profile.startingExponent / 2))),
+    sectors,
     workforce,
-    researchCompleted: Math.min(MAX_RESEARCH_NODES, Math.max(2, profile.startingExponent - 5)),
-    researchFacilities: Math.min(MAX_RESEARCH_FACILITIES, Math.max(1, Math.floor(profile.startingExponent / 4))),
+    researchCompleted: Math.min(MAX_RESEARCH_NODES, Math.max(0, exp - 4)),
+    researchFacilities: Math.min(MAX_RESEARCH_FACILITIES, Math.max(0, Math.floor((exp - 3) / 3))),
     prestigeCount,
-    serviceFacilities: Math.max(2, profile.startingExponent - 6),
-    efficiency: clamp(0.82 + profile.startingMargin * 0.5, 0.75, 1.12),
-    morale: clamp(0.78 + profile.startingMargin * 0.45, 0.7, 0.98),
+    serviceFacilities: Math.max(1, Math.floor(exp * 0.7)),
+    efficiency: clamp(0.8 + profile.startingMargin * 0.45, 0.75, 1.12),
+    morale: clamp(0.76 + profile.startingMargin * 0.4, 0.7, 0.98),
     totalActions: 0,
     lastActionSimSeconds: 0,
     nextDecisionInSeconds: profile.decisionIntervalSeconds,
@@ -660,6 +668,7 @@ export function createInitialRivalLeague(now: number = Date.now()): LocalRivalLe
   const safeNow = Number.isFinite(now) ? now : Date.now();
   return {
     schemaVersion: LOCAL_RIVAL_SCHEMA_VERSION,
+    balanceEpoch: RIVAL_BALANCE_EPOCH,
     lastUpdatedAt: safeNow,
     highestTimestampSeen: safeNow,
     simulatedSeconds: 0,
@@ -947,12 +956,12 @@ function applyRivalDecision(
   if (action === 'prestige') action = 'research';
 
   const costFractions: Record<Exclude<RivalAction, 'deleveraging' | 'prestige'>, number> = {
-    expansion: 0.032,
-    industrial: 0.028,
-    efficiency: 0.019,
-    research: 0.021,
-    infrastructure: 0.026,
-    investment: 0.024,
+    expansion: 0.058,
+    industrial: 0.052,
+    efficiency: 0.038,
+    research: 0.042,
+    infrastructure: 0.048,
+    investment: 0.044,
   };
   const cost = mulScalar(assetBase, costFractions[action as keyof typeof costFractions]);
 
@@ -967,6 +976,10 @@ function applyRivalDecision(
     assets: add(next.assets, cost),
   };
 
+  const maxYieldRate = mulScalar(next.assets, 0.00012);
+  const capRevenue = (candidate: BigNum): BigNum =>
+    gte(candidate, maxYieldRate) ? maxYieldRate : candidate;
+
   switch (action) {
     case 'expansion':
       next = {
@@ -974,32 +987,32 @@ function applyRivalDecision(
         companies: next.companies + 1,
         branches: next.branches + 1,
         workforce: next.workforce + Math.max(40, Math.round(next.workforce * 0.012)),
-        revenuePerSecond: mulScalar(next.revenuePerSecond, 1.032),
-        expensesPerSecond: mulScalar(next.expensesPerSecond, 1.026),
+        revenuePerSecond: capRevenue(mulScalar(next.revenuePerSecond, 1.0065)),
+        expensesPerSecond: mulScalar(next.expensesPerSecond, 1.0052),
       };
       return pushActivity(next, 'Expanded the business portfolio and opened new branches', actionOrder);
     case 'industrial':
       next = {
         ...next,
         companies: next.companies + 1,
-        sectors: Math.min(SECTORS.length, next.sectors + (next.totalActions % 3 === 0 ? 1 : 0)),
-        workforce: next.workforce + Math.max(80, Math.round(next.workforce * 0.02)),
-        revenuePerSecond: mulScalar(next.revenuePerSecond, 1.029),
-        expensesPerSecond: mulScalar(next.expensesPerSecond, 1.025),
+        sectors: Math.min(SECTORS.length, next.sectors + (next.totalActions % 4 === 0 ? 1 : 0)),
+        workforce: next.workforce + Math.max(80, Math.round(next.workforce * 0.018)),
+        revenuePerSecond: capRevenue(mulScalar(next.revenuePerSecond, 1.0055)),
+        expensesPerSecond: mulScalar(next.expensesPerSecond, 1.0046),
       };
       return pushActivity(next, 'Added industrial capacity and expanded the production network', actionOrder);
     case 'efficiency': {
       const interest = mulScalar(next.debt, profile.interestPerSecond);
       const operatingOnly = subFloorZero(next.expensesPerSecond, interest);
       const minOperating = mulScalar(next.revenuePerSecond, 0.12);
-      const reducedOperating = mulScalar(operatingOnly, 0.985);
+      const reducedOperating = mulScalar(operatingOnly, 0.992);
       const clampedOperating = gte(reducedOperating, minOperating) ? reducedOperating : operatingOnly;
       next = {
         ...next,
-        efficiency: clamp(next.efficiency + 0.018, 0.75, 1.5),
-        morale: clamp(next.morale + 0.006, 0.65, 1),
+        efficiency: clamp(next.efficiency + 0.012, 0.75, 1.5),
+        morale: clamp(next.morale + 0.005, 0.65, 1),
         expensesPerSecond: add(clampedOperating, interest),
-        revenuePerSecond: mulScalar(next.revenuePerSecond, 1.008),
+        revenuePerSecond: capRevenue(mulScalar(next.revenuePerSecond, 1.0025)),
       };
       return pushActivity(next, 'Improved workforce productivity and reduced operating waste', actionOrder);
     }
@@ -1013,9 +1026,9 @@ function applyRivalDecision(
         researchCompleted: nextCompleted,
         researchFacilities: nextFacilities,
         researchPoints: add(next.researchPoints, mulScalar(cost, 0.0002)),
-        efficiency: clamp(next.efficiency + 0.008, 0.75, 1.5),
-        revenuePerSecond: mulScalar(next.revenuePerSecond, 1.021),
-        expensesPerSecond: mulScalar(next.expensesPerSecond, 1.012),
+        efficiency: clamp(next.efficiency + 0.006, 0.75, 1.5),
+        revenuePerSecond: capRevenue(mulScalar(next.revenuePerSecond, 1.0042)),
+        expensesPerSecond: mulScalar(next.expensesPerSecond, 1.0028),
       };
       return pushActivity(next, 'Completed a research programme and deployed new technology', actionOrder);
     }
@@ -1023,18 +1036,18 @@ function applyRivalDecision(
       next = {
         ...next,
         serviceFacilities: next.serviceFacilities + 1,
-        population: mulScalar(next.population, 1.045),
-        workforce: next.workforce + Math.max(100, Math.round(next.workforce * 0.015)),
-        morale: clamp(next.morale + 0.012, 0.65, 1),
-        revenuePerSecond: mulScalar(next.revenuePerSecond, 1.016),
-        expensesPerSecond: mulScalar(next.expensesPerSecond, 1.014),
+        population: mulScalar(next.population, 1.032),
+        workforce: next.workforce + Math.max(60, Math.round(next.workforce * 0.012)),
+        morale: clamp(next.morale + 0.01, 0.65, 1),
+        revenuePerSecond: capRevenue(mulScalar(next.revenuePerSecond, 1.0036)),
+        expensesPerSecond: mulScalar(next.expensesPerSecond, 1.003),
       };
       return pushActivity(next, 'Expanded essential services to support population growth', actionOrder);
     case 'investment':
       next = {
         ...next,
-        revenuePerSecond: mulScalar(next.revenuePerSecond, 1.014),
-        expensesPerSecond: mulScalar(next.expensesPerSecond, 1.004),
+        revenuePerSecond: capRevenue(mulScalar(next.revenuePerSecond, 1.0034)),
+        expensesPerSecond: mulScalar(next.expensesPerSecond, 1.0014),
       };
       return pushActivity(next, 'Rebalanced the treasury and allocated new investment capital', actionOrder);
     default:
@@ -1374,6 +1387,7 @@ export function parseRivalLeagueData(raw: unknown, now: number = Date.now()): Lo
   const stored = parsed.rivals.filter(isRivalEmpireState);
   const storedById = new Map(stored.map((rival) => [rival.id, rival]));
   const defaults = createInitialRivalLeague(now);
+  const sameBalanceEpoch = parsed.balanceEpoch === RIVAL_BALANCE_EPOCH;
   const lastUpdatedAt = Number(parsed.lastUpdatedAt);
   const highestTimestampSeen = Number.isFinite(parsed.highestTimestampSeen)
     ? Math.max(Number(parsed.highestTimestampSeen), lastUpdatedAt)
@@ -1381,11 +1395,12 @@ export function parseRivalLeagueData(raw: unknown, now: number = Date.now()): Lo
 
   return {
     schemaVersion: LOCAL_RIVAL_SCHEMA_VERSION,
+    balanceEpoch: RIVAL_BALANCE_EPOCH,
     lastUpdatedAt,
     highestTimestampSeen,
-    simulatedSeconds: Math.max(0, Number(parsed.simulatedSeconds)),
+    simulatedSeconds: sameBalanceEpoch ? Math.max(0, Number(parsed.simulatedSeconds)) : 0,
     rivals: defaults.rivals.map((fallback, index) => {
-      const match = storedById.get(fallback.id);
+      const match = sameBalanceEpoch ? storedById.get(fallback.id) : undefined;
       if (!match) return fallback;
       return {
         ...match,
@@ -1395,7 +1410,7 @@ export function parseRivalLeagueData(raw: unknown, now: number = Date.now()): Lo
         recentActivity: match.recentActivity.length > 0 ? match.recentActivity : [RIVAL_PROFILES[index].strategy],
       };
     }),
-    history: parseLeaderboardHistory(parsed.history),
+    history: sameBalanceEpoch ? parseLeaderboardHistory(parsed.history) : [],
   };
 }
 

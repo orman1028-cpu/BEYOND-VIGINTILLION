@@ -348,3 +348,16 @@ test('salary bands, V2 specialist role merge, multi-shift expense scaling, cohor
   assert.ok(gte(fromNumber(1), ZERO));
 });
 
+test('candidate sourcing produces zero duplicate names across repeated large batches', () => {
+  let state = createSeededBusinessState();
+  for (let round = 0; round < 30; round += 1) {
+    const res = sourceWorkforceCandidates(state, 'restaurant', 'cook', 5);
+    assert.equal(res.ok, true);
+    state = res.state;
+  }
+  const candidates = state.workforceManagement!.enterprise!.candidates;
+  assert.equal(candidates.length, 150);
+  const uniqueNames = new Set(candidates.map((c) => c.fullName.toLowerCase()));
+  assert.equal(uniqueNames.size, 150);
+});
+

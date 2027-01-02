@@ -2532,8 +2532,14 @@ export function liquidateChainInventory(state: GameState, chainId: SupplyChainId
     },
   };
 
+  const currencySym =
+    state.settings.currencyDisplay === 'CRD'
+      ? '₵'
+      : state.settings.currencyDisplay === 'GLD'
+      ? 'Au '
+      : '$';
   const refundText = gt(refund, ZERO)
-    ? ` · Recovered ${formatBN(refund, state.settings.numberFormat, { currencySymbol: '$' })}`
+    ? ` · Recovered ${formatBN(refund, state.settings.numberFormat, { currencySymbol: currencySym })}`
     : ' · Freed space';
 
   return {

@@ -624,6 +624,7 @@ export function WorkforceManagementView({
             availableCashUsd={Math.floor(toNumberClamped(state.cash))}
             ownedBusinesses={businesses.map((b) => ({ id: b.def.id, name: b.def.name }))}
             companyReputationScore={Math.min(100, Math.max(25, Math.round((intel.complianceScore + Math.min(100, intel.productivityIndex)) / 2)))}
+            settings={state.settings}
             handlers={talentHandlers}
             legacyContent={legacyRecruitment}
           />

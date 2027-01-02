@@ -38,15 +38,50 @@ test('Talent catalog has exactly 500 unique Talents mapped 1-to-1 to existing 50
   assert.equal(TALENT_CATALOG.length, 500);
   const talentIds = new Set<string>();
   const npcIds = new Set<string>();
+  const fullNames = new Set<string>();
+  const personalitySigs = new Set<string>();
+  const combinedTraitSigs = new Set<string>();
+  const skillSigs = new Set<string>();
+  const employerSigs = new Set<string>();
+  const reputationSigs = new Set<string>();
   const validNpcIds = new Set(NPC_POPULATION.map((n) => n.id));
 
   for (const t of TALENT_CATALOG) {
     assert.match(t.talentId, /^TAL-\d{4}$/);
     assert.ok(!talentIds.has(t.talentId), `Duplicate talentId ${t.talentId}`);
     assert.ok(!npcIds.has(t.npcId), `Duplicate npcId mapping ${t.npcId}`);
+    assert.ok(!fullNames.has(t.fullName.toLowerCase()), `Duplicate talent fullName ${t.fullName}`);
     assert.ok(validNpcIds.has(t.npcId), `Unknown NPC identity ${t.npcId}`);
     talentIds.add(t.talentId);
     npcIds.add(t.npcId);
+    fullNames.add(t.fullName.toLowerCase());
+
+    const pSig = [...t.personalityTraitIds].sort().join('|');
+    const cSig = `${pSig}||${[...t.professionalTraitIds].sort().join('|')}`;
+    const sSig = [...t.specialistSkills].sort().join('|');
+    const eSig = [...t.previousEmployers].sort().join('|');
+    const rSig = [
+      t.reputation.industryReputation,
+      t.reputation.professionalRecognition,
+      t.reputation.trustworthiness,
+      t.reputation.publicReputation,
+      t.reputation.businessNetworkInfluence,
+      t.reputation.leadershipReputation,
+      t.reputation.employerReputation,
+      t.reputation.historicalTrackRecord,
+    ].join('|');
+
+    assert.ok(!personalitySigs.has(pSig), `Duplicate personality trait set for ${t.talentId}: ${pSig}`);
+    assert.ok(!combinedTraitSigs.has(cSig), `Duplicate combined trait set for ${t.talentId}: ${cSig}`);
+    assert.ok(!skillSigs.has(sSig), `Duplicate specialist skills for ${t.talentId}: ${sSig}`);
+    assert.ok(!employerSigs.has(eSig), `Duplicate prior employers for ${t.talentId}: ${eSig}`);
+    assert.ok(!reputationSigs.has(rSig), `Duplicate reputation profile for ${t.talentId}: ${rSig}`);
+
+    personalitySigs.add(pSig);
+    combinedTraitSigs.add(cSig);
+    skillSigs.add(sSig);
+    employerSigs.add(eSig);
+    reputationSigs.add(rSig);
 
     // Every capability is valid 0-100
     for (const k of CAPABILITY_KEYS) {

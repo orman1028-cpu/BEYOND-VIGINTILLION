@@ -25,6 +25,7 @@ import {
 import { getBpeInstitution, mapLegacyInstitutionId, type BpeInstitutionId } from '../../engine/finance/bpeCatalog';
 import { getPersonalAccountAvailableBalance } from '../../engine/finance/core';
 import type { GameState } from '../../engine/types';
+import { getCurrencySymbol } from '../../utils/format';
 import { LuxuryGlassCard } from '../ui/LuxuryGlassCard';
 import { StatusLED } from '../ui/StatusLED';
 import { BpeNpcBanner } from './BpeNpcBanner';
@@ -44,7 +45,7 @@ interface BankLobbySceneProps {
 function formatUsd(value: Parameters<typeof formatBN>[0], state: GameState): string {
   return formatBN(value, state.settings.numberFormat, {
     compact: state.settings.compactNumbers,
-    currencySymbol: '$',
+    currencySymbol: getCurrencySymbol(state.settings.currencyDisplay),
   });
 }
 

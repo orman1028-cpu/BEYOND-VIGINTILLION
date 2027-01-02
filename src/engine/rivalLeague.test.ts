@@ -478,3 +478,48 @@ test('leaderboard history capture is bucket-idempotent and keeps at most 96 reco
   assert.equal(rolling.history?.[0].id, 'history-test-5');
   assert.equal(rolling.history?.at(-1)?.id, `history-test-${LEADERBOARD_HISTORY_MAX_SNAPSHOTS + 4}`);
 });
+
+test('growing player climbs from #10 past entry and mid-tier rivals instead of remaining stuck at #10', () => {
+  const base = createInitialState(1_800_000_000_000);
+  const league = advanceRivalLeague(createInitialRivalLeague(base.createdAt), 3_600, 120);
+
+  const starter = {
+    ...base,
+    businesses: {
+      ...base.businesses,
+      'street-cafe': { owned: 1, level: 1, branches: 1 },
+    },
+  };
+  const starterEntries = buildLeaderboardEntries(starter, computeEconomy(starter), league, 'overall');
+  const starterRank = starterEntries.find((entry) => entry.kind === 'player')?.rank ?? 99;
+  assert.equal(starterRank, 10);
+
+  const growing = {
+    ...base,
+    cash: fromNumber(5_000_000),
+    lifetimeNetProfit: fromNumber(2_500_000),
+    businesses: {
+      ...base.businesses,
+      'street-cafe': { owned: 15, level: 3, branches: 5 },
+      restaurant: { owned: 10, level: 2, branches: 3 },
+    },
+  };
+  const growingEntries = buildLeaderboardEntries(growing, computeEconomy(growing), league, 'overall');
+  const growingRank = growingEntries.find((entry) => entry.kind === 'player')?.rank ?? 99;
+  assert.ok(growingRank < 10, `expected growing player rank < 10, got ${growingRank}`);
+
+  const diversified = {
+    ...base,
+    cash: fromNumber(500_000_000),
+    lifetimeNetProfit: fromNumber(1_000_000_000),
+    businesses: {
+      ...base.businesses,
+      'street-cafe': { owned: 40, level: 5, branches: 15 },
+      restaurant: { owned: 30, level: 4, branches: 12 },
+      'logistics-hub': { owned: 15, level: 3, branches: 6 },
+    },
+  };
+  const diversifiedEntries = buildLeaderboardEntries(diversified, computeEconomy(diversified), league, 'overall');
+  const diversifiedRank = diversifiedEntries.find((entry) => entry.kind === 'player')?.rank ?? 99;
+  assert.ok(diversifiedRank < growingRank, `expected diversified rank ${diversifiedRank} < ${growingRank}`);
+});

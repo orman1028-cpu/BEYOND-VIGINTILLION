@@ -19,6 +19,7 @@ import {
 import { decimalStringToMinorUnits, formatMinorUnits, type MinorUnits } from '../../engine/finance/money';
 import type { OwnerPayoutKind } from '../../engine/finance/ownerCompensation';
 import type { GameState } from '../../engine/types';
+import { getCurrencySymbol } from '../../utils/format';
 import { LuxuryGlassCard } from '../ui/LuxuryGlassCard';
 import { getBpeStationOfficer } from '../../engine/npc/registry';
 import { BpeNpcBanner } from './BpeNpcBanner';
@@ -61,7 +62,7 @@ export function PfmDeskScene({
   const ownsCompany = Object.values(state.businesses).some((b) => b.owned > 0);
   const corpCashFormatted = formatBN(state.cash, state.settings.numberFormat, {
     compact: state.settings.compactNumbers,
-    currencySymbol: '$',
+    currencySymbol: getCurrencySymbol(state.settings.currencyDisplay),
   });
 
   const handleAddGoal = () => {

@@ -27,6 +27,9 @@ import type {
   WorkConditionsTier,
 } from '../../engine/talent/talentTypes';
 import type { NpcSocialState } from '../../engine/npc/socialTypes';
+import type { GameSettings } from '../../engine/types';
+import { fromNumber } from '../../engine/bigNum';
+import { formatMoney } from '../../utils/format';
 
 interface Props {
   talent: TalentMasterProfile;
@@ -35,6 +38,7 @@ interface Props {
   availableCashUsd: number;
   ownedBusinesses: ReadonlyArray<{ id: string; name: string }>;
   companyReputationScore: number;
+  settings?: Pick<GameSettings, 'numberFormat' | 'compactNumbers' | 'currencyDisplay'>;
   onClose: () => void;
   onToggleShortlist: (talentId: string) => void;
   onSubmitOffer: (input: {
@@ -53,7 +57,11 @@ interface Props {
   onTerminate: (contractId: string, reason: string) => void;
 }
 
-const fmtUsd = (n: number) => `$${Math.round(n).toLocaleString('en-US')}`;
+const DEFAULT_CURRENCY_SETTINGS: Pick<GameSettings, 'numberFormat' | 'compactNumbers' | 'currencyDisplay'> = {
+  numberFormat: 'standard',
+  compactNumbers: false,
+  currencyDisplay: 'USD',
+};
 
 const REPUTATION_LABELS: ReadonlyArray<{ key: keyof TalentMasterProfile['reputation']; label: string }> = [
   { key: 'industryReputation', label: 'Industry Reputation' },
@@ -73,6 +81,7 @@ export function TalentProfileModal({
   availableCashUsd,
   ownedBusinesses,
   companyReputationScore,
+  settings = DEFAULT_CURRENCY_SETTINGS,
   onClose,
   onToggleShortlist,
   onSubmitOffer,
@@ -80,6 +89,7 @@ export function TalentProfileModal({
   onTrain,
   onTerminate,
 }: Props) {
+  const fmtMoney = (n: number) => formatMoney(fromNumber(Math.round(n)), settings, 0);
   const tier = CANONICAL_TIER_MAP.get(talent.tierId)!;
   const activeContract = getActiveContractByTalentId(talentState, talent.talentId);
   const pendingAcceptedOffer = talentState.offers.find(
@@ -151,8 +161,8 @@ export function TalentProfileModal({
                 {talent.occupation} · {SPECIALIZATION_LABELS[talent.specialization]} · {talent.region}
               </p>
               <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-[11px] font-mono text-[var(--text-secondary)]">
-                <span>Fee: <strong className="text-[#E8C875]">{fmtUsd(talent.recruitmentFeeUsd)}</strong></span>
-                <span>Expected: {fmtUsd(talent.expectedAnnualSalaryUsd)}/yr</span>
+                <span>Fee: <strong className="text-[#E8C875]">{fmtMoney(talent.recruitmentFeeUsd)}</strong></span>
+                <span>Expected: {fmtMoney(talent.expectedAnnualSalaryUsd)}/yr</span>
                 <span>NPC: {relationshipStage.replace('_', ' ')}</span>
               </div>
             </div>
@@ -300,17 +310,17 @@ export function TalentProfileModal({
               </div>
               <div className="grid gap-2 text-xs sm:grid-cols-3">
                 <div><span className="text-[#71717A]">Role:</span> <span className="text-white">{activeContract.roleLabel}</span></div>
-                <div><span className="text-[#71717A]">Salary:</span> <span className="font-mono text-white">{fmtUsd(activeContract.annualSalaryUsd)}/yr</span></div>
-                <div><span className="text-[#71717A]">Benefits:</span> <span className="font-mono text-white">{fmtUsd(activeContract.benefitsCostAnnualUsd)}/yr</span></div>
-                <div><span className="text-[#71717A]">Fee Paid:</span> <span className="font-mono text-[#E8C875]">{fmtUsd(activeContract.recruitmentFeePaidUsd)}</span></div>
-                <div><span className="text-[#71717A]">Training Invested:</span> <span className="font-mono text-white">{fmtUsd(activeContract.trainingInvestedUsd)} ({activeContract.trainingSessions})</span></div>
+                <div><span className="text-[#71717A]">Salary:</span> <span className="font-mono text-white">{fmtMoney(activeContract.annualSalaryUsd)}/yr</span></div>
+                <div><span className="text-[#71717A]">Benefits:</span> <span className="font-mono text-white">{fmtMoney(activeContract.benefitsCostAnnualUsd)}/yr</span></div>
+                <div><span className="text-[#71717A]">Fee Paid:</span> <span className="font-mono text-[#E8C875]">{fmtMoney(activeContract.recruitmentFeePaidUsd)}</span></div>
+                <div><span className="text-[#71717A]">Training Invested:</span> <span className="font-mono text-white">{fmtMoney(activeContract.trainingInvestedUsd)} ({activeContract.trainingSessions})</span></div>
                 <div><span className="text-[#71717A]">Term:</span> <span className="text-white">{activeContract.contractMonths} months</span></div>
               </div>
 
               <div className="grid gap-3 border-t border-white/10 pt-3 sm:grid-cols-2">
                 <div className="space-y-2">
                   <label className="block text-[10px] uppercase tracking-[0.1em] text-[#A1A1AA]">
-                    Train Capability (+up to 3 pts · {fmtUsd(trainingCostUsd)})
+                    Train Capability (+up to 3 pts · {fmtMoney(trainingCostUsd)})
                     <select
                       value={trainCap}
                       onChange={(e) => setTrainCap(e.target.value as CapabilityKey)}
@@ -329,13 +339,13 @@ export function TalentProfileModal({
                     onClick={() => onTrain(talent.talentId, trainCap)}
                     className="flex h-9 w-full items-center justify-center gap-1.5 rounded-md border border-[#D4AF37]/50 bg-[#D4AF37]/10 text-xs font-semibold text-[#E8C875] hover:bg-[#D4AF37]/20 disabled:opacity-40 cursor-pointer"
                   >
-                    <GraduationCap className="h-3.5 w-3.5" /> Fund Training ({fmtUsd(trainingCostUsd)})
+                    <GraduationCap className="h-3.5 w-3.5" /> Fund Training ({fmtMoney(trainingCostUsd)})
                   </button>
                 </div>
 
                 <div className="space-y-2">
                   <label className="block text-[10px] uppercase tracking-[0.1em] text-[#A1A1AA]">
-                    End Contract (Severance: {fmtUsd(getTerminationCostUsd(activeContract))})
+                    End Contract (Severance: {fmtMoney(getTerminationCostUsd(activeContract))})
                     <input
                       type="text"
                       value={terminationReason}
@@ -358,8 +368,8 @@ export function TalentProfileModal({
               <h3 className="text-xs font-semibold uppercase tracking-[0.12em] text-[#E8C875]">Offer Accepted — Ready to Sign</h3>
               <p className="text-xs text-[var(--text-primary)]">{pendingAcceptedOffer.decisionReason}</p>
               <div className="flex flex-wrap justify-between gap-2 text-xs font-mono text-[var(--text-secondary)]">
-                <span>One-time Recruitment Fee: <strong className="text-[#E8C875]">{fmtUsd(pendingAcceptedOffer.recruitmentFeeUsd)}</strong></span>
-                <span>Annual Salary: {fmtUsd(pendingAcceptedOffer.offeredAnnualSalaryUsd)}/yr</span>
+                <span>One-time Recruitment Fee: <strong className="text-[#E8C875]">{fmtMoney(pendingAcceptedOffer.recruitmentFeeUsd)}</strong></span>
+                <span>Annual Salary: {fmtMoney(pendingAcceptedOffer.offeredAnnualSalaryUsd)}/yr</span>
               </div>
               <button
                 type="button"
@@ -368,8 +378,8 @@ export function TalentProfileModal({
                 className="h-9 w-full rounded-md border border-[#D4AF37] bg-[#D4AF37]/20 text-xs font-semibold text-[var(--accent-champagne)] hover:bg-[#D4AF37]/30 disabled:opacity-40 cursor-pointer"
               >
                 {canAffordSigning
-                  ? `Confirm Hire & Pay ${fmtUsd(pendingAcceptedOffer.recruitmentFeeUsd)} Recruitment Fee`
-                  : `Insufficient Corporate Cash (${fmtUsd(pendingAcceptedOffer.recruitmentFeeUsd)} required)`}
+                  ? `Confirm Hire & Pay ${fmtMoney(pendingAcceptedOffer.recruitmentFeeUsd)} Recruitment Fee`
+                  : `Insufficient Corporate Cash (${fmtMoney(pendingAcceptedOffer.recruitmentFeeUsd)} required)`}
               </button>
             </section>
           ) : (
@@ -467,7 +477,7 @@ export function TalentProfileModal({
                     className="accent-[#D4AF37]"
                   />
                 </label>
-                <span>Benefits Cost: {fmtUsd(benefitsCostAnnual)}/yr · Signing Fee: {fmtUsd(talent.recruitmentFeeUsd)}</span>
+                <span>Benefits Cost: {fmtMoney(benefitsCostAnnual)}/yr · Signing Fee: {fmtMoney(talent.recruitmentFeeUsd)}</span>
               </div>
               <button
                 type="button"
@@ -489,7 +499,7 @@ export function TalentProfileModal({
                 Submit Employment Offer ({acceptanceOdds}% Estimated Acceptance)
               </button>
               <p className="text-[10px] text-[#71717A]">
-                One-time Recruitment Fee ({fmtUsd(talent.recruitmentFeeUsd)}) is settled strictly from corporate cash only after offer acceptance. Recurring salary and benefits remain separate.
+                One-time Recruitment Fee ({fmtMoney(talent.recruitmentFeeUsd)}) is settled strictly from corporate cash only after offer acceptance. Recurring salary and benefits remain separate.
               </p>
             </section>
           )}

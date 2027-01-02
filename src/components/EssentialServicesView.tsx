@@ -28,7 +28,7 @@ import type {
   SectorId,
 } from '../engine/types';
 import type { InfrastructureRouteSection } from '../navigation/routes';
-import { formatMoney } from '../utils/format';
+import { formatMoney, getCurrencySymbol } from '../utils/format';
 import { useCausalReadiness } from '../hooks/useCausalReadiness';
 import { CausalReadinessNotice } from './ui/CausalReadinessNotice';
 import { CausalWorldPanel } from './CausalWorldPanel';
@@ -204,7 +204,7 @@ export function EssentialServicesView({
     formatBN(value, state.settings.numberFormat, {
       compact: true,
       decimals: 1,
-      currencySymbol: 'CRD ',
+      currencySymbol: getCurrencySymbol(state.settings.currencyDisplay),
     });
 
   const handleSelectMapService = (id: EssentialServiceId) => {

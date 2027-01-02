@@ -428,7 +428,7 @@ export function formatBN(
       }
       return `${prefix}${rounded.toLocaleString('en-US')}`;
     }
-    const subDec = keepTrailingZeros ? decimals : n < 10 ? Math.min(2, decimals) : 1;
+    const subDec = keepTrailingZeros ? decimals : n < 990 ? Math.min(2, decimals) : 1;
     if (Number(n.toFixed(subDec)) >= 1000) {
       return compact ? `${prefix}${(1).toFixed(2)}K` : `${prefix}1,000`;
     }

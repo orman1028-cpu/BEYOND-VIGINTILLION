@@ -17,24 +17,34 @@ import type {
   TalentBannerId,
   TalentDrawRecord,
 } from '../../engine/talent/talentTypes';
+import type { GameSettings } from '../../engine/types';
+import { fromNumber } from '../../engine/bigNum';
+import { formatMoney } from '../../utils/format';
 
 interface Props {
   talentState: TalentAcquisitionState;
   availableCashUsd: number;
   lastDraw: TalentDrawRecord | null;
+  settings?: Pick<GameSettings, 'numberFormat' | 'compactNumbers' | 'currencyDisplay'>;
   onExecuteDraw: (bannerId: TalentBannerId, count: 1 | 10) => void;
   onInspectTalent: (talentId: string) => void;
 }
 
-const fmtUsd = (n: number) => `$${Math.round(n).toLocaleString('en-US')}`;
+const DEFAULT_CURRENCY_SETTINGS: Pick<GameSettings, 'numberFormat' | 'compactNumbers' | 'currencyDisplay'> = {
+  numberFormat: 'standard',
+  compactNumbers: false,
+  currencyDisplay: 'USD',
+};
 
 export function TalentGachaPanel({
   talentState,
   availableCashUsd,
   lastDraw,
+  settings = DEFAULT_CURRENCY_SETTINGS,
   onExecuteDraw,
   onInspectTalent,
 }: Props) {
+  const fmtMoney = (n: number) => formatMoney(fromNumber(Math.round(n)), settings, 0);
   const [bannerId, setBannerId] = useState<TalentBannerId>('standard');
   const pityState = talentState.pityByBanner[bannerId];
   const oddsReport = useMemo(
@@ -93,7 +103,7 @@ export function TalentGachaPanel({
             </div>
             <div className="text-right font-mono text-[11px]">
               <div className="text-[#71717A]">Corporate Cash</div>
-              <div className="text-sm font-semibold text-[#E8C875]">{fmtUsd(wholeCash)}</div>
+              <div className="text-sm font-semibold text-[#E8C875]">{fmtMoney(wholeCash)}</div>
             </div>
           </div>
 
@@ -139,7 +149,7 @@ export function TalentGachaPanel({
               className="rounded-md border border-white/25 bg-[var(--bg-inset)] px-4 py-3 text-left transition hover:border-[#D4AF37]/60 disabled:opacity-40 cursor-pointer"
             >
               <div className="text-xs font-semibold text-white">Single Search (1×)</div>
-              <div className="mt-0.5 font-mono text-sm text-[#E8C875]">{fmtUsd(TALENT_GACHA_SINGLE_FEE_USD)}</div>
+              <div className="mt-0.5 font-mono text-sm text-[#E8C875]">{fmtMoney(TALENT_GACHA_SINGLE_FEE_USD)}</div>
               <div className="text-[10px] text-[#A1A1AA]">1 candidate · Corporate cash</div>
             </button>
 
@@ -150,8 +160,8 @@ export function TalentGachaPanel({
               className="rounded-md border border-[#D4AF37] bg-[#D4AF37]/15 px-4 py-3 text-left transition hover:bg-[#D4AF37]/25 disabled:opacity-40 cursor-pointer"
             >
               <div className="text-xs font-semibold text-[var(--accent-champagne)]">Executive Batch (10×)</div>
-              <div className="mt-0.5 font-mono text-sm text-[var(--accent-champagne)]">{fmtUsd(TALENT_GACHA_TEN_FEE_USD)}</div>
-              <div className="text-[10px] text-[var(--text-secondary)]">10 unique NPCs · Save $5,000</div>
+              <div className="mt-0.5 font-mono text-sm text-[var(--accent-champagne)]">{fmtMoney(TALENT_GACHA_TEN_FEE_USD)}</div>
+              <div className="text-[10px] text-[var(--text-secondary)]">10 unique NPCs · Save {fmtMoney(TALENT_GACHA_SINGLE_FEE_USD * 10 - TALENT_GACHA_TEN_FEE_USD)}</div>
             </button>
           </div>
         </section>
@@ -197,7 +207,7 @@ export function TalentGachaPanel({
                 Latest Search Results ({lastDraw.drawId})
               </h3>
               <p className="text-[10.5px] font-mono text-[#A1A1AA]">
-                Fee {fmtUsd(lastDraw.searchFeeUsd)} · RNG {lastDraw.rngVersion} ({lastDraw.seedHex}) · Pity {lastDraw.pityBefore} → {lastDraw.pityAfter}
+                Fee {fmtMoney(lastDraw.searchFeeUsd)} · RNG {lastDraw.rngVersion} ({lastDraw.seedHex}) · Pity {lastDraw.pityBefore} → {lastDraw.pityAfter}
               </p>
             </div>
             {lastDraw.fallbackNote && (
@@ -228,7 +238,7 @@ export function TalentGachaPanel({
                     </div>
                     <div className="truncate text-xs font-semibold text-white">{t.fullName}</div>
                     <div className="truncate text-[10px] text-[#A1A1AA]">{t.occupation}</div>
-                    <div className="font-mono text-[10px] text-[#E8C875]">{fmtUsd(t.recruitmentFeeUsd)} fee</div>
+                    <div className="font-mono text-[10px] text-[#E8C875]">{fmtMoney(t.recruitmentFeeUsd)} fee</div>
                   </div>
                 </button>
               );
@@ -253,7 +263,7 @@ export function TalentGachaPanel({
                   <span className="ml-2 text-[#A1A1AA]">{d.bannerId} · {d.count}× · seed {d.seedHex}</span>
                 </div>
                 <div className="font-mono text-[#E8C875]">
-                  {fmtUsd(d.searchFeeUsd)} · pity {d.pityBefore}→{d.pityAfter}
+                  {fmtMoney(d.searchFeeUsd)} · pity {d.pityBefore}→{d.pityAfter}
                 </div>
               </div>
             ))}

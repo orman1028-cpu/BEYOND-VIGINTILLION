@@ -14,7 +14,7 @@ import {
 import type { GameState } from '../../engine/types';
 import type { LocalRivalLeagueState } from '../../engine/rivalLeague';
 import { fromNumber } from '../../engine/bigNum';
-import { formatUsd } from '../../utils/format';
+import { formatMoney } from '../../utils/format';
 import {
   ASSET_EMPIRE_LEADERBOARD_CATEGORIES,
   ASSET_EMPIRE_LEADERBOARD_PERIODS,
@@ -37,7 +37,7 @@ interface AssetEmpireLeaderboardPageProps {
 
 function formatWholeUsd(value: number, state: GameState): string {
   if (!Number.isFinite(value)) return 'Unavailable';
-  return formatUsd(fromNumber(value), state.settings, 0);
+  return formatMoney(fromNumber(value), state.settings, 0);
 }
 
 function formatMovement(movement: number | null) {
@@ -124,7 +124,7 @@ function PodiumPlinth({
               {entry.primaryCategoryLabel}
             </div>
             <div
-              className="mt-1 truncate text-lg font-semibold text-[#F5E6C4]"
+              className="mt-1 truncate text-lg font-semibold text-[#E8C875]"
               style={{ fontFamily: 'var(--font-display)' }}
             >
               {entry.displayName}
@@ -196,14 +196,14 @@ export function AssetEmpireLeaderboardPage({
           <div className="text-[10px] font-medium uppercase tracking-[0.22em] text-[#D4AF37]">
             Competition Scope (Strictly Isolated)
           </div>
-          <div className="flex w-full border border-[var(--border-subtle)] bg-[#08090B] sm:inline-flex sm:w-auto">
+          <div className="flex w-full border border-[var(--border-subtle)] bg-[#09090B] sm:inline-flex sm:w-auto">
             <button
               type="button"
               aria-pressed={entityScope === 'CORPORATE_ENTITY'}
               onClick={() => setEntityScope('CORPORATE_ENTITY')}
               className={`inline-flex min-h-9 flex-1 items-center justify-center gap-1.5 whitespace-nowrap px-2.5 py-2 text-[11px] font-medium tracking-[0.03em] transition-colors sm:flex-none sm:gap-2 sm:px-4 sm:text-xs sm:tracking-[0.04em] ${
                 entityScope === 'CORPORATE_ENTITY'
-                  ? 'bg-[#D4AF37]/15 text-[#F5E6C4]'
+                  ? 'bg-[#D4AF37]/15 text-[#E8C875]'
                   : 'text-[var(--text-secondary)] hover:text-[#E8C875]'
               }`}
             >
@@ -216,7 +216,7 @@ export function AssetEmpireLeaderboardPage({
               onClick={() => setEntityScope('PERSONAL')}
               className={`inline-flex min-h-9 flex-1 items-center justify-center gap-1.5 whitespace-nowrap border-l border-[var(--border-subtle)] px-2.5 py-2 text-[11px] font-medium tracking-[0.03em] transition-colors sm:flex-none sm:gap-2 sm:px-4 sm:text-xs sm:tracking-[0.04em] ${
                 entityScope === 'PERSONAL'
-                  ? 'bg-[#D4AF37]/15 text-[#F5E6C4]'
+                  ? 'bg-[#D4AF37]/15 text-[#E8C875]'
                   : 'text-[var(--text-secondary)] hover:text-[#E8C875]'
               }`}
             >
@@ -242,7 +242,7 @@ export function AssetEmpireLeaderboardPage({
                   onClick={() => setPeriod(p.id)}
                   className={`relative shrink-0 px-1.5 py-2 text-[10.5px] font-medium whitespace-nowrap transition-colors sm:px-2.5 sm:text-[11px] ${
                     isActive
-                      ? 'text-[#F5E6C4]'
+                      ? 'text-[#E8C875]'
                       : 'text-[var(--text-secondary)] hover:text-[#E8C875]'
                   }`}
                 >
@@ -283,7 +283,7 @@ export function AssetEmpireLeaderboardPage({
                 className={`group flex flex-col justify-between border p-3 text-left transition-colors ${
                   isActive
                     ? 'border-[#D4AF37]/75 bg-[#D4AF37]/10'
-                    : 'border-[var(--border-subtle)] bg-[#08090B]/75 hover:border-[#D4AF37]/40'
+                    : 'border-[var(--border-subtle)] bg-[#09090B]/75 hover:border-[#D4AF37]/40'
                 }`}
               >
                 <div className="font-mono text-[10px] tracking-[0.2em] text-[#D4AF37]">
@@ -292,7 +292,7 @@ export function AssetEmpireLeaderboardPage({
                 <div className="mt-2">
                   <div
                     className={`text-xs font-semibold leading-snug ${
-                      isActive ? 'text-[#F5E6C4]' : 'text-[var(--text-primary)] group-hover:text-[#E8C875]'
+                      isActive ? 'text-[#E8C875]' : 'text-[var(--text-primary)] group-hover:text-[#E8C875]'
                     }`}
                   >
                     {cat.shortLabel}
@@ -312,7 +312,7 @@ export function AssetEmpireLeaderboardPage({
               {activePeriodDef.label} · {entityScope === 'CORPORATE_ENTITY' ? 'Corporate Entities' : 'Personal Owners'}
             </div>
             <h2
-              className="mt-1 text-2xl font-semibold tracking-[0.04em] text-[#F5E6C4]"
+              className="mt-1 text-2xl font-semibold tracking-[0.04em] text-[#E8C875]"
               style={{ fontFamily: 'var(--font-display)' }}
             >
               {activeCategoryDef.label}
@@ -334,7 +334,7 @@ export function AssetEmpireLeaderboardPage({
       </section>
 
       {/* My Ranking Strip */}
-      <section className="flex flex-col justify-between gap-4 border-t border-b border-[#D4AF37]/35 bg-[#090A0D]/75 px-4 py-4 sm:flex-row sm:items-center sm:px-5">
+      <section className="flex flex-col justify-between gap-4 border-t border-b border-[#D4AF37]/35 bg-[#101114]/75 px-4 py-4 sm:flex-row sm:items-center sm:px-5">
         <div className="space-y-1">
           <div className="text-[10px] font-medium uppercase tracking-[0.22em] text-[#D4AF37]">
             My Ranking · {entityScope === 'CORPORATE_ENTITY' ? 'Corporate Owner Standing' : 'Personal Owner Standing'}
@@ -346,7 +346,7 @@ export function AssetEmpireLeaderboardPage({
           ) : projection.myPosition ? (
             <div className="flex flex-wrap items-baseline gap-4">
               <span
-                className="text-base font-semibold text-[#F5E6C4]"
+                className="text-base font-semibold text-[#E8C875]"
                 style={{ fontFamily: 'var(--font-display)' }}
               >
                 {projection.myPosition.displayName}
@@ -386,7 +386,7 @@ export function AssetEmpireLeaderboardPage({
       <section className="space-y-3">
         <div className="flex items-baseline justify-between gap-2">
           <h3
-            className="text-lg font-semibold text-[#F5E6C4]"
+            className="text-lg font-semibold text-[#E8C875]"
             style={{ fontFamily: 'var(--font-display)' }}
           >
             Standings Register
@@ -450,7 +450,7 @@ export function AssetEmpireLeaderboardPage({
                     <td className="px-3 py-3.5 text-right font-mono tabular-nums text-[var(--text-secondary)]">
                       {formatWholeUsd(row.totalAssetValueUsd, state)}
                     </td>
-                    <td className="px-3 py-3.5 text-right font-mono tabular-nums text-[#F5E6C4]">
+                    <td className="px-3 py-3.5 text-right font-mono tabular-nums text-[#E8C875]">
                       {formatWholeUsd(row.netAssetEquityUsd, state)}
                     </td>
                     <td className="px-3 py-3.5 text-right font-mono tabular-nums text-[var(--text-secondary)]">
@@ -476,7 +476,7 @@ export function AssetEmpireLeaderboardPage({
             Assessment Standard
           </div>
           <h3
-            className="mt-1 text-lg font-semibold text-[#F5E6C4]"
+            className="mt-1 text-lg font-semibold text-[#E8C875]"
             style={{ fontFamily: 'var(--font-display)' }}
           >
             Six Verified Ranking Indicators
@@ -521,7 +521,7 @@ export function AssetEmpireLeaderboardPage({
           <button
             type="button"
             onClick={onOpenCanonicalLeaderboard}
-            className="inline-flex min-h-9 shrink-0 items-center gap-2 border border-[#D4AF37]/50 bg-[#D4AF37]/10 px-3.5 py-2 text-[11px] font-medium uppercase tracking-[0.14em] text-[#F5E6C4] transition-colors hover:border-[#D4AF37] hover:bg-[#D4AF37]/20"
+            className="inline-flex min-h-9 shrink-0 items-center gap-2 border border-[#D4AF37]/50 bg-[#D4AF37]/10 px-3.5 py-2 text-[11px] font-medium uppercase tracking-[0.14em] text-[#E8C875] transition-colors hover:border-[#D4AF37] hover:bg-[#D4AF37]/20"
           >
             {switchButtonLabel}
             <ArrowUpRight className="h-3.5 w-3.5 text-[#E8C875]" aria-hidden="true" />
