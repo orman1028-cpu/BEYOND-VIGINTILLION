@@ -49,6 +49,9 @@ Versi migration aktual:
 - 20270102032005
 - 20270102033612
 
+### Migration source-of-truth note
+The repository currently contains the three profile migration SQL files (006–008), named to match the applied remote versions. The five original foundation migrations (001–005) exist in the live Supabase migration history but their SQL files are not present in the repository's `supabase/migrations` directory. Do not reapply or recreate them blindly on the live project. Before disaster-recovery bootstrap or provisioning a fresh Supabase project, export/reconstruct those five exact definitions from the live schema and commit/reconcile them as an adopted baseline.
+
 ## 4. Tabel schema bv_private
 
 Semua tabel memiliki RLS enabled dan tidak mempunyai direct client policies pada baseline. Akses browser langsung ke tabel tidak diberikan; jalur client memakai RPC authenticated yang secara eksplisit memvalidasi auth.uid() dan device ownership.
