@@ -24,7 +24,10 @@ import {
 import { createInitialState } from '../gameEngine';
 import { deserializeAndMigrateState, serializeState, SAVE_SCHEMA_VERSION } from '../saveManager';
 
+const TEST_BANK_ACCOUNT_CODE = 'PLAYER.DEPOSIT.000001';
+
 const creditInput = {
+  personalAccountCode: TEST_BANK_ACCOUNT_CODE,
   idempotencyKey: 'test:txt:payroll:day-1',
   sourceType: 'txt-payroll' as const,
   sourceReference: 'txt:base-shift:1',
@@ -32,6 +35,26 @@ const creditInput = {
   postedAt: 1_000,
   description: 'TWENTY 8 test payroll',
 };
+
+test('personal financial postings fail closed without a real deposit-account code', () => {
+  const initial = createInitialPersonalFinanceState();
+  const noAccountCredit = postPersonalCredit(initial, { ...creditInput, personalAccountCode: undefined });
+  assert.equal(noAccountCredit.ok, false);
+  assert.equal(noAccountCredit.state, initial);
+  const aggregateCredit = postPersonalCredit(initial, {
+    ...creditInput,
+    personalAccountCode: 'PLAYER.PERSONAL_FUNDS',
+  });
+  assert.equal(aggregateCredit.ok, false);
+  assert.equal(aggregateCredit.state, initial);
+  const noAccountDebit = postPersonalDebit(initial, {
+    ...creditInput,
+    personalAccountCode: undefined,
+    sourceType: 'founder-capital',
+  });
+  assert.equal(noAccountDebit.ok, false);
+  assert.equal(noAccountDebit.state, initial);
+});
 
 test('personal income credit posts one balanced journal and updates the authoritative balance', () => {
   const initial = createInitialPersonalFinanceState();
@@ -76,6 +99,7 @@ test('debits reject insufficient funds and conserve value when posted', () => {
     idempotencyKey: 'test:founder-capital:too-large',
     sourceType: 'founder-capital',
     sourceReference: 'test:founder-capital:too-large',
+    personalAccountCode: TEST_BANK_ACCOUNT_CODE,
     amount: fromNumber(200),
     postedAt: 1_100,
     description: 'Rejected founder capital transfer',
@@ -88,6 +112,7 @@ test('debits reject insufficient funds and conserve value when posted', () => {
     idempotencyKey: 'test:founder-capital:valid',
     sourceType: 'founder-capital',
     sourceReference: 'test:founder-capital:valid',
+    personalAccountCode: TEST_BANK_ACCOUNT_CODE,
     amount: fromNumber(25.75),
     postedAt: 1_200,
     description: 'Founder capital transfer',
@@ -275,7 +300,7 @@ test('authorization holds reserve availability without changing posted wealth an
   const reserved = reservePersonalAuthorizationHold(credited.state, {
     idempotencyKey: 'card-auth:hold-001',
     sourceReference: 'card-auth-001',
-    accountCode: 'PLAYER.PERSONAL_FUNDS',
+    accountCode: TEST_BANK_ACCOUNT_CODE,
     amount: fromNumber(80),
     reservedAt: 2_000,
     expiresAt: 302_000,
@@ -283,13 +308,13 @@ test('authorization holds reserve availability without changing posted wealth an
   assert.equal(reserved.ok, true, reserved.message);
   assert.equal(eq(getPersonalFundsBalance(reserved.state), fromNumber(125.75)), true);
   assert.equal(eq(getPersonalAvailableBalance(reserved.state), fromNumber(45.75)), true);
-  assert.equal(eq(getPersonalAccountAvailableBalance(reserved.state, 'PLAYER.PERSONAL_FUNDS'), fromNumber(45.75)), true);
+  assert.equal(eq(getPersonalAccountAvailableBalance(reserved.state, TEST_BANK_ACCOUNT_CODE), fromNumber(45.75)), true);
   assert.equal(reconcilePersonalFinance(reserved.state).ok, true);
 
   const replay = reservePersonalAuthorizationHold(reserved.state, {
     idempotencyKey: 'card-auth:hold-001',
     sourceReference: 'card-auth-001',
-    accountCode: 'PLAYER.PERSONAL_FUNDS',
+    accountCode: TEST_BANK_ACCOUNT_CODE,
     amount: fromNumber(80),
     reservedAt: 2_000,
     expiresAt: 302_000,
@@ -300,7 +325,7 @@ test('authorization holds reserve availability without changing posted wealth an
   const conflict = reservePersonalAuthorizationHold(reserved.state, {
     idempotencyKey: 'card-auth:hold-001',
     sourceReference: 'card-auth-001',
-    accountCode: 'PLAYER.PERSONAL_FUNDS',
+    accountCode: TEST_BANK_ACCOUNT_CODE,
     amount: fromNumber(81),
     reservedAt: 2_000,
     expiresAt: 302_000,
@@ -311,6 +336,7 @@ test('authorization holds reserve availability without changing posted wealth an
     idempotencyKey: 'test:debit:spend-held-funds',
     sourceType: 'founder-capital',
     sourceReference: 'test:debit:spend-held-funds',
+    personalAccountCode: TEST_BANK_ACCOUNT_CODE,
     amount: fromNumber(50),
     postedAt: 2_100,
     description: 'Must not spend reserved funds',
@@ -324,7 +350,7 @@ test('authorization capture posts once, releases any unused hold, and preserves 
   const reserved = reservePersonalAuthorizationHold(credited.state, {
     idempotencyKey: 'card-auth:hold-002',
     sourceReference: 'card-auth-002',
-    accountCode: 'PLAYER.PERSONAL_FUNDS',
+    accountCode: TEST_BANK_ACCOUNT_CODE,
     amount: fromNumber(80),
     reservedAt: 2_000,
     expiresAt: 302_000,
@@ -364,7 +390,7 @@ test('authorization release is idempotent and restores availability without a le
   const reserved = reservePersonalAuthorizationHold(credited.state, {
     idempotencyKey: 'card-auth:hold-003',
     sourceReference: 'card-auth-003',
-    accountCode: 'PLAYER.PERSONAL_FUNDS',
+    accountCode: TEST_BANK_ACCOUNT_CODE,
     amount: fromNumber(100),
     reservedAt: 2_000,
     expiresAt: 302_000,
@@ -395,7 +421,7 @@ test('personal cash-on-hand is a ledger account and does not create a second wea
     idempotencyKey: 'atm-test:cash-on-hand',
     sourceType: 'atm-withdrawal',
     sourceReference: 'atm-test-001',
-    fromAccountCode: 'PLAYER.PERSONAL_FUNDS',
+    fromAccountCode: TEST_BANK_ACCOUNT_CODE,
     toAccountCode: PLAYER_CASH_ON_HAND_ACCOUNT,
     amount: fromNumber(25),
     postedAt: 2_000,
@@ -438,7 +464,7 @@ test('ATM authorization capture transfers reserved funds between personal ledger
   const reserved = reservePersonalAuthorizationHold(credited.state, {
     idempotencyKey: 'test:atm:hold-reserve',
     sourceReference: 'atm:test:001',
-    accountCode: 'PLAYER.PERSONAL_FUNDS',
+    accountCode: TEST_BANK_ACCOUNT_CODE,
     amount: fromNumber(75),
     reservedAt: 2_000,
     expiresAt: 62_000,
@@ -455,7 +481,7 @@ test('ATM authorization capture transfers reserved funds between personal ledger
   });
   assert.equal(captured.ok, true, captured.message);
   assert.equal(eq(getPersonalFundsBalance(captured.state), fromNumber(100)), true);
-  assert.equal(eq(getPersonalAccountBalance(captured.state, 'PLAYER.PERSONAL_FUNDS'), fromNumber(30)), true);
+  assert.equal(eq(getPersonalAccountBalance(captured.state, TEST_BANK_ACCOUNT_CODE), fromNumber(30)), true);
   assert.equal(eq(getPersonalAccountBalance(captured.state, PLAYER_CASH_ON_HAND_ACCOUNT), fromNumber(70)), true);
   assert.equal(eq(getPersonalAvailableBalance(captured.state), fromNumber(100)), true);
   assert.equal(captured.state.authorizationHolds[0].status, 'CAPTURED');
