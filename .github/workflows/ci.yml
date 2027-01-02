@@ -86,6 +86,11 @@ jobs:
           BASE_URL: http://127.0.0.1:4174
         run: node scripts/indexeddb-save-browser-e2e.mjs
 
+      - name: Verify player profile outbox, avatar, conflict and hydration in Chromium
+        env:
+          BASE_URL: http://127.0.0.1:4174
+        run: node scripts/player-profile-sync-browser-e2e.mjs
+
       - name: Build production bundle
         run: npm run build
 
